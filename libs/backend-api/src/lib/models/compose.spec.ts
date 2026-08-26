@@ -1,6 +1,6 @@
-import { still } from './ambience';
+import { rainbowColour, still } from './ambience';
 import type { Ambience } from './ambience';
-import { at, composeStrip } from './compose';
+import { at, composeStrip, hueToRgb } from './compose';
 
 /**
  * The same properties the Rust compositor is tested on.
@@ -108,7 +108,7 @@ describe('composeStrip', () => {
 	it('spreads a rainbow across the strip', () => {
 		const ambience: Ambience = {
 			...still(RED),
-			colour: { type: 'rainbow', turnsPerSecond: 0, spread: 1 },
+			colour: rainbowColour(0, 1),
 		};
 		const strip = composeStrip(ambience, 14, at(0));
 
@@ -117,7 +117,7 @@ describe('composeStrip', () => {
 
 	it('composes the three channels rather than letting one win', () => {
 		const ambience: Ambience = {
-			colour: { type: 'rainbow', turnsPerSecond: 0.2, spread: 1 },
+			colour: rainbowColour(0.2, 1),
 			motion: { type: 'wave', lapsPerSecond: 4, width: 0.15 },
 			brightness: { type: 'fixed', level: 0.5 },
 		};
@@ -142,7 +142,7 @@ describe('composeStrip', () => {
 		// by `columns - 1` must not blow up.
 		const ambience: Ambience = {
 			...still(RED),
-			colour: { type: 'rainbow', turnsPerSecond: 1, spread: 1 },
+			colour: rainbowColour(1, 1),
 		};
 
 		expect(composeStrip(ambience, 1, at(0.25))[0]).not.toBe(BLACK);
@@ -154,7 +154,13 @@ describe('composeStrip', () => {
 	// names. That is what keeps two copies of one calculation honest.
 
 	const palette = (colours: string[], turnsPerSecond = 0): Ambience => ({
-		colour: { type: 'palette', colours, turnsPerSecond },
+		colour: {
+			type: 'palette' as const,
+			colours,
+			turnsPerSecond,
+			repeats: 1,
+			origin: { kind: 'custom' as const },
+		},
 		motion: { type: 'none' },
 		brightness: { type: 'fixed', level: 1 },
 	});
@@ -217,7 +223,13 @@ describe('composeStrip', () => {
 		// The point of the source: it is a colour, so every motion and every
 		// brightness still applies to it.
 		const ambience: Ambience = {
-			colour: { type: 'palette', colours: [RED, BLUE], turnsPerSecond: 0 },
+			colour: {
+				type: 'palette',
+				colours: [RED, BLUE],
+				turnsPerSecond: 0,
+				repeats: 1,
+				origin: { kind: 'custom' },
+			},
 			motion: { type: 'wave', lapsPerSecond: 1, width: 0.2 },
 			brightness: { type: 'fixed', level: 0.5 },
 		};
@@ -234,5 +246,57 @@ describe('composeStrip', () => {
 			);
 			expect(Math.max(...channels)).toBeLessThanOrEqual(128);
 		}
+	});
+
+	it('renders a rainbow exactly as the old hue sweep did', () => {
+		// ⚠️ The mirror of `a_rainbow_palette_is_the_old_sweep` in Rust, and the
+		// justification for there being one colour source instead of three.
+		// `hueToRgb` ramped linearly in RGB between the six corners of the
+		// wheel; blending between palette entries is the same arithmetic. If
+		// this fails, the collapse was not free.
+		const columns = 60;
+		const strip = composeStrip(
+			{
+				colour: rainbowColour(0, 1),
+				motion: { type: 'none' },
+				brightness: { type: 'fixed', level: 1 },
+			},
+			columns,
+			at(0),
+		);
+
+		for (let column = 0; column < columns; column++) {
+			const sweep = hueToRgb(column / columns);
+			const channels = [1, 3, 5].map((offset) =>
+				Number.parseInt(strip[column].slice(offset, offset + 2), 16),
+			);
+
+			// One unit of rounding: the sweep multiplied a fraction by 255, this
+			// interpolates between endpoints already at 255.
+			expect(Math.abs(channels[0] - sweep.r)).toBeLessThanOrEqual(1);
+			expect(Math.abs(channels[1] - sweep.g)).toBeLessThanOrEqual(1);
+			expect(Math.abs(channels[2] - sweep.b)).toBeLessThanOrEqual(1);
+		}
+	});
+
+	it('paints every LED the same colour when a palette does not repeat', () => {
+		// What the rainbow's `spread: 0` meant, now available to any palette.
+		const strip = composeStrip(
+			{
+				colour: {
+					type: 'palette',
+					colours: [RED, BLUE],
+					turnsPerSecond: 0,
+					repeats: 0,
+					origin: { kind: 'custom' },
+				},
+				motion: { type: 'none' },
+				brightness: { type: 'fixed', level: 1 },
+			},
+			12,
+			at(0),
+		);
+
+		expect(new Set(strip).size).toBe(1);
 	});
 });

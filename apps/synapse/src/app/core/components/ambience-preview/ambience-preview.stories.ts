@@ -1,6 +1,10 @@
 import { componentWrapperDecorator } from '@storybook/angular';
 import type { Meta, StoryObj } from '@storybook/angular';
-import { type Ambience, still } from '@synapse-copycat/backend-api';
+import {
+	rainbowColour,
+	type Ambience,
+	still,
+} from '@synapse-copycat/backend-api';
 import { expect } from 'storybook/test';
 import { AmbiencePreview } from './ambience-preview';
 
@@ -67,7 +71,7 @@ export const Rainbow: Story = {
 	args: {
 		ambience: {
 			...still('#000000'),
-			colour: { type: 'rainbow', turnsPerSecond: 0.1, spread: 1 },
+			colour: rainbowColour(0.1, 1),
 		},
 	},
 	play: async ({ canvasElement }) => {
@@ -88,7 +92,7 @@ export const Composed: Story = {
 	name: 'Three sources at once',
 	args: {
 		ambience: {
-			colour: { type: 'rainbow', turnsPerSecond: 0.2, spread: 1 },
+			colour: rainbowColour(0.2, 1),
 			motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.25 },
 			brightness: { type: 'fixed', level: 0.6 },
 		},

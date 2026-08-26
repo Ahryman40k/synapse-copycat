@@ -54,10 +54,14 @@ const scaled = ({ r, g, b }: Rgb, factor: number): Rgb => {
 /**
  * A hue on the wheel, fully saturated. `turn` is 0..1.
  *
+ * ⚠️ **No longer used to draw anything.** The rainbow is a palette of the six
+ * corners this function ramps between, so `paletteAt` reproduces it exactly.
+ * Exported only so the spec can prove that, the same way the Rust side does.
+ *
  * Not the OKLCH machinery `libs/ui` uses for the interface: that exists to keep
  * text readable against a background, which is not a problem LEDs have.
  */
-function hueToRgb(turn: number): Rgb {
+export function hueToRgb(turn: number): Rgb {
 	const sector = (((turn % 1) + 1) % 1) * 6;
 	const rising = Math.floor((sector % 1) * 255);
 	const falling = 255 - rising;
@@ -84,21 +88,13 @@ function colourAt(
 	columns: number,
 	tick: Tick,
 ): Rgb {
-	if (source.type === 'fixed') return fromHex(source.rgb);
-
-	if (source.type === 'palette') {
-		return paletteAt(
-			source.colours,
-			source.turnsPerSecond,
-			column,
-			columns,
-			tick,
-		);
-	}
-
-	const across = columns > 1 ? column / (columns - 1) : 0;
-	return hueToRgb(
-		tick.seconds * source.turnsPerSecond + across * source.spread,
+	return paletteAt(
+		source.colours,
+		source.turnsPerSecond,
+		source.repeats,
+		column,
+		columns,
+		tick,
 	);
 }
 
@@ -117,6 +113,7 @@ function colourAt(
 function paletteAt(
 	colours: string[],
 	turnsPerSecond: number,
+	repeats: number,
 	column: number,
 	columns: number,
 	tick: Tick,
@@ -126,7 +123,11 @@ function paletteAt(
 
 	const across = column / Math.max(1, columns);
 	const drift = tick.seconds * turnsPerSecond;
-	const position = ((((across + drift) % 1) + 1) % 1) * colours.length;
+	// `repeats` of 0 collapses the spatial term, so every LED shows the same
+	// colour and only time moves it — a fixed colour, and equally a hue that
+	// cycles without travelling.
+	const position =
+		((((across * repeats + drift) % 1) + 1) % 1) * colours.length;
 
 	const first = Math.floor(position) % colours.length;
 	const second = (first + 1) % colours.length;

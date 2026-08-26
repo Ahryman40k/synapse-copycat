@@ -8,7 +8,9 @@ import {
 	minValue,
 	number,
 	object,
+	optional,
 	pipe,
+	string,
 	variant,
 } from 'valibot';
 
@@ -32,32 +34,37 @@ const Unit = pipe(number(), minValue(0), maxValue(1));
 // ── colour ───────────────────────────────────────────────────────────────────
 
 /** `HexColor` from `libs/ui`, so the picker, the palette and the wire agree. */
-export const FixedColour = object({ type: literal('fixed'), rgb: HexColor });
-
-export const RainbowColour = object({
-	type: literal('rainbow'),
-	turnsPerSecond: number(),
-	/** How much of the wheel is visible across the device at once, in turns. */
-	spread: number(),
-});
+/**
+ * Where a palette came from. **Labelling only** — the compositor never reads
+ * it, and two palettes differing solely in provenance paint the same pixels.
+ *
+ * It exists because collapsing three colour sources into one took the label
+ * with them. While a single tag decided both what was drawn and what was
+ * written, the two could not disagree — and then a wallpaper's palette was
+ * announced as "Rainbow", the label having nowhere else to come from.
+ */
+export const PaletteOrigin = variant('kind', [
+	object({ kind: literal('custom') }),
+	object({ kind: literal('solid') }),
+	object({ kind: literal('rainbow') }),
+	object({ kind: literal('wallpaper'), path: string() }),
+]);
+export type PaletteOrigin = InferOutput<typeof PaletteOrigin>;
 
 /**
  * A handful of colours, spread along the device and blended between.
  *
- * What an image gives you. Parametric like the other two, so one palette reads
- * on a 22-column keyboard, a 50-LED string and a single-LED mousemat, none of
- * which knows the others exist — which a pre-computed frame could never do.
+ * ⚠️ **The only colour source there is.** A fixed colour is a palette of one; a
+ * rainbow is a palette of the six corners the hue sweep already interpolated
+ * between. Build them with `fixedColour()` and `rainbowColour()`.
  *
- * It wraps: the last colour blends back into the first, so a band travelling
- * round the device meets no seam.
+ * Parametric, so one palette reads on a 22-column keyboard, a 50-LED string and
+ * a single-LED mousemat, none of which knows the others exist — which a
+ * pre-computed frame could never do. It wraps: the last colour blends back into
+ * the first, so a band travelling round the device meets no seam.
  */
-export const PaletteColour = object({
+export const ColourSource = object({
 	type: literal('palette'),
-	/**
-	 * In order. ⚠️ At least one — an empty palette has nothing to paint, and
-	 * refusing it here is what stops the backend having to decide what black
-	 * means.
-	 */
 	colours: pipe(array(HexColor), minLength(1, 'A palette needs a colour')),
 	/**
 	 * Full turns of the palette per second. 0 holds it still, which is what an
@@ -65,14 +72,49 @@ export const PaletteColour = object({
 	 * point, and drifting loses it.
 	 */
 	turnsPerSecond: number(),
+	/**
+	 * How many times the palette is laid across the device. 1 spreads it once
+	 * end to end; 3 shows it three times; **0 paints every LED the same
+	 * colour**. This is the rainbow's old `spread`, generalised — it applied to
+	 * a hue sweep alone, so a photograph's colours could never be repeated
+	 * across a wide keyboard.
+	 */
+	repeats: number(),
+	/** Absent in groups saved before the collapse, hence the fallback. */
+	origin: optional(PaletteOrigin, { kind: 'custom' }),
+});
+export type ColourSource = InferOutput<typeof ColourSource>;
+
+/** The six corners the hue sweep ramped between, in wheel order. */
+export const WHEEL = [
+	'#ff0000',
+	'#ffff00',
+	'#00ff00',
+	'#00ffff',
+	'#0000ff',
+	'#ff00ff',
+] as const;
+
+/** One colour everywhere. */
+export const fixedColour = (rgb: string): ColourSource => ({
+	type: 'palette',
+	colours: [rgb],
+	turnsPerSecond: 0,
+	repeats: 0,
+	origin: { kind: 'solid' },
 });
 
-export const ColourSource = variant('type', [
-	FixedColour,
-	RainbowColour,
-	PaletteColour,
-]);
-export type ColourSource = InferOutput<typeof ColourSource>;
+/** The hue wheel, `spread` turns of it visible across the device at once. */
+export const rainbowColour = (
+	turnsPerSecond: number,
+	spread: number,
+): ColourSource => ({
+	type: 'palette',
+	colours: [...WHEEL],
+	turnsPerSecond,
+	repeats: spread,
+	origin: { kind: 'rainbow' },
+});
 
 // ── motion ───────────────────────────────────────────────────────────────────
 
@@ -134,7 +176,7 @@ export type Ambience = InferOutput<typeof Ambience>;
  * rather than each inventing its own default.
  */
 export const still = (rgb: string): Ambience => ({
-	colour: { type: 'fixed', rgb },
+	colour: fixedColour(rgb),
 	motion: { type: 'none' },
 	brightness: { type: 'fixed', level: 1 },
 });

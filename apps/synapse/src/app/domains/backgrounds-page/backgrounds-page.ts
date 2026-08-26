@@ -75,6 +75,12 @@ export class BackgroundsPage {
 				// Held still: this palette is about the picture, and drifting
 				// loses the mapping.
 				turnsPerSecond: 0,
+				// Once across the device: the picture's colours in the picture's
+				// order, which is the whole point of extracting them.
+				repeats: 1,
+				// So the group card can name the photograph instead of counting
+				// its colours — and never call it a rainbow.
+				origin: { kind: 'wallpaper' as const, path: chosen.path },
 			},
 			motion: { type: 'none' as const },
 			brightness: { type: 'fixed' as const, level: 1 },

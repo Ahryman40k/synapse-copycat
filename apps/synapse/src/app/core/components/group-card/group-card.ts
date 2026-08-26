@@ -14,6 +14,7 @@ import {
 import type {
 	Ambience,
 	Cadence,
+	ColourSource,
 	Device,
 	GroupStatus,
 	ParticipantId,
@@ -151,11 +152,20 @@ export class GroupCard {
 	protected readonly running = computed(() => this.group().started);
 	protected readonly memberCount = computed(() => this.group().members.length);
 
+	/**
+	 * ⚠️ Read from the palette's **origin**, never from its colours.
+	 *
+	 * This line used to say `colour.type === 'fixed' ? colour.rgb : 'Rainbow'`,
+	 * so every palette that was not a single colour announced itself as a
+	 * rainbow — a wallpaper's five extracted hues included. The label had
+	 * nowhere else to come from, because one tag decided both what was drawn
+	 * and what was written. Now it has.
+	 */
 	/** The three channels in words, in the order the panel presents them. */
 	protected readonly summary = computed(() => {
 		const { colour, motion, brightness } = this.ambience();
 		return [
-			colour.type === 'fixed' ? colour.rgb : 'Rainbow',
+			describeColour(colour),
 			{ none: 'Still', wave: 'Wave', pulse: 'Pulse' }[motion.type],
 			brightness.type === 'fixed'
 				? `${Math.round(brightness.level * 100)}%`
@@ -229,4 +239,24 @@ export class GroupCard {
 	protected onNameBlur(): void {
 		this.renaming.set(false);
 	}
+}
+
+/** A palette in words, from where it came rather than from what is in it. */
+function describeColour(colour: ColourSource): string {
+	switch (colour.origin.kind) {
+		case 'solid':
+			return colour.colours[0];
+		case 'rainbow':
+			return 'Rainbow';
+		case 'wallpaper':
+			return wallpaperName(colour.origin.path);
+		default:
+			return `${colour.colours.length} colours`;
+	}
+}
+
+/** The file's own name, which is what a reader recognises — not its path. */
+function wallpaperName(path: string): string {
+	const file = path.split('/').pop() ?? path;
+	return file.replace(/\.[^.]+$/, '');
 }

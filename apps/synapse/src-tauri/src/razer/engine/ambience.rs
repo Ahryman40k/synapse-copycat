@@ -75,25 +75,20 @@ impl Tick {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ColourSource {
-    /// One colour, chosen by the user or reported by a device.
-    Fixed { rgb: Rgb },
-    /// A hue sweep. The only source here that also implies movement, because
-    /// the colour itself is what travels — motion still decides the shape.
-    #[serde(rename_all = "camelCase")]
-    Rainbow {
-        /// Full turns of the colour wheel per second.
-        turns_per_second: f32,
-        /// How much of the wheel is visible across the matrix at once, in
-        /// turns. 0 paints every LED the same hue.
-        spread: f32,
-    },
     /// A handful of colours, spread along the device and blended between.
     ///
-    /// What an image gives you. Extracting a palette from a photograph and
-    /// laying it across the desk is the whole point — and it is parametric like
-    /// the other two, so the same palette reads on a 22-column keyboard, a
-    /// 50-LED string and a mousemat with one LED, none of which knows the
-    /// others exist. A pre-computed frame could not do that.
+    /// ⚠️ **The only colour source there is.** A fixed colour is a palette of
+    /// one; a rainbow is a palette of the six corners its own sweep already
+    /// interpolated between — `hue_to_rgb` was piecewise-linear RGB between
+    /// red, yellow, green, cyan, blue and magenta, which is what `blend` does
+    /// between palette entries. Three variants rendered three ways to reach
+    /// the same pixels, and only one of the three paths was exercised on the
+    /// edges. Build them with [`ColourSource::fixed`] and
+    /// [`ColourSource::rainbow`].
+    ///
+    /// Parametric, so one palette reads on a 22-column keyboard, a 50-LED
+    /// string and a mousemat with one LED, none of which knows the others
+    /// exist. A pre-computed frame could not do that.
     ///
     /// It **wraps**: the last colour blends back into the first, so a band
     /// travelling round the device meets no seam.
@@ -106,7 +101,78 @@ pub enum ColourSource {
         /// what an image-derived palette usually wants — the mapping to the
         /// picture is the point, and drifting loses it.
         turns_per_second: f32,
+        /// How many times the palette is laid across the device. 1 spreads it
+        /// once end to end; 3 shows it three times; **0 paints every LED the
+        /// same colour**, which is how a fixed colour and a hue that cycles
+        /// without travelling are both expressed.
+        ///
+        /// This is what the rainbow's `spread` was, generalised: it applied to
+        /// a hue sweep alone and had no equivalent for a palette, so a photo's
+        /// colours could never be repeated across a wide keyboard.
+        repeats: f32,
+        /// Where these colours came from. **Never read when drawing** — it is
+        /// the interface's, so a card can say *Rainbow* or name the photograph
+        /// instead of listing six hex values.
+        ///
+        /// Kept apart from the colours deliberately. While one tag decided
+        /// both what was drawn and what was written, the two could not
+        /// disagree — and then a wallpaper palette was announced as
+        /// "Rainbow", because the label had nowhere else to come from.
+        #[serde(default)]
+        origin: PaletteOrigin,
     },
+}
+
+/// What produced a palette. Labelling only; the engine never consults it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PaletteOrigin {
+    /// Chosen by hand, or reported by a device.
+    #[default]
+    Custom,
+    /// A single colour the user picked.
+    Solid,
+    /// The hue wheel.
+    Rainbow,
+    /// Extracted from an image.
+    #[serde(rename_all = "camelCase")]
+    Wallpaper { path: String },
+}
+
+/// The six corners `hue_to_rgb` interpolated between, in wheel order.
+const WHEEL: [Rgb; 6] = [
+    Rgb::new(255, 0, 0),
+    Rgb::new(255, 255, 0),
+    Rgb::new(0, 255, 0),
+    Rgb::new(0, 255, 255),
+    Rgb::new(0, 0, 255),
+    Rgb::new(255, 0, 255),
+];
+
+impl ColourSource {
+    /// One colour everywhere. A palette of one, which `at` short-circuits.
+    pub fn fixed(rgb: Rgb) -> Self {
+        Self::Palette {
+            colours: vec![rgb],
+            turns_per_second: 0.0,
+            repeats: 0.0,
+            origin: PaletteOrigin::Solid,
+        }
+    }
+
+    /// The hue wheel, `spread` turns of it visible across the device at once.
+    ///
+    /// Identical output to the sweep this replaced, at the pixel: its six
+    /// sectors were linear RGB ramps between the wheel's corners, and blending
+    /// between palette entries is the same arithmetic.
+    pub fn rainbow(turns_per_second: f32, spread: f32) -> Self {
+        Self::Palette {
+            colours: WHEEL.to_vec(),
+            turns_per_second,
+            repeats: spread,
+            origin: PaletteOrigin::Rainbow,
+        }
+    }
 }
 
 /// Where the movement comes from: a 0..1 intensity per pixel per instant.
@@ -169,7 +235,7 @@ impl Ambience {
     /// What "static, one colour" means in this model: no movement, no curve.
     pub fn still(colour: Rgb) -> Self {
         Self {
-            colour: ColourSource::Fixed { rgb: colour },
+            colour: ColourSource::fixed(colour),
             motion: MotionSource::None,
             brightness: BrightnessSource::Fixed { level: 1.0 },
         }
@@ -211,25 +277,13 @@ impl Ambience {
 
 impl ColourSource {
     fn at(&self, column: u8, geometry: Geometry, tick: Tick) -> Rgb {
-        match self {
-            Self::Fixed { rgb } => *rgb,
-            Self::Rainbow {
-                turns_per_second,
-                spread,
-            } => {
-                let across = if geometry.columns > 1 {
-                    f32::from(column) / f32::from(geometry.columns - 1)
-                } else {
-                    0.0
-                };
-                let turn = tick.elapsed.as_secs_f32() * turns_per_second + across * spread;
-                hue_to_rgb(turn.rem_euclid(1.0))
-            }
-            Self::Palette {
-                colours,
-                turns_per_second,
-            } => palette_at(colours, *turns_per_second, column, geometry, tick),
-        }
+        let Self::Palette {
+            colours,
+            turns_per_second,
+            repeats,
+            ..
+        } = self;
+        palette_at(colours, *turns_per_second, *repeats, column, geometry, tick)
     }
 }
 
@@ -249,6 +303,7 @@ impl ColourSource {
 fn palette_at(
     colours: &[Rgb],
     turns_per_second: f32,
+    repeats: f32,
     column: u8,
     geometry: Geometry,
     tick: Tick,
@@ -259,9 +314,18 @@ fn palette_at(
         0 => Rgb::new(0, 0, 0),
         1 => colours[0],
         count => {
+            // ⚠️ Divided by the column count, not by one less. The palette is a
+            // *cycle* — the last colour blends back into the first — so column
+            // zero and column N must not land on the same point, or a band
+            // travelling round meets a step. The hue sweep this absorbed
+            // divided by `columns - 1`, correct for a sweep that ends where it
+            // stops, wrong for one that comes back round to red.
             let across = f32::from(column) / f32::from(geometry.columns.max(1));
             let drift = tick.elapsed.as_secs_f32() * turns_per_second;
-            let position = (across + drift).rem_euclid(1.0) * count as f32;
+            // `repeats` of 0 collapses the spatial term, so every LED shows the
+            // same colour and only time moves it. That is a fixed colour, and
+            // it is also a hue that cycles without travelling.
+            let position = (across * repeats + drift).rem_euclid(1.0) * count as f32;
 
             let first = position.floor() as usize % count;
             let second = (first + 1) % count;
@@ -345,6 +409,9 @@ mod millis {
 /// Deliberately not the OKLCH machinery `libs/ui` uses for the interface. That
 /// exists to keep text readable against a background, which is not a problem
 /// LEDs have — here we want the most saturated colour the hardware can show.
+/// The sweep the rainbow used to be. Kept as the oracle that proves the
+/// six-corner palette reproduces it exactly — see `a_rainbow_palette_is_the_old_sweep`.
+#[cfg(test)]
 fn hue_to_rgb(turn: f32) -> Rgb {
     let sector = turn * 6.0;
     let rising = ((sector.rem_euclid(1.0)) * 255.0) as u8;
@@ -373,10 +440,7 @@ mod tests {
     #[test]
     fn an_ambience_crosses_the_boundary_as_tagged_objects() {
         let ambience = Ambience {
-            colour: ColourSource::Rainbow {
-                turns_per_second: 0.2,
-                spread: 1.0,
-            },
+            colour: ColourSource::rainbow(0.2, 1.0),
             motion: MotionSource::Wave {
                 laps_per_second: 0.5,
                 width: 0.2,
@@ -390,11 +454,24 @@ mod tests {
         let json = serde_json::to_string(&ambience).unwrap();
         assert_eq!(
             json,
-            r#"{"colour":{"type":"rainbow","turnsPerSecond":0.2,"spread":1.0},"#.to_owned()
+            r##"{"colour":{"type":"palette","colours":["#ff0000","#ffff00","#00ff00","#00ffff","#0000ff","#ff00ff"],"turnsPerSecond":0.2,"repeats":1.0,"origin":{"kind":"rainbow"}},"##.to_owned()
                 + r#""motion":{"type":"wave","lapsPerSecond":0.5,"width":0.2},"#
                 + r#""brightness":{"type":"circadian","day":1.0,"night":0.2}}"#
         );
         assert_eq!(serde_json::from_str::<Ambience>(&json).unwrap(), ambience);
+    }
+
+    #[test]
+    fn an_older_save_without_an_origin_still_loads() {
+        // `origin` arrived with the collapse; every group written before it has
+        // a palette without one. `#[serde(default)]` is what keeps those files
+        // readable, and losing it would refuse the whole file, not one group.
+        let json =
+            r##"{"type":"palette","colours":["#ff0000"],"turnsPerSecond":0.0,"repeats":1.0}"##;
+        let parsed: ColourSource = serde_json::from_str(json).unwrap();
+
+        let ColourSource::Palette { origin, .. } = &parsed;
+        assert_eq!(*origin, PaletteOrigin::Custom);
     }
 
     #[test]
@@ -574,10 +651,7 @@ mod tests {
     #[test]
     fn a_rainbow_spreads_across_the_matrix() {
         let ambience = Ambience {
-            colour: ColourSource::Rainbow {
-                turns_per_second: 0.0,
-                spread: 1.0,
-            },
+            colour: ColourSource::rainbow(0.0, 1.0),
             ..Ambience::still(RED)
         };
 
@@ -594,10 +668,7 @@ mod tests {
         // The point of the whole model: hue from one source, movement from a
         // second, level from a third, all at once.
         let ambience = Ambience {
-            colour: ColourSource::Rainbow {
-                turns_per_second: 0.2,
-                spread: 1.0,
-            },
+            colour: ColourSource::rainbow(0.2, 1.0),
             motion: MotionSource::Wave {
                 laps_per_second: 0.5,
                 width: 0.15,
@@ -625,10 +696,7 @@ mod tests {
         // A Goliathus is 1x1. A rainbow across it has nowhere to spread, and
         // dividing by `columns - 1` must not blow up.
         let ambience = Ambience {
-            colour: ColourSource::Rainbow {
-                turns_per_second: 1.0,
-                spread: 1.0,
-            },
+            colour: ColourSource::rainbow(1.0, 1.0),
             ..Ambience::still(RED)
         };
 
@@ -647,6 +715,8 @@ mod tests {
             colour: ColourSource::Palette {
                 colours: colours.to_vec(),
                 turns_per_second: 0.0,
+                repeats: 1.0,
+                origin: PaletteOrigin::Custom,
             },
             motion: MotionSource::None,
             brightness: BrightnessSource::Fixed { level: 1.0 },
@@ -713,6 +783,8 @@ mod tests {
             colour: ColourSource::Palette {
                 colours: vec![RED, BLUE],
                 turns_per_second: 0.5,
+                repeats: 1.0,
+                origin: PaletteOrigin::Custom,
             },
             ..palette(&[RED, BLUE])
         };
@@ -722,6 +794,106 @@ mod tests {
             ambience.compose(geometry, Tick::at(0.0)),
             ambience.compose(geometry, Tick::at(1.0))
         );
+    }
+
+    #[test]
+    fn a_rainbow_palette_is_the_old_sweep() {
+        // ⚠️ The whole justification for collapsing three sources into one.
+        // `hue_to_rgb` interpolated linearly in RGB between the six corners of
+        // the wheel; blending between palette entries is the same arithmetic.
+        // If this ever fails, the collapse was not free and the rainbow needs
+        // its own source back.
+        let geometry = Geometry::new(1, 60);
+        let rainbow = ColourSource::rainbow(0.0, 1.0);
+
+        for column in 0..60u8 {
+            let ours = rainbow.at(column, geometry, Tick::at(0.0));
+            let sweep = hue_to_rgb(f32::from(column) / 60.0);
+
+            // One unit of rounding: the old path multiplied a fraction by 255,
+            // this one interpolates between two endpoints that are already 255.
+            let close = |a: u8, b: u8| a.abs_diff(b) <= 1;
+            assert!(
+                close(ours.r, sweep.r) && close(ours.g, sweep.g) && close(ours.b, sweep.b),
+                "column {column}: palette {ours:?} against sweep {sweep:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_fixed_colour_is_a_palette_of_one() {
+        let geometry = Geometry::new(2, 9);
+        let source = ColourSource::fixed(RED);
+
+        for row in 0..2u8 {
+            for column in 0..9u8 {
+                assert_eq!(
+                    source.at(column, geometry, Tick::at(3.7)),
+                    RED,
+                    "{row},{column}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_repeats_paints_every_led_the_same() {
+        // What `spread: 0` meant, generalised to any palette: the spatial term
+        // collapses and only time moves the colour.
+        let geometry = Geometry::new(1, 12);
+        let source = ColourSource::rainbow(0.25, 0.0);
+        let at = |column| source.at(column, geometry, Tick::at(1.0));
+
+        let first = at(0);
+        for column in 1..12u8 {
+            assert_eq!(at(column), first, "column {column} drifted from the rest");
+        }
+        assert_ne!(
+            first,
+            source.at(0, geometry, Tick::at(3.0)),
+            "it never moved"
+        );
+    }
+
+    #[test]
+    fn repeats_lay_the_palette_down_more_than_once() {
+        // Twice across the device means column 0 and the halfway column agree.
+        let geometry = Geometry::new(1, 20);
+        let source = ColourSource::Palette {
+            colours: vec![RED, BLUE],
+            turns_per_second: 0.0,
+            repeats: 2.0,
+            origin: PaletteOrigin::Custom,
+        };
+
+        assert_eq!(
+            source.at(0, geometry, Tick::at(0.0)),
+            source.at(10, geometry, Tick::at(0.0))
+        );
+    }
+
+    #[test]
+    fn the_origin_never_reaches_the_pixels() {
+        // Labelling only. Two palettes that differ solely in provenance must be
+        // indistinguishable on a device, or the split has not been made.
+        let geometry = Geometry::new(1, 14);
+        let colours = vec![RED, BLUE];
+        let of = |origin| ColourSource::Palette {
+            colours: colours.clone(),
+            turns_per_second: 0.5,
+            repeats: 1.0,
+            origin,
+        };
+
+        for column in 0..14u8 {
+            assert_eq!(
+                of(PaletteOrigin::Custom).at(column, geometry, Tick::at(2.0)),
+                of(PaletteOrigin::Wallpaper {
+                    path: "/tmp/a.jpg".into()
+                })
+                .at(column, geometry, Tick::at(2.0)),
+            );
+        }
     }
 
     #[test]
@@ -741,6 +913,8 @@ mod tests {
             colour: ColourSource::Palette {
                 colours: vec![RED, BLUE],
                 turns_per_second: 0.0,
+                repeats: 1.0,
+                origin: PaletteOrigin::Custom,
             },
             motion: MotionSource::Wave {
                 laps_per_second: 1.0,

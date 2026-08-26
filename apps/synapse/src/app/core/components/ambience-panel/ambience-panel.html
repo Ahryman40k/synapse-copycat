@@ -16,14 +16,14 @@
     <syn-select
       ariaLabel="Colour source"
       [options]="colourSources"
-      [value]="colour().type"
+      [value]="colourKind()"
       [disabled]="disabled()"
       (valueChange)="onColourKind($event)"
     >
       Colour
     </syn-select>
 
-    @if (fixedColour(); as fixed) {
+    @if (solid(); as fixed) {
       <!--
         Not "Colour": the select above already carries that name, and two
         controls answering to one name is ambiguous for a screen reader and
@@ -31,7 +31,7 @@
       -->
       <syn-color-picker
         ariaLabel="Chosen colour"
-        [value]="fixed.rgb"
+        [value]="fixed.colours[0]"
         [disabled]="disabled()"
         (valueChange)="onColour($event)"
       ></syn-color-picker>
@@ -96,7 +96,7 @@
         ></syn-slider>
         <syn-slider
           ariaLabel="Rainbow spread"
-          [value]="percent(rainbow.spread)"
+          [value]="percent(rainbow.repeats)"
           [disabled]="disabled()"
           (valueChange)="onRainbow('spread', $event)"
         ></syn-slider>

@@ -1,6 +1,10 @@
 import { JsonPipe } from '@angular/common';
 import { Component, signal } from '@angular/core';
-import { type Ambience, still } from '@synapse-copycat/backend-api';
+import {
+	rainbowColour,
+	type Ambience,
+	still,
+} from '@synapse-copycat/backend-api';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { moduleMetadata } from '@storybook/angular';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
@@ -24,7 +28,7 @@ export const Still: Story = {
 
 		await expect(
 			canvas.getByRole('combobox', { name: 'Colour source' }),
-		).toHaveValue('fixed');
+		).toHaveValue('solid');
 		await expect(canvas.getByLabelText('Chosen colour')).toHaveValue('#00ff00');
 
 		// `still` means no movement and one level, so neither of those channels
@@ -37,7 +41,7 @@ export const Still: Story = {
 };
 
 const composed: Ambience = {
-	colour: { type: 'rainbow', turnsPerSecond: 0.2, spread: 1 },
+	colour: rainbowColour(0.2, 1),
 	motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.2 },
 	brightness: { type: 'circadian', day: 1, night: 0.2 },
 };
@@ -200,6 +204,10 @@ export const Palette: Story = {
 				type: 'palette',
 				colours: ['#1b3a5c', '#c86a3d', '#f2c14e'],
 				turnsPerSecond: 0,
+				repeats: 1,
+				// From an image, so the group card names the photograph rather
+				// than counting hex values — and never calls it a rainbow.
+				origin: { kind: 'wallpaper', path: '/pictures/harbour-dusk.jpg' },
 			},
 			motion: { type: 'wave', lapsPerSecond: 0.3, width: 0.35 },
 			brightness: { type: 'fixed', level: 1 },
@@ -210,7 +218,7 @@ export const Palette: Story = {
 
 		await expect(
 			canvas.getByRole('combobox', { name: 'Colour source' }),
-		).toHaveValue('palette');
+		).toHaveValue('custom');
 
 		// One picker per colour, in order.
 		for (const position of [1, 2, 3]) {
@@ -242,11 +250,14 @@ export const PaletteEditing: Story = {
 		const colour = canvas.getByRole('combobox', {
 			name: 'Colour source',
 		}) as HTMLSelectElement;
-		colour.value = 'palette';
+		colour.value = 'custom';
 		colour.dispatchEvent(new Event('change'));
 
 		await waitFor(() => {
-			if (!bound()?.textContent?.includes('"palette"')) {
+			// ⚠️ Checks the **origin**, not the type. Every colour is a palette
+			// now, so `"palette"` appears whatever the select is on and this
+			// would pass without the change ever reaching the model.
+			if (!bound()?.textContent?.includes('"custom"')) {
 				throw new Error('the palette did not reach the model');
 			}
 		});

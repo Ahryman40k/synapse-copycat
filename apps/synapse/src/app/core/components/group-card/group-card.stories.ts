@@ -3,7 +3,7 @@ import type {
 	Device,
 	GroupStatus,
 } from '@synapse-copycat/backend-api';
-import { still } from '@synapse-copycat/backend-api';
+import { rainbowColour, still } from '@synapse-copycat/backend-api';
 import { componentWrapperDecorator } from '@storybook/angular';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { Component, signal } from '@angular/core';
@@ -63,7 +63,7 @@ const desk: GroupStatus = {
 		name: 'Desk',
 		members: ['5426-0550', '5426-3074', '5426-0136'],
 		ambience: {
-			colour: { type: 'rainbow', turnsPerSecond: 0.2, spread: 1 },
+			colour: rainbowColour(0.2, 1),
 			motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.2 },
 			brightness: { type: 'circadian', day: 1, night: 0.2 },
 		},

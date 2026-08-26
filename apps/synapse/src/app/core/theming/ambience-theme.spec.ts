@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { Ambience } from '@synapse-copycat/backend-api';
 import {
+	rainbowColour,
 	mockGroups,
 	provideBackendApi,
 	still,
@@ -69,7 +70,7 @@ describe('themeSourceOf', () => {
 		// through the spectrum.
 		const rainbow: Ambience = {
 			...still('#000000'),
-			colour: { type: 'rainbow', turnsPerSecond: 4, spread: 1 },
+			colour: rainbowColour(4, 1),
 		};
 
 		expect(themeSourceOf(rainbow)).toBe('#ff0000');
@@ -77,7 +78,7 @@ describe('themeSourceOf', () => {
 
 	it('is fully saturated for a rainbow, whatever else is set', () => {
 		const dimRainbow: Ambience = {
-			colour: { type: 'rainbow', turnsPerSecond: 1, spread: 1 },
+			colour: rainbowColour(1, 1),
 			motion: { type: 'pulse', period: 1000 },
 			brightness: { type: 'fixed', level: 0.2 },
 		};

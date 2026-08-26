@@ -4,6 +4,7 @@ import {
 	computed,
 	model,
 } from '@angular/core';
+import { fixedColour, rainbowColour } from '@synapse-copycat/backend-api';
 import type {
 	Ambience,
 	BrightnessSource,
@@ -30,14 +31,29 @@ import {
  * controls that do nothing says less than an empty row.
  */
 
-type ColourKind = ColourSource['type'];
+/**
+ * The three presets the reader chooses between.
+ *
+ * ⚠️ Not `ColourSource['type']` any more — there is one colour source now, and
+ * a fixed colour and a rainbow are palettes it can hold. What the select picks
+ * is therefore the palette's **origin**, which is also what the group card
+ * reads to name it. A palette taken from a wallpaper is edited as `custom`:
+ * its provenance is a fact about where it came from, not a fourth mode.
+ */
+type ColourKind = 'solid' | 'rainbow' | 'custom';
+
+/** Which preset a source counts as, for the select and the memory. */
+const kindOf = (colour: ColourSource): ColourKind =>
+	colour.origin.kind === 'solid' || colour.origin.kind === 'rainbow'
+		? colour.origin.kind
+		: 'custom';
 type MotionKind = MotionSource['type'];
 type BrightnessKind = BrightnessSource['type'];
 
 const COLOUR_SOURCES: readonly SelectOption[] = [
-	{ value: 'fixed', label: 'One colour' },
+	{ value: 'solid', label: 'One colour' },
 	{ value: 'rainbow', label: 'Rainbow' },
-	{ value: 'palette', label: 'A palette' },
+	{ value: 'custom', label: 'A palette' },
 ];
 
 /** How many colours a palette may hold. */
@@ -57,14 +73,16 @@ const BRIGHTNESS_SOURCES: readonly SelectOption[] = [
 /** What a source starts as when it is first chosen. */
 const DEFAULTS = {
 	colour: {
-		fixed: { type: 'fixed', rgb: '#00ff00' },
-		rainbow: { type: 'rainbow', turnsPerSecond: 0.2, spread: 1 },
+		solid: fixedColour('#00ff00'),
+		rainbow: rainbowColour(0.2, 1),
 		// Held still by default: a palette taken from a picture is about the
 		// picture, and drifting loses the mapping.
-		palette: {
-			type: 'palette',
+		custom: {
+			type: 'palette' as const,
 			colours: ['#00ff00', '#0033ff'],
 			turnsPerSecond: 0,
+			repeats: 1,
+			origin: { kind: 'custom' as const },
 		},
 	},
 	motion: {
@@ -123,18 +141,21 @@ export class AmbiencePanel {
 	 * here and taken with `@if (… ; as …)`, each block sees one concrete source
 	 * and the compiler agrees.
 	 */
-	protected readonly fixedColour = computed(() => {
+	protected readonly solid = computed(() => {
 		const colour = this.colour();
-		return colour.type === 'fixed' ? colour : undefined;
+		return kindOf(colour) === 'solid' ? colour : undefined;
 	});
 	protected readonly rainbow = computed(() => {
 		const colour = this.colour();
-		return colour.type === 'rainbow' ? colour : undefined;
+		return kindOf(colour) === 'rainbow' ? colour : undefined;
 	});
 	protected readonly palette = computed(() => {
 		const colour = this.colour();
-		return colour.type === 'palette' ? colour : undefined;
+		return kindOf(colour) === 'custom' ? colour : undefined;
 	});
+
+	/** Which preset the select shows as chosen. */
+	protected readonly colourKind = computed(() => kindOf(this.colour()));
 
 	/** Room for another. A palette of one is legal; a palette of none is not. */
 	protected readonly canAddColour = computed(
@@ -193,7 +214,7 @@ export class AmbiencePanel {
 
 	protected onColour(rgb: string | undefined): void {
 		// The picker is not `clearable`, so `undefined` cannot arrive.
-		if (rgb) this.#patch({ colour: { type: 'fixed', rgb } });
+		if (rgb) this.#patch({ colour: fixedColour(rgb) });
 	}
 
 	// ── the palette ───────────────────────────────────────────────────────────
@@ -241,10 +262,16 @@ export class AmbiencePanel {
 		});
 	}
 
+	/**
+	 * `spread` is the palette's `repeats` under its old name — how much of the
+	 * wheel is visible across the device at once. Kept as the reader's word
+	 * because "repeats" describes a photograph's colours, not a hue sweep.
+	 */
 	protected onRainbow(field: 'turnsPerSecond' | 'spread', value: number): void {
 		const colour = this.colour();
-		if (colour.type !== 'rainbow') return;
-		this.#patch({ colour: { ...colour, [field]: this.#hundredth(value) } });
+		if (kindOf(colour) !== 'rainbow') return;
+		const key = field === 'spread' ? 'repeats' : 'turnsPerSecond';
+		this.#patch({ colour: { ...colour, [key]: this.#hundredth(value) } });
 	}
 
 	protected onWave(field: 'lapsPerSecond' | 'width', value: number): void {
@@ -301,10 +328,11 @@ export class AmbiencePanel {
 		channel: K,
 		source: Ambience[K],
 	): void {
-		// One map per channel, keyed by the source's tag.
-		(this.#remembered[channel] as Map<string, Ambience[K]>).set(
-			source.type,
-			source,
-		);
+		// One map per channel, keyed by what the select calls the source. For
+		// colour that is the palette's origin, not its `type` — every colour is
+		// a palette now, so the tag no longer distinguishes the presets.
+		const key =
+			channel === 'colour' ? kindOf(source as ColourSource) : source.type;
+		(this.#remembered[channel] as Map<string, Ambience[K]>).set(key, source);
 	}
 }
