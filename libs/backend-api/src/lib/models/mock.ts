@@ -13,12 +13,20 @@ import type { BackendCommands } from './backend-commands';
  * and start things, and a table of constants cannot express "create one, then
  * list it". The function form lets a mock hold state — see `mockGroups`.
  */
+/**
+ * The function form, named rather than written inline.
+ *
+ * ⚠️ Hoisting it out is not tidiness. Written inline, the checker re-expands
+ * the whole signature at every one of the commands, and the cost is not linear
+ * — adding a command whose payload is a nine-field object took `tsc` past a
+ * four-gigabyte heap. Named, it is resolved once per key.
+ */
+type Answers<K extends keyof BackendCommands> = (
+	args: BackendCommands[K]['args'],
+) =>
+	| BackendCommands[K]['returnType']
+	| Promise<BackendCommands[K]['returnType']>;
+
 export type Mock = {
-	[K in keyof BackendCommands]:
-		| BackendCommands[K]['returnType']
-		| ((
-				args: BackendCommands[K]['args'],
-		  ) =>
-				| BackendCommands[K]['returnType']
-				| Promise<BackendCommands[K]['returnType']>);
+	[K in keyof BackendCommands]: BackendCommands[K]['returnType'] | Answers<K>;
 };

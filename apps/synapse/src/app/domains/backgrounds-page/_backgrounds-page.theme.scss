@@ -12,11 +12,13 @@
   backgrounds-page dd,
   backgrounds-page .backgrounds-page__path,
   backgrounds-page .backgrounds-page__quiet,
-  backgrounds-page .backgrounds-page__pending p {
+  backgrounds-page .backgrounds-page__position,
+  backgrounds-page .backgrounds-page__panel p {
     color: var(--syn-on-surface-variant);
   }
 
-  backgrounds-page .backgrounds-page__image {
+  backgrounds-page .backgrounds-page__tile,
+  backgrounds-page .backgrounds-page__entry {
     border-color: color-mix(
       in srgb,
       var(--syn-primary) 45%,
@@ -24,7 +26,9 @@
     );
     background-color: var(--syn-surface-container);
     color: var(--syn-on-surface);
+  }
 
+  backgrounds-page .backgrounds-page__tile {
     &:hover {
       border-color: var(--syn-primary);
     }
@@ -35,8 +39,12 @@
     }
   }
 
-  // The chosen one, marked by a filled border rather than a tick: the tile is
-  // mostly picture, and something small in a corner is lost against it.
+  // Nothing yet, but the box is already the right size — a grey rectangle says
+  // "coming" where an empty gap says "broken".
+  backgrounds-page .backgrounds-page__placeholder {
+    background-color: var(--syn-surface-variant);
+  }
+
   backgrounds-page .backgrounds-page__result {
     padding: 0.5rem 0.75rem;
     border-radius: 0.25rem;
@@ -44,8 +52,29 @@
     color: var(--syn-on-surface);
   }
 
-  backgrounds-page .backgrounds-page__image--chosen {
+  // The chosen one, marked by a filled border rather than a tick: the tile is
+  // mostly picture, and something small in a corner is lost against it.
+  backgrounds-page .backgrounds-page__image--chosen .backgrounds-page__tile {
     border-color: var(--syn-primary);
     box-shadow: inset 0 0 0 1px var(--syn-primary);
+  }
+
+  // A path that is not there right now — dimmed, never struck through: it is
+  // still part of the arrangement, it just cannot be shown at the moment.
+  backgrounds-page .backgrounds-page__missing {
+    color: var(--syn-on-surface-variant);
+  }
+
+  // The row under the pointer while it is being dragged. The CDK adds this to
+  // the element it is moving; without a background it goes transparent over
+  // whatever it passes.
+  backgrounds-page .backgrounds-page__entry.cdk-drag-preview {
+    background-color: var(--syn-surface-container);
+    box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 35%);
+  }
+
+  // The gap left behind, so the list keeps its shape as the row travels.
+  backgrounds-page .backgrounds-page__entry.cdk-drag-placeholder {
+    opacity: 0.35;
   }
 }

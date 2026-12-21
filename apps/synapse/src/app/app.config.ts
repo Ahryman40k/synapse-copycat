@@ -9,6 +9,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
 	type Mock,
 	mockGroups,
+	mockSlideshow,
 	mockTwinkly,
 	mockWallpapers,
 	provideBackendApi,
@@ -163,6 +164,12 @@ export function makeAppConfig(config: Config) {
 				// colour. Stateful for the same reason the groups are — the
 				// panel writes, then reads what it wrote.
 				...mockTwinkly(['twinkly-1c9dc285dd79']),
+
+				// A show that can be arranged but never rotates: there is no
+				// desktop here and no clock worth running. The arrangement is
+				// what the browser path is for; the rotation is the backend's
+				// to prove against the fake daemon.
+				...mockSlideshow(),
 			} satisfies Mock)
 		: undefined;
 

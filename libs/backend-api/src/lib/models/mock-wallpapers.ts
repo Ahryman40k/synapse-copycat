@@ -64,6 +64,10 @@ function thumbnail(palette: string[]): string {
 	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+/** The path the bank would report for a sample. */
+const pathOf = (name: string) =>
+	`${FOLDER}/${name.toLowerCase().replaceAll(' ', '-')}.jpg`;
+
 export function mockWallpapers(
 	setters: { name: string; program: string }[] = [
 		{ name: 'swww', program: 'swww' },
@@ -71,7 +75,12 @@ export function mockWallpapers(
 ): Pick<
 	Mock,
 	| 'choose_wallpaper_folder'
-	| 'wallpapers'
+	| 'wallpaper_bank'
+	| 'wallpaper_thumbnail'
+	| 'wallpaper_palette'
+	| 'wallpaper_cache'
+	| 'clear_wallpaper_cache'
+	| 'wallpaper_fits'
 	| 'wallpaper_setters'
 	| 'set_wallpaper'
 > {
@@ -90,17 +99,40 @@ export function mockWallpapers(
 
 		choose_wallpaper_folder: () => FOLDER,
 
-		wallpapers: ({ folder }) =>
+		// ⚠️ Names only, like the backend. Listing used to carry a thumbnail and
+		// a palette per picture; the grid now asks per tile, and a mock that
+		// answered the old shape would let the page be built against something
+		// the real backend stopped sending.
+		wallpaper_bank: ({ folders }) =>
 			// Answers for the invented folder and nothing else, so a page that
 			// asks about somewhere it was never given gets an empty answer
 			// rather than the same four pictures.
-			folder === FOLDER
+			folders.includes(FOLDER)
 				? SAMPLES.map((sample) => ({
-						path: `${FOLDER}/${sample.name.toLowerCase().replaceAll(' ', '-')}.jpg`,
+						path: pathOf(sample.name),
 						name: sample.name,
-						thumbnail: thumbnail(sample.palette),
-						palette: sample.palette,
 					}))
 				: [],
+
+		wallpaper_thumbnail: ({ path }) => {
+			const sample = SAMPLES.find((entry) => pathOf(entry.name) === path);
+			if (!sample) throw new Error(`no such image: ${path}`);
+			return thumbnail(sample.palette);
+		},
+
+		wallpaper_palette: ({ path }) => {
+			const sample = SAMPLES.find((entry) => pathOf(entry.name) === path);
+			if (!sample) throw new Error(`no such image: ${path}`);
+			return sample.palette;
+		},
+
+		// A cache with nothing in it: there is no disk here, and pretending to
+		// a size would put a number on the page that means nothing.
+		wallpaper_cache: () => ({ bytes: 0, files: 0 }),
+		clear_wallpaper_cache: () => null,
+
+		// What swww can honour. Reported rather than assumed, the same way the
+		// backend does — the browser path has to show the same absences.
+		wallpaper_fits: () => (setters.length ? ['fill', 'contain', 'centre'] : []),
 	};
 }

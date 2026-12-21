@@ -1,4 +1,5 @@
 import type { Mock } from './mock';
+import { emptySlideshow } from './slideshow';
 import { mockGroups } from './mock-groups';
 import { mockTwinkly } from './mock-twinkly';
 
@@ -28,9 +29,16 @@ export function unusedCommands(): Mock {
 		devices: [],
 		twinkly_devices: [],
 		choose_wallpaper_folder: null,
-		wallpapers: [],
+		wallpaper_bank: [],
+		wallpaper_thumbnail: '',
+		wallpaper_palette: [],
+		wallpaper_cache: { bytes: 0, files: 0 },
+		clear_wallpaper_cache: null,
+		wallpaper_fits: [],
 		wallpaper_setters: [],
 		set_wallpaper: '',
+		slideshow: emptySlideshow(),
+		set_slideshow: null,
 		watch_twinkly: null,
 		...mockGroups([]),
 		...mockTwinkly([]),

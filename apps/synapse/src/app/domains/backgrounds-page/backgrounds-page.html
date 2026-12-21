@@ -1,71 +1,344 @@
 <h1>Background manager</h1>
 
 <p class="backgrounds-page__lead">
-  A folder of images, the colours in each of them, and a group to give those
-  colours to.
+  Folders of images, a show drawn from them, and the groups whose lighting
+  follows along. The rotation runs in the background — this window does not have
+  to stay open for it.
 </p>
 
-<div class="backgrounds-page__folder">
-  <button syn-button type="button" (click)="choose()">Choose a folder…</button>
+<!--
+  ── The bank ───────────────────────────────────────────────────────────────
+  Folders in, images out. Nothing here is arranged: this is what is available.
+-->
+<syn-panel class="backgrounds-page__panel">
+  <h2>The bank</h2>
 
-  @if (folder(); as folder) {
-    <span class="backgrounds-page__path">{{ folder }}</span>
-    <button syn-button variant="secondary" type="button" (click)="reread()">
-      Read it again
+  <div class="backgrounds-page__folder">
+    <button syn-button type="button" (click)="addFolder()">
+      Add a folder…
     </button>
-  }
-</div>
-
-@if (reading()) {
-  <!--
-    Said out loud: every image is decoded and cut, which takes a moment on a
-    folder of photographs. Silence here reads as a page that has hung.
-  -->
-  <p class="backgrounds-page__quiet">
-    Reading the folder — decoding each image…
-  </p>
-} @else if (!folder()) {
-  <p class="backgrounds-page__quiet">No folder chosen yet.</p>
-} @else if (!wallpapers().length) {
-  <p class="backgrounds-page__quiet">
-    Nothing in that folder this can read. It looks for images, and does not walk
-    into subfolders.
-  </p>
-} @else {
-  <section class="backgrounds-page__grid">
-    @for (wallpaper of wallpapers(); track wallpaper.path) {
-      <button
-        type="button"
-        class="backgrounds-page__image"
-        [class.backgrounds-page__image--chosen]="
-          chosen()?.path === wallpaper.path
-        "
-        [attr.aria-pressed]="chosen()?.path === wallpaper.path"
-        (click)="pick(wallpaper)"
-      >
-        <img [src]="wallpaper.thumbnail" alt="" />
-        <span class="backgrounds-page__name">{{ wallpaper.name }}</span>
-
-        <!--
-          The colours under the picture, in the order they will be laid along a
-          device — which is the order the extractor returns them in.
-        -->
-        <span class="backgrounds-page__swatches">
-          @for (colour of wallpaper.palette; track $index) {
-            <span
-              class="backgrounds-page__swatch"
-              [style.background-color]="colour"
-            ></span>
-          }
-        </span>
-      </button>
+    @if (reading()) {
+      <span class="backgrounds-page__quiet">Reading…</span>
     }
-  </section>
-}
+  </div>
 
-@if (chosen(); as chosen) {
-  <syn-panel class="backgrounds-page__apply">
-    <h2>{{ chosen.name }}</h2>
+  @if (show().directories.length) {
+    <ul class="backgrounds-page__folders">
+      @for (folder of show().directories; track folder) {
+        <li>
+          <span class="backgrounds-page__path">{{ folder }}</span>
+          <button
+            syn-button
+            variant="ghost"
+            type="button"
+            [attr.aria-label]="'Remove ' + folder"
+            (click)="removeFolder(folder)"
+          >
+            Remove
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <!--
+      Said plainly rather than hidden behind a disabled control: on the browser
+      path there is no native picker at all, and that is security, not a gap.
+    -->
+    <p class="backgrounds-page__quiet">
+      No folder yet. The picker is your desktop's own — a web page is not
+      allowed to open one, so this part needs the installed application.
+    </p>
+  }
+
+  @if (bank().length) {
+    <section class="backgrounds-page__grid">
+      @for (listed of bank(); track listed.path) {
+        <div
+          class="backgrounds-page__image"
+          [class.backgrounds-page__image--chosen]="chosen() === listed.path"
+        >
+          <button
+            type="button"
+            class="backgrounds-page__tile"
+            [attr.aria-pressed]="chosen() === listed.path"
+            (click)="pick(listed)"
+          >
+            <!--
+              The picture arrives after the tile, one at a time. The empty box
+              holds its place so the grid does not jump as they land.
+            -->
+            @if (thumbnails()[listed.path]; as uri) {
+              <img [src]="uri" alt="" />
+            } @else {
+              <span
+                class="backgrounds-page__placeholder"
+                aria-hidden="true"
+              ></span>
+            }
+            <span class="backgrounds-page__name">{{ listed.name }}</span>
+          </button>
+
+          <button
+            syn-button
+            variant="secondary"
+            type="button"
+            [disabled]="show().playlist.includes(listed.path)"
+            (click)="add(listed)"
+          >
+            @if (show().playlist.includes(listed.path)) {
+              In the show
+            } @else {
+              Add to the show
+            }
+          </button>
+        </div>
+      }
+    </section>
+  } @else if (show().directories.length && !reading()) {
+    <p class="backgrounds-page__quiet">
+      Nothing in those folders this can read. It looks for images, and does not
+      walk into subfolders.
+    </p>
+  }
+</syn-panel>
+
+<!--
+  ── The show ───────────────────────────────────────────────────────────────
+  The ordered handful that actually plays. Twenty in the bank, five here.
+-->
+<syn-panel class="backgrounds-page__panel">
+  <h2>The show</h2>
+
+  @if (entries().length) {
+    <ol
+      class="backgrounds-page__playlist"
+      cdkDropList
+      (cdkDropListDropped)="reorder($event)"
+    >
+      @for (entry of entries(); track entry.path; let i = $index) {
+        <li class="backgrounds-page__entry" cdkDrag>
+          <!--
+            ⚠️ The drag is doubled by the two arrows, always. Neither the CDK
+            nor the platform has a keyboard equivalent for dragging, so an
+            order reachable only by pointer is not reachable at all for some.
+          -->
+          <span class="backgrounds-page__grip" cdkDragHandle aria-hidden="true">
+            ⠿
+          </span>
+
+          <span class="backgrounds-page__position">{{ i + 1 }}</span>
+
+          @if (entry.state === 'present') {
+            @if (thumbnails()[entry.path]; as uri) {
+              <img class="backgrounds-page__chip" [src]="uri" alt="" />
+            }
+            <span class="backgrounds-page__name">{{ entry.name }}</span>
+          } @else {
+            <!--
+              Missing is a state, not a removal. An unplugged drive comes back;
+              a picture taken out of the list does not. Dropping the first
+              silently would lose an arrangement nobody changed.
+            -->
+            <span class="backgrounds-page__name backgrounds-page__missing">
+              {{ entry.path }} — not there right now
+            </span>
+          }
+
+          <span class="backgrounds-page__entry-actions">
+            <button
+              syn-button
+              variant="ghost"
+              type="button"
+              [disabled]="i === 0"
+              aria-label="Move earlier"
+              (click)="moveUp(i)"
+            >
+              ↑
+            </button>
+            <button
+              syn-button
+              variant="ghost"
+              type="button"
+              [disabled]="i === entries().length - 1"
+              aria-label="Move later"
+              (click)="moveDown(i)"
+            >
+              ↓
+            </button>
+            <button
+              syn-button
+              variant="ghost"
+              type="button"
+              aria-label="Take out of the show"
+              (click)="drop(entry.path)"
+            >
+              ✕
+            </button>
+          </span>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="backgrounds-page__quiet">
+      Nothing in the show yet. Add pictures from the bank above — the order here
+      is the order they play in.
+    </p>
+  }
+</syn-panel>
+
+<!--
+  ── When it plays ──────────────────────────────────────────────────────────
+-->
+<syn-panel class="backgrounds-page__panel">
+  <h2>When it plays</h2>
+
+  <syn-switch
+    labelPosition="before"
+    [checked]="show().enabled"
+    (checkedChange)="onEnabled($event)"
+  >
+    Rotate the show
+  </syn-switch>
+
+  <p class="backgrounds-page__quiet">
+    Turning this off keeps the order and the folders — it only stops the timer.
+  </p>
+
+  <!--
+    A div, not a label: syn-slider has no projected label to associate with, so
+    wrapping it in one would claim a relationship the markup does not have. The
+    name a screen reader hears is the slider's own ariaLabel; the line above is
+    the live value, which the range already announces on its own.
+  -->
+  <div class="backgrounds-page__field">
+    <span>Change every {{ show().everyMinutes }} minutes</span>
+    <syn-slider
+      [min]="minutes.least"
+      [max]="minutes.most"
+      [step]="1"
+      ariaLabel="Minutes between images"
+      minLabel="1 min"
+      maxLabel="24 h"
+      [value]="show().everyMinutes"
+      (valueChange)="onMinutes($event)"
+    ></syn-slider>
+  </div>
+
+  <!--
+    The words go inside: syn-select puts projected content in its own label,
+    beside its own native select, so that is where the association lives.
+  -->
+  <syn-select
+    class="backgrounds-page__field"
+    [options]="orderOptions"
+    [value]="show().order"
+    (valueChange)="onOrder($event)"
+  >
+    Order
+  </syn-select>
+
+  @if (fitOptions().length) {
+    <syn-select
+      class="backgrounds-page__field"
+      [options]="fitOptions()"
+      [value]="show().fit"
+      (valueChange)="onFit($event)"
+    >
+      Fit
+    </syn-select>
+  } @else {
+    <!--
+      Reported rather than offered. hyprpaper has no fit argument at all, and a
+      control the tool ignores is a silent no-op — the failure this application
+      keeps finding.
+    -->
+    <p class="backgrounds-page__quiet">
+      The tool here has no fit setting to give.
+    </p>
+  }
+</syn-panel>
+
+<!--
+  ── Which groups follow ────────────────────────────────────────────────────
+-->
+<syn-panel class="backgrounds-page__panel">
+  <h2>Which groups follow the show</h2>
+
+  @if (groups().length) {
+    <div class="backgrounds-page__targets">
+      @for (status of groups(); track status.group.id) {
+        <button
+          syn-button
+          type="button"
+          [variant]="feeds(status.group.id) ? 'primary' : 'secondary'"
+          [attr.aria-pressed]="feeds(status.group.id)"
+          (click)="toggleTarget(status.group.id)"
+        >
+          {{ status.group.name }}
+        </button>
+      }
+    </div>
+    <p class="backgrounds-page__quiet">
+      Each change of image gives these groups the new picture's colours. Groups
+      not listed here are never touched by the show.
+    </p>
+  } @else {
+    <p class="backgrounds-page__quiet">
+      No group to follow it. Make one on the dashboard.
+    </p>
+  }
+</syn-panel>
+
+<!--
+  ── On battery ─────────────────────────────────────────────────────────────
+  Two thresholds, because they buy very different amounts.
+-->
+<syn-panel class="backgrounds-page__panel">
+  <h2>On battery</h2>
+
+  <syn-switch
+    labelPosition="before"
+    [checked]="show().onBattery.pauseRotation"
+    (checkedChange)="onPauseOnBattery($event)"
+  >
+    Hold the rotation while unplugged
+  </syn-switch>
+
+  <syn-switch
+    labelPosition="before"
+    [checked]="show().onBattery.stopEngineBelow !== null"
+    (checkedChange)="onStopEngine($event)"
+  >
+    Stop the lighting when the charge gets low
+  </syn-switch>
+
+  @if (show().onBattery.stopEngineBelow; as below) {
+    <div class="backgrounds-page__field">
+      <span>Stop below {{ below }}%</span>
+      <syn-slider
+        [min]="1"
+        [max]="100"
+        [step]="1"
+        ariaLabel="Charge below which the lighting stops"
+        [value]="below"
+        (valueChange)="onStopEngineBelow($event)"
+      ></syn-slider>
+    </div>
+  }
+
+  <p class="backgrounds-page__quiet">
+    Holding the rotation saves one image decode every few minutes, which is
+    almost nothing. Stopping the lighting saves thirty frames a second across
+    every device — that is where the battery actually goes, and it darkens them.
+  </p>
+</syn-panel>
+
+<!--
+  ── The chosen picture ─────────────────────────────────────────────────────
+-->
+@if (chosen()) {
+  <syn-panel class="backgrounds-page__panel">
+    <h2>{{ chosenName() }}</h2>
 
     <!--
       What the palette becomes, before committing to it. The same component the
@@ -74,29 +347,31 @@
     @if (preview(); as preview) {
       <ambience-preview
         [ambience]="preview"
-        [ariaLabel]="chosen.name + ' as an ambience'"
+        [ariaLabel]="(chosenName() ?? 'This picture') + ' as an ambience'"
       ></ambience-preview>
+    } @else {
+      <p class="backgrounds-page__quiet">Reading its colours…</p>
     }
 
     <!--
-      The wallpaper, and the lighting, as two deliberate actions rather than
-      one. Someone may want the colours without changing what is on screen, and
-      the reverse is just as reasonable.
+      The wallpaper and the lighting as two deliberate actions rather than one.
+      Someone may want the colours without changing what is on screen, and the
+      reverse is just as reasonable.
     -->
-    @if (setters().length) {
-      <div class="backgrounds-page__targets">
-        <button syn-button type="button" (click)="setWallpaper()">
-          Set as wallpaper
+    <div class="backgrounds-page__targets">
+      @if (setters().length) {
+        <button syn-button type="button" (click)="showNow()">
+          Put it on the desktop now
         </button>
+        <span class="backgrounds-page__quiet"
+          >with {{ setters()[0].name }}</span
+        >
+      } @else {
         <span class="backgrounds-page__quiet">
-          with {{ setters()[0].name }}
+          Nothing here can set a wallpaper — see below for what is looked for.
         </span>
-      </div>
-    } @else {
-      <p class="backgrounds-page__quiet">
-        Nothing here can set a wallpaper — see below for what is looked for.
-      </p>
-    }
+      }
+    </div>
 
     @if (lastSet(); as last) {
       <p class="backgrounds-page__result" role="status">
@@ -117,23 +392,38 @@
             type="button"
             (click)="apply(status.group.id)"
           >
-            Give to {{ status.group.name }}
+            Give its colours to {{ status.group.name }}
           </button>
         }
       </div>
-    } @else {
-      <p class="backgrounds-page__quiet">
-        No group to give them to. Make one on the dashboard.
-      </p>
     }
   </syn-panel>
 }
 
 <!--
+  ── The cache ──────────────────────────────────────────────────────────────
+-->
+<syn-panel class="backgrounds-page__panel">
+  <h2>Thumbnails kept</h2>
+
+  <div class="backgrounds-page__folder">
+    <span class="backgrounds-page__quiet">{{ cacheSize() }}</span>
+    <button syn-button variant="secondary" type="button" (click)="clearCache()">
+      Empty it
+    </button>
+  </div>
+
+  <p class="backgrounds-page__quiet">
+    Cut once and kept on disk, so a folder opened twice is opened quickly the
+    second time. Emptying it costs nothing but the next look.
+  </p>
+</syn-panel>
+
+<!--
   The page states the problem rather than offering a control that works on some
   machines. What makes this hard is not the interface.
 -->
-<syn-panel class="backgrounds-page__pending">
+<syn-panel class="backgrounds-page__panel">
   <h2>What this machine has</h2>
 
   <!--
@@ -189,11 +479,5 @@
     run GNOME; writing GNOME's key there changes nothing anyone can see. So the
     desktop has to be the one running, which is read from
     <code>XDG_CURRENT_DESKTOP</code>.
-  </p>
-
-  <p>
-    Whichever of those land will say which ones were found on your machine,
-    rather than offering one control that silently does nothing on three
-    desktops out of four.
   </p>
 </syn-panel>

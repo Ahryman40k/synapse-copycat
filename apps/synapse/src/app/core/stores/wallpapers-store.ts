@@ -1,56 +1,29 @@
-import { inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { computed, inject } from '@angular/core';
+import {
+	patchState,
+	signalStore,
+	withComputed,
+	withMethods,
+	withState,
+} from '@ngrx/signals';
 import {
 	BackendApi,
+	CacheSize,
+	entriesOf,
+	emptySlideshow,
+	Listed,
 	parsedList,
 	parsedValue,
-	Wallpaper,
+	type Slideshow,
+	SlideshowSchema,
+	unplayed,
 	WallpaperSetter,
 } from '@synapse-copycat/backend-api';
 import { safeParse, string } from 'valibot';
 
-/** Where the chosen folder is remembered between runs. */
-const STORAGE_KEY = 'synapse.wallpaperFolder';
-
 /**
- * The folder someone chose last time.
- *
- * ⚠️ Parsed, not cast. What comes out of storage is external input like
- * anything crossing a boundary (root AGENTS.md §6) — written by an older
- * version, or edited. A value that is not a string is forgotten rather than
- * handed to the backend as a path.
- *
- * Whether the folder still *exists* is not checked here: the answer changes
- * between now and the read, and reading it is what finds out. An absent folder
- * comes back as an empty listing, which the page already knows how to say.
- */
-function readFolder(storage: Storage | undefined): string | undefined {
-	try {
-		const saved = storage?.getItem(STORAGE_KEY);
-		if (!saved) return undefined;
-
-		const parsed = safeParse(string(), JSON.parse(saved));
-		return parsed.success && parsed.output ? parsed.output : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-/** Remember it. Failure is ignored: a preference is not worth an error. */
-function writeFolder(storage: Storage | undefined, folder: string): void {
-	try {
-		storage?.setItem(STORAGE_KEY, JSON.stringify(folder));
-	} catch {
-		// Private browsing, a full quota, a webview with storage disabled — the
-		// choice simply does not survive the session.
-	}
-}
-
-const storage = () =>
-	typeof localStorage === 'undefined' ? undefined : localStorage;
-
-/**
- * The wallpaper library: a folder, what is in it, and which one is chosen.
+ * The wallpaper library: a bank of images, a playlist drawn from it, and the
+ * arrangement that plays them.
  *
  * **Its own store, separate from `ApplicationStore`.** Which picture someone is
  * looking at is one page's business and nothing else's — no other screen asks,
@@ -59,29 +32,44 @@ const storage = () =>
  * ⚠️ **Here and not beside the page, because the page is a lazy chunk.** A
  * `providedIn: 'root'` store declared inside `backgrounds-page` would have its
  * code fetched with that page: it would not exist until someone had visited the
- * tab, and anything else reaching for it would drag the whole page in behind
- * it. The state is one page's; the store is not something to load on demand.
+ * tab, and anything else reaching for it would drag the whole page in behind it.
  *
- * What crosses back into the application is a **palette**. The main store takes
- * a list of colours and has no idea an image was involved, which is what keeps
- * a second source of colours — a camera, a theme file, a colour picked from the
- * screen — from having to be threaded through it as another special case.
+ * ⚠️ **The arrangement is no longer remembered here.** It used to keep the
+ * chosen folder in `localStorage`, with a factory to avoid freezing the value
+ * at module load. That is all gone: the folders live in `slideshow.json` beside
+ * the groups, because the rotation reads them with no window open and a
+ * preference only the webview can see would be invisible to it.
  *
- * Root-provided, so the folder survives leaving the tab and coming back — and
- * the path is remembered between runs, because re-picking it on every launch is
- * the kind of small friction that makes a feature not worth opening.
- *
- * ⚠️ The path is remembered; the **listing is not**. Reading a folder decodes
- * and cuts every image in it, so doing that at startup would put seconds behind
- * a window opening for a tab nobody may visit. The page asks when it opens.
+ * What crosses back into the application is a **palette** — a list of colours,
+ * with no idea an image was involved. That is what keeps a second source of
+ * colours from having to be threaded through as another special case.
  */
 type WallpapersState = {
-	folder: string | undefined;
-	wallpapers: Wallpaper[];
+	/** The arrangement, as the backend holds it. */
+	show: Slideshow;
+
+	/**
+	 * Every image in the chosen folders. Derived from disk, never edited — the
+	 * folders are the state, their contents are not.
+	 */
+	bank: Listed[];
+
+	/**
+	 * Thumbnails, filled in as tiles ask for them.
+	 *
+	 * ⚠️ Per tile rather than per folder. Listing used to answer with a
+	 * thumbnail apiece — around 36 KB of base64 each, so 200 pictures was seven
+	 * megabytes in one reply. A cache makes that quick to rebuild; it does not
+	 * make it small.
+	 */
+	thumbnails: Record<string, string>;
+
 	/** True while a folder is being read — it takes a moment, visibly. */
 	reading: boolean;
-	/** The one being looked at, if any. */
-	chosen: Wallpaper | undefined;
+
+	/** The image being looked at, and its colours. */
+	chosen: string | undefined;
+	chosenPalette: string[];
 
 	/**
 	 * What this machine can set a wallpaper with, most appropriate first.
@@ -91,22 +79,30 @@ type WallpapersState = {
 	 */
 	setters: WallpaperSetter[];
 
-	/** What the last attempt said, good or bad. Cleared by the next one. */
+	/**
+	 * Which fit modes the setter here can honour. Reported, never assumed: swww
+	 * knows three, hyprpaper has no fit argument at all, and offering one the
+	 * tool ignores is a silent no-op.
+	 */
+	fits: string[];
+
+	/** What the thumbnail cache is holding, so it can be shown and emptied. */
+	cache: CacheSize;
+
+	/** What the last attempt to set a wallpaper said. Cleared by the next. */
 	lastSet: { setter?: string; problem?: string } | undefined;
 };
 
-/**
- * ⚠️ A factory, not a constant. Read once at module load, the remembered folder
- * would be frozen for the life of the process — which is invisible in a running
- * application, where the module loads once, and wrong everywhere else: a test
- * that writes the value and builds a second store gets the first one's answer.
- */
 const initial = (): WallpapersState => ({
-	folder: readFolder(storage()),
-	wallpapers: [],
+	show: emptySlideshow(),
+	bank: [],
+	thumbnails: {},
 	reading: false,
 	chosen: undefined,
+	chosenPalette: [],
 	setters: [],
+	fits: [],
+	cache: { bytes: 0, files: 0 },
 	lastSet: undefined,
 });
 
@@ -114,118 +110,245 @@ export const WallpapersStore = signalStore(
 	{ providedIn: 'root' },
 	withState<WallpapersState>(initial),
 
-	withMethods((store, backendApi = inject(BackendApi)) => ({
-		/**
-		 * Ask for a folder, then read it.
-		 *
-		 * Nothing happens when the dialog is dismissed, which is not an error —
-		 * changing your mind is a thing people do, and an interface that
-		 * complains about it is worse than one that says nothing.
-		 */
-		async chooseFolder(): Promise<void> {
-			// Parsed like anything else off the wire, and `undefined` covers both
-			// answers that mean "carry on as you were": a dismissed dialog, and a
-			// path in a shape this build cannot use.
-			const folder = parsedValue(
-				string(),
-				await backendApi.invoke('choose_wallpaper_folder', {}),
-				'choose_wallpaper_folder',
-			);
-			if (!folder) return;
-
-			patchState(store, { folder, chosen: undefined });
-			writeFolder(storage(), folder);
-			await this.read();
-		},
-
-		/**
-		 * Read the chosen folder again.
-		 *
-		 * ⚠️ Slow enough to notice: every image is decoded and cut. The flag is
-		 * what lets the page say so rather than looking frozen.
-		 */
-		async read(): Promise<Wallpaper[]> {
-			const folder = store.folder();
-			if (!folder) return [];
-
-			patchState(store, { reading: true });
-			try {
-				// ⚠️ An image whose palette came back empty is dropped here, by
-				// `minLength(1)` on the schema. That is deliberate — the palette
-				// is the whole reason this page exists, and Rust's
-				// `extract(...).unwrap_or_default()` can answer with none — but
-				// it means a picture can be missing from a folder it is in, and
-				// the console warning is the only thing that says so.
-				const wallpapers = parsedList(
-					Wallpaper,
-					await backendApi.invoke('wallpapers', { folder }),
-					'wallpapers',
-				);
-				// Anything chosen before is gone with the listing it came from.
-				patchState(store, { wallpapers, chosen: undefined });
-				return wallpapers;
-			} finally {
-				patchState(store, { reading: false });
-			}
-		},
-
-		/** Ask what this machine can set a wallpaper with. */
-		async findSetters(): Promise<void> {
-			try {
-				patchState(store, {
-					setters: parsedList(
-						WallpaperSetter,
-						await backendApi.invoke('wallpaper_setters', {}),
-						'wallpaper_setters',
-					),
-				});
-			} catch (error) {
-				// Not fatal: the page falls back to saying it found nothing,
-				// which is the same thing it says when the answer is empty.
-				console.warn('[synapse] could not ask for wallpaper setters', error);
-				patchState(store, { setters: [] });
-			}
-		},
-
-		/**
-		 * Put the chosen picture on the desktop.
-		 *
-		 * ⚠️ Reports which setter did it, or why none could. A control that
-		 * silently does nothing on three desktops out of four is the thing this
-		 * page exists not to be.
-		 */
-		async setWallpaper(): Promise<void> {
-			const chosen = store.chosen();
-			if (!chosen) return;
-
-			patchState(store, { lastSet: undefined });
-			try {
-				const setter = parsedValue(
-					string(),
-					await backendApi.invoke('set_wallpaper', { path: chosen.path }),
-					'set_wallpaper',
-				);
-				// It did happen — the command resolved. An unreadable name is
-				// worth saying plainly rather than printing `undefined` next to
-				// a wallpaper that is now on the desktop.
-				patchState(store, {
-					lastSet: { setter: setter ?? 'an unnamed setter' },
-				});
-			} catch (error) {
-				patchState(store, {
-					lastSet: {
-						problem: error instanceof Error ? error.message : String(error),
-					},
-				});
-			}
-		},
-
-		/** Pressing the chosen one again puts it down, so a choice can be undone. */
-		choose(wallpaper: Wallpaper): void {
-			patchState(store, {
-				chosen: store.chosen()?.path === wallpaper.path ? undefined : wallpaper,
-			});
-		},
+	withComputed((store) => ({
+		/** The playlist, saying which entries are still in the bank. */
+		entries: computed(() => entriesOf(store.show().playlist, store.bank())),
+		/** Everything in the bank the playlist has not taken. */
+		available: computed(() => unplayed(store.show().playlist, store.bank())),
 	})),
+
+	withMethods((store, backendApi = inject(BackendApi)) => {
+		/** Send the arrangement and keep what was sent. */
+		async function save(show: Slideshow): Promise<void> {
+			patchState(store, { show });
+			try {
+				await backendApi.invoke('set_slideshow', { show });
+			} catch (error) {
+				// Kept in the interface anyway: the reader arranged something,
+				// and snapping it back would look like the click was ignored.
+				// The next read says what the backend really holds.
+				console.warn('[synapse] the slideshow could not be saved', error);
+			}
+		}
+
+		return {
+			/** Read everything the page needs, in one go. */
+			async load(): Promise<void> {
+				const [show, setters, fits, cache] = await Promise.allSettled([
+					backendApi.invoke('slideshow', {}),
+					backendApi.invoke('wallpaper_setters', {}),
+					backendApi.invoke('wallpaper_fits', {}),
+					backendApi.invoke('wallpaper_cache', {}),
+				]);
+
+				// ⚠️ Settled, not awaited together. One refusal must not bury
+				// the others — the page can still arrange a playlist on a
+				// machine where nothing can set a wallpaper.
+				if (show.status === 'fulfilled') {
+					patchState(store, {
+						show: parsedValue(SlideshowSchema, show.value, 'slideshow'),
+					});
+				}
+				if (setters.status === 'fulfilled') {
+					patchState(store, {
+						setters: parsedList(
+							WallpaperSetter,
+							setters.value,
+							'wallpaper_setters',
+						),
+					});
+				}
+				if (fits.status === 'fulfilled') {
+					patchState(store, {
+						fits: parsedList(string(), fits.value, 'wallpaper_fits'),
+					});
+				}
+				if (cache.status === 'fulfilled') {
+					patchState(store, {
+						cache: parsedValue(CacheSize, cache.value, 'wallpaper_cache'),
+					});
+				}
+
+				await this.readBank();
+			},
+
+			/** Re-read the folders. Cheap: no image is opened. */
+			async readBank(): Promise<void> {
+				const folders = store.show().directories;
+				if (folders.length === 0) {
+					patchState(store, { bank: [] });
+					return;
+				}
+
+				patchState(store, { reading: true });
+				try {
+					const bank = parsedList(
+						Listed,
+						await backendApi.invoke('wallpaper_bank', { folders }),
+						'wallpaper_bank',
+					);
+					patchState(store, { bank });
+				} catch (error) {
+					console.warn('[synapse] the folders could not be read', error);
+					patchState(store, { bank: [] });
+				} finally {
+					patchState(store, { reading: false });
+				}
+			},
+
+			/**
+			 * Ask for a folder and add it to the bank.
+			 *
+			 * ⚠️ The native picker, which only exists under Tauri. A browser
+			 * cannot open a directory chooser, and that is deliberate security
+			 * rather than a gap to design around — the page has to be usable
+			 * without one.
+			 */
+			async addFolder(): Promise<void> {
+				const folder = await backendApi.invoke('choose_wallpaper_folder', {});
+				if (!folder) return; // Dismissed, which is not a failure.
+
+				const show = store.show();
+				if (show.directories.includes(folder)) return;
+
+				await save({ ...show, directories: [...show.directories, folder] });
+				await this.readBank();
+			},
+
+			async removeFolder(folder: string): Promise<void> {
+				const show = store.show();
+				await save({
+					...show,
+					directories: show.directories.filter((each) => each !== folder),
+				});
+				await this.readBank();
+			},
+
+			/**
+			 * Fill the grid in, one picture at a time.
+			 *
+			 * ⚠️ **Sequential on purpose.** Two hundred `invoke`s fired at once is
+			 * two hundred image decodes competing for the same thread pool: the
+			 * first tile then arrives no sooner than the last, and the grid stays
+			 * empty for the whole of it. One at a time is slower in total and much
+			 * faster to *look* at, which is the only measure that matters here.
+			 *
+			 * Cheap on a second visit — the backend caches the thumbnails, and the
+			 * ones already held are skipped without a call.
+			 */
+			async warm(paths: string[]): Promise<void> {
+				for (const path of paths) {
+					await this.thumbnail(path);
+				}
+			},
+
+			/**
+			 * The thumbnail for one image, fetched once.
+			 *
+			 * Returns immediately when it is already held; otherwise asks and
+			 * fills it in. A tile calls this when it first appears.
+			 */
+			async thumbnail(path: string): Promise<void> {
+				if (store.thumbnails()[path]) return;
+				try {
+					const uri = await backendApi.invoke('wallpaper_thumbnail', { path });
+					patchState(store, {
+						thumbnails: { ...store.thumbnails(), [path]: uri },
+					});
+				} catch (error) {
+					// One unreadable picture must not empty the grid. The tile
+					// shows its name and no image, which is the truth.
+					console.warn(`[synapse] no thumbnail for ${path}`, error);
+				}
+			},
+
+			/**
+			 * Look at an image: read its colours for the preview.
+			 *
+			 * Choosing the one already chosen puts it back down. A picture with
+			 * no way to stop looking at it leaves the panel below the grid with
+			 * no way to close, which reads as stuck.
+			 */
+			async choose(path: string): Promise<void> {
+				if (store.chosen() === path) {
+					patchState(store, { chosen: undefined, chosenPalette: [] });
+					return;
+				}
+
+				patchState(store, { chosen: path, chosenPalette: [] });
+				try {
+					const palette = parsedList(
+						string(),
+						await backendApi.invoke('wallpaper_palette', { path }),
+						'wallpaper_palette',
+					);
+					patchState(store, { chosenPalette: palette });
+				} catch (error) {
+					console.warn(`[synapse] no palette for ${path}`, error);
+				}
+			},
+
+			/** Change part of the arrangement. */
+			async patch(part: Partial<Slideshow>): Promise<void> {
+				await save({ ...store.show(), ...part });
+			},
+
+			async addToPlaylist(path: string): Promise<void> {
+				const show = store.show();
+				if (show.playlist.includes(path)) return;
+				await save({ ...show, playlist: [...show.playlist, path] });
+			},
+
+			async removeFromPlaylist(path: string): Promise<void> {
+				const show = store.show();
+				await save({
+					...show,
+					playlist: show.playlist.filter((each) => each !== path),
+				});
+			},
+
+			/** Move an entry, which is what the drag lands on. */
+			async reorder(from: number, to: number): Promise<void> {
+				const playlist = [...store.show().playlist];
+				const [moved] = playlist.splice(from, 1);
+				if (moved === undefined) return;
+				playlist.splice(to, 0, moved);
+				await save({ ...store.show(), playlist });
+			},
+
+			/** Put the chosen image on the desktop now, without waiting. */
+			async showNow(): Promise<void> {
+				const path = store.chosen();
+				if (!path) return;
+
+				patchState(store, { lastSet: undefined });
+				try {
+					const answer = await backendApi.invoke('set_wallpaper', {
+						path,
+						fit: store.show().fit,
+					});
+					// ⚠️ Parsed, like anything crossing the boundary (§6). The
+					// command resolving means the wallpaper *was* set; only the
+					// name of what did it can be unreadable, and saying nothing
+					// happened would then be the one wrong answer.
+					const named = safeParse(string(), answer);
+					patchState(store, {
+						lastSet: {
+							setter: named.success ? named.output : 'an unnamed setter',
+						},
+					});
+				} catch (error) {
+					patchState(store, {
+						lastSet: { problem: (error as Error)?.message ?? String(error) },
+					});
+				}
+			},
+
+			async clearCache(): Promise<void> {
+				await backendApi.invoke('clear_wallpaper_cache', {});
+				patchState(store, { cache: { bytes: 0, files: 0 }, thumbnails: {} });
+			},
+		};
+	}),
 );
 export type WallpapersStore = InstanceType<typeof WallpapersStore>;

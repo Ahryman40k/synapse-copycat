@@ -3,7 +3,8 @@ import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
-import type { Wallpaper, WallpaperSetter } from './wallpaper';
+import type { CacheSize, Listed, Slideshow } from './slideshow';
+import type { WallpaperSetter } from './wallpaper';
 
 export type BackendCommands = {
 	devices: {
@@ -73,10 +74,78 @@ export type BackendCommands = {
 	 * whole filesystem, and the browser path has no filesystem at all — one
 	 * shape works in both.
 	 */
-	wallpapers: {
-		args: { folder: string };
+	wallpaper_bank: {
+		args: { folders: string[] };
 		options: Record<string, never>;
-		returnType: Wallpaper[];
+		returnType: Listed[];
+	};
+
+	/**
+	 * One image's thumbnail, as a `data:` URI, from the cache when there is one.
+	 *
+	 * The webview cannot read an arbitrary path without opening the asset
+	 * protocol to the whole filesystem, and the browser path has no filesystem
+	 * at all — one shape works in both.
+	 */
+	wallpaper_thumbnail: {
+		args: { path: string };
+		options: Record<string, never>;
+		returnType: string;
+	};
+
+	/** One image's colours, for the preview and for handing to a group. */
+	wallpaper_palette: {
+		args: { path: string };
+		options: Record<string, never>;
+		returnType: string[];
+	};
+
+	/** What the thumbnail cache is holding, so it can be shown and emptied. */
+	wallpaper_cache: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: CacheSize;
+	};
+
+	clear_wallpaper_cache: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	/**
+	 * Which fit modes the setter on this machine can honour.
+	 *
+	 * ⚠️ Reported rather than assumed. swww's `--resize` has three values,
+	 * hyprpaper has no fit argument at all — offering a mode the tool ignores
+	 * is the silent no-op this application keeps finding. An empty answer means
+	 * nothing here can set a wallpaper.
+	 */
+	wallpaper_fits: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: string[];
+	};
+
+	/** The whole slideshow: bank folders, playlist, timer, targets, battery. */
+	slideshow: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Slideshow;
+	};
+
+	/**
+	 * Replace it, and write it down.
+	 *
+	 * ⚠️ One call for the lot rather than one per field. A tick reads the
+	 * playlist, the order and the targets together, so setting them one at a
+	 * time would let a rotation land between two and play an arrangement that
+	 * never existed.
+	 */
+	set_slideshow: {
+		args: { show: Slideshow };
+		options: Record<string, never>;
+		returnType: null;
 	};
 
 	/**
@@ -96,7 +165,7 @@ export type BackendCommands = {
 	 * did it, and refuses when nothing here can.
 	 */
 	set_wallpaper: {
-		args: { path: string };
+		args: { path: string; fit?: string };
 		options: Record<string, never>;
 		returnType: string;
 	};
