@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 use crate::capability::{TwinklyPool, TWINKLY_CATALOGUE};
-use crate::razer::engine::ambience::Ambience;
+use crate::razer::engine::ambience::{Ambience, ColourSource, PaletteOrigin};
 use crate::razer::engine::cadence::Cadence;
 use crate::razer::engine::frame::Rgb;
 use crate::razer::engine::group::{Conductor, GroupError, GroupId, GroupStatus, ParticipantId};
@@ -296,6 +296,53 @@ impl RazerState {
     ) -> Result<(), GroupError> {
         self.with_groups(|conductor| conductor.set_ambience(id, ambience))
             .await
+    }
+
+    /// Give a group the colours of an image, keeping how it moves.
+    ///
+    /// ⚠️ **Only the colour channel.** Motion and brightness are left as they
+    /// were, which is the point of composing three sources rather than picking
+    /// a mode: a wallpaper decides the hue, and whatever the group was doing
+    /// with it carries on. Replacing the whole ambience would silently undo a
+    /// wave the user set.
+    ///
+    /// The image's path is carried as the palette's origin so a card can name
+    /// the photograph — and the engine never reads it.
+    pub async fn set_group_palette(
+        &self,
+        id: GroupId,
+        colours: &[String],
+        image: &std::path::Path,
+    ) -> Result<(), GroupError> {
+        let parsed: Vec<Rgb> = colours
+            .iter()
+            .filter_map(|hex| Rgb::from_hex(hex))
+            .collect();
+        if parsed.is_empty() {
+            // Nothing legible came out of the picture. Leaving the group as it
+            // was beats painting it black.
+            return Ok(());
+        }
+
+        let origin = PaletteOrigin::Wallpaper {
+            path: image.display().to_string(),
+        };
+        self.with_groups(move |conductor| {
+            let Some(group) = conductor.groups().iter().find(|group| group.id == id) else {
+                return Err(GroupError::UnknownGroup { id });
+            };
+            let ambience = Ambience {
+                colour: ColourSource::Palette {
+                    colours: parsed,
+                    turns_per_second: 0.0,
+                    repeats: 1.0,
+                    origin,
+                },
+                ..group.ambience.clone()
+            };
+            conductor.set_ambience(id, ambience)
+        })
+        .await
     }
 
     /// Change how fast a group ticks. Applies on the next start — a runner

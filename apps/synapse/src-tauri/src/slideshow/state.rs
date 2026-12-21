@@ -1,0 +1,262 @@
+//! What a slideshow is, and where it is written down.
+//!
+//! ⚠️ **Its own file, not `groups.json`.** `persistence::load` refuses the
+//! whole file on `TooNew`, so a future change to the slideshow's shape would
+//! cost the user their groups — two unrelated features sharing one version
+//! number means either can lose the other. `slideshow.json` has its own.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use wallpaper::Fit;
+
+use crate::razer::engine::group::GroupId;
+
+/// Bumped when the shape changes in a way an older file cannot satisfy.
+pub const VERSION: u32 = 1;
+
+/// How long a slideshow may rest on one image. Below a minute is a strobe, not
+/// a wallpaper; above a day it has stopped being a slideshow.
+pub const MINUTES: std::ops::RangeInclusive<u32> = 1..=1440;
+
+/// The order images are played in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Order {
+    /// The playlist's own order, as arranged by hand.
+    #[default]
+    Listed,
+    /// Reshuffled each time the list is exhausted, never repeating an image
+    /// immediately — a fresh shuffle that opened on the picture just shown
+    /// reads as the timer having failed.
+    Shuffle,
+}
+
+/// What to stop when the machine is running on its battery.
+///
+/// Two thresholds because they buy different amounts. Pausing the rotation
+/// saves one image decode every several minutes, which is almost nothing;
+/// stopping the engine saves thirty frames a second across every device, which
+/// is the whole cost. The first is a courtesy, the second is the economy.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnBattery {
+    /// Hold the current image while unplugged.
+    pub pause_rotation: bool,
+    /// Stop every group below this charge, which turns the devices off — a
+    /// stopped group darkens its members, so there is no separate "and also
+    /// switch the lights off" to get wrong. `None` never stops them.
+    pub stop_engine_below: Option<u8>,
+}
+
+impl Default for OnBattery {
+    fn default() -> Self {
+        Self {
+            pause_rotation: true,
+            stop_engine_below: Some(20),
+        }
+    }
+}
+
+/// A slideshow: where the images come from, which ones play, and what they do.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Slideshow {
+    /// Nothing rotates until this is on. Separate from an empty playlist so
+    /// turning it off keeps the arrangement.
+    pub enabled: bool,
+
+    /// **The bank.** Folders to look in — every image found in them is
+    /// available to the playlist. Derived from disk on every read: the
+    /// directories are the state, their contents never are.
+    ///
+    /// ⚠️ Not recursive, deliberately. Descending turns "choose a folder" into
+    /// "scan my home directory", which is a different thing to consent to.
+    pub directories: Vec<PathBuf>,
+
+    /// **The playlist.** An ordered subset of the bank — twenty photographs in
+    /// the folder, five in the show.
+    ///
+    /// Paths, not indices, so rearranging a folder cannot silently reorder the
+    /// show. A path that is no longer in the bank stays here and is reported
+    /// missing rather than dropped: a removable drive that is unplugged is not
+    /// the same event as a picture the user took out of the list.
+    pub playlist: Vec<PathBuf>,
+
+    /// Minutes on each image. Clamped to [`MINUTES`] when it is read.
+    pub every_minutes: u32,
+
+    pub order: Order,
+
+    /// How the image is made to cover a screen it does not match.
+    pub fit: Fit,
+
+    /// **Groups the show feeds.** Each rotation pushes the new image's palette
+    /// to these, and to nothing else.
+    ///
+    /// ⚠️ The relationship lives here rather than on the group's ambience. A
+    /// group is fed because this show names it, not because its palette
+    /// happens to have come from a picture once — so nothing is ever modified
+    /// by a rotation the user did not point at it.
+    pub targets: Vec<GroupId>,
+
+    pub on_battery: OnBattery,
+
+    /// Where the show currently is. Carried so a restart resumes rather than
+    /// opening on the first image again, which reads as the arrangement having
+    /// been forgotten.
+    pub playing: Option<PathBuf>,
+}
+
+impl Slideshow {
+    /// The interval, clamped. A file edited by hand cannot ask for a strobe.
+    pub fn interval(&self) -> std::time::Duration {
+        let minutes = self.every_minutes.clamp(*MINUTES.start(), *MINUTES.end());
+        std::time::Duration::from_secs(u64::from(minutes) * 60)
+    }
+
+    /// What follows the image now playing, in the order asked for.
+    ///
+    /// Returns `None` only when the playlist is empty — a show of one image
+    /// answers with that image, which is a still wallpaper rather than a fault.
+    pub fn next(
+        &self,
+        after: Option<&Path>,
+        shuffle: &mut dyn FnMut(usize) -> usize,
+    ) -> Option<PathBuf> {
+        if self.playlist.is_empty() {
+            return None;
+        }
+        if self.playlist.len() == 1 {
+            return self.playlist.first().cloned();
+        }
+
+        let current = after.and_then(|path| self.playlist.iter().position(|p| p == path));
+
+        match self.order {
+            Order::Listed => {
+                let next = current.map_or(0, |index| (index + 1) % self.playlist.len());
+                self.playlist.get(next).cloned()
+            }
+            Order::Shuffle => {
+                // Never the one just shown: a shuffle that repeats immediately
+                // reads as the timer having failed rather than as chance.
+                let count = self.playlist.len();
+                let picked = shuffle(count);
+                let picked = match current {
+                    Some(now) if picked == now => (picked + 1) % count,
+                    _ => picked,
+                };
+                self.playlist.get(picked).cloned()
+            }
+        }
+    }
+}
+
+/// The file's shape, version first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Saved {
+    pub version: u32,
+    #[serde(flatten)]
+    pub slideshow: Slideshow,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn show(playlist: &[&str], order: Order) -> Slideshow {
+        Slideshow {
+            playlist: playlist.iter().map(PathBuf::from).collect(),
+            order,
+            ..Slideshow::default()
+        }
+    }
+
+    /// Always the same index, so the shuffle is a decision rather than a die.
+    fn fixed(index: usize) -> impl FnMut(usize) -> usize {
+        move |count| index % count.max(1)
+    }
+
+    #[test]
+    fn a_listed_show_advances_and_wraps() {
+        let show = show(&["/a.jpg", "/b.jpg", "/c.jpg"], Order::Listed);
+        let mut pick = fixed(0);
+
+        assert_eq!(
+            show.next(Some(Path::new("/a.jpg")), &mut pick),
+            Some(PathBuf::from("/b.jpg"))
+        );
+        assert_eq!(
+            show.next(Some(Path::new("/c.jpg")), &mut pick),
+            Some(PathBuf::from("/a.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_show_that_has_not_started_opens_on_the_first() {
+        let show = show(&["/a.jpg", "/b.jpg"], Order::Listed);
+        assert_eq!(
+            show.next(None, &mut fixed(0)),
+            Some(PathBuf::from("/a.jpg"))
+        );
+    }
+
+    #[test]
+    fn an_image_removed_from_the_playlist_does_not_strand_the_show() {
+        // The picture playing is no longer listed — deleted from the list while
+        // it was up. Without a fallback the show would stop rather than move on.
+        let show = show(&["/a.jpg", "/b.jpg"], Order::Listed);
+        assert_eq!(
+            show.next(Some(Path::new("/gone.jpg")), &mut fixed(0)),
+            Some(PathBuf::from("/a.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_shuffle_never_repeats_the_image_just_shown() {
+        // A shuffle that opens on the picture already up reads as the timer
+        // having failed, not as chance.
+        let show = show(&["/a.jpg", "/b.jpg", "/c.jpg"], Order::Shuffle);
+        // The die insists on index 1, which is what is already playing.
+        let mut pick = fixed(1);
+
+        assert_ne!(
+            show.next(Some(Path::new("/b.jpg")), &mut pick),
+            Some(PathBuf::from("/b.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_show_of_one_stays_on_it() {
+        let show = show(&["/only.jpg"], Order::Shuffle);
+        assert_eq!(
+            show.next(Some(Path::new("/only.jpg")), &mut fixed(0)),
+            Some(PathBuf::from("/only.jpg"))
+        );
+    }
+
+    #[test]
+    fn an_empty_playlist_has_nothing_to_play() {
+        assert_eq!(show(&[], Order::Listed).next(None, &mut fixed(0)), None);
+    }
+
+    #[test]
+    fn a_hand_edited_interval_cannot_ask_for_a_strobe() {
+        let mut show = Slideshow {
+            every_minutes: 0,
+            ..Slideshow::default()
+        };
+        assert_eq!(show.interval().as_secs(), 60);
+
+        show.every_minutes = 100_000;
+        assert_eq!(show.interval().as_secs(), 1440 * 60);
+    }
+
+    #[test]
+    fn the_default_protects_the_battery_before_anyone_asks() {
+        let battery = OnBattery::default();
+        assert!(battery.pause_rotation);
+        assert_eq!(battery.stop_engine_below, Some(20));
+    }
+}

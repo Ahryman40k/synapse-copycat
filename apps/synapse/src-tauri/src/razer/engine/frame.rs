@@ -19,6 +19,26 @@ pub struct Rgb {
     pub b: u8,
 }
 
+impl Rgb {
+    /// The inverse of how it serialises: `#rrggbb` back into channels.
+    ///
+    /// ⚠️ Here rather than in a caller. Two of them wanted it — the MCP server
+    /// taking a colour from an assistant, and the slideshow taking one from a
+    /// photograph — and a second copy of six lines of parsing is how the two
+    /// come to disagree about whether `#FFF` is legal.
+    pub fn from_hex(text: &str) -> Option<Self> {
+        let digits = text.strip_prefix('#')?;
+        if digits.len() != 6 {
+            return None;
+        }
+        Some(Self::new(
+            u8::from_str_radix(&digits[0..2], 16).ok()?,
+            u8::from_str_radix(&digits[2..4], 16).ok()?,
+            u8::from_str_radix(&digits[4..6], 16).ok()?,
+        ))
+    }
+}
+
 impl Serialize for Rgb {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b))

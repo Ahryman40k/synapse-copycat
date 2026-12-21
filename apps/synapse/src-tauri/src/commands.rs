@@ -5,7 +5,7 @@ use crate::discovery::TwinklyDevice;
 use crate::razer::engine::ambience::Ambience;
 use crate::razer::engine::cadence::Cadence;
 use crate::razer::engine::group::{GroupError, GroupId, GroupStatus, ParticipantId};
-use crate::wallpapers::{Wallpaper, WallpaperSetter};
+use crate::wallpapers::WallpaperSetter;
 use openrazer::{
     backend::{BackendError, DeviceBackend},
     dispatch::dispatch,
@@ -149,13 +149,98 @@ pub async fn choose_wallpaper_folder(
     Ok(crate::wallpapers::choose_folder(&app))
 }
 
-/// The images in a folder, each with its palette and a thumbnail.
+/// Every image in the folders given, by name — **nothing decoded**.
 ///
-/// Reading and cutting a folder of 4K photographs takes a moment, so it is one
-/// call the interface makes deliberately rather than on every refresh.
+/// ⚠️ This used to return a thumbnail and a palette per picture, which meant
+/// opening every file twice and answering with ~36 KB of base64 apiece: a
+/// 200-image folder was fifteen seconds and seven megabytes in one reply.
+/// Neither a cache nor more threads makes that payload smaller — asking per
+/// tile does. `wallpaper_thumbnail` is the second half.
 #[tauri::command]
-pub async fn wallpapers(folder: String) -> Result<Vec<Wallpaper>, BackendError> {
-    Ok(crate::wallpapers::wallpapers(&folder))
+pub async fn wallpaper_bank(
+    folders: Vec<String>,
+) -> Result<Vec<crate::wallpapers::Listed>, BackendError> {
+    // Reading directory entries is cheap, but it is still the filesystem, and
+    // a network mount can make it anything but.
+    tokio::task::spawn_blocking(move || crate::wallpapers::bank(&folders))
+        .await
+        .map_err(|error| BackendError::Protocol(error.to_string()))
+}
+
+/// One image's thumbnail, from the cache when there is one.
+///
+/// ⚠️ `spawn_blocking`, because decoding a 4K photograph on a tokio worker
+/// stops every other command for as long as it takes.
+#[tauri::command]
+pub async fn wallpaper_thumbnail(path: String) -> Result<String, BackendError> {
+    tokio::task::spawn_blocking(move || crate::wallpapers::thumbnail(&path))
+        .await
+        .map_err(|error| BackendError::Protocol(error.to_string()))?
+        .map_err(BackendError::Protocol)
+}
+
+/// One image's palette, for the preview and for handing to a group.
+#[tauri::command]
+pub async fn wallpaper_palette(path: String) -> Result<Vec<String>, BackendError> {
+    tokio::task::spawn_blocking(move || crate::wallpapers::palette_of(&path))
+        .await
+        .map_err(|error| BackendError::Protocol(error.to_string()))?
+        .map_err(BackendError::Protocol)
+}
+
+/// What the thumbnail cache is holding, so a reader can see it and empty it.
+#[tauri::command]
+pub async fn wallpaper_cache() -> Result<crate::wallpapers::CacheSize, BackendError> {
+    let (bytes, files) = crate::wallpapers::cache::size();
+    Ok(crate::wallpapers::CacheSize { bytes, files })
+}
+
+/// Empty it. "Complete cache management" means being able to throw it away.
+#[tauri::command]
+pub async fn clear_wallpaper_cache() -> Result<(), BackendError> {
+    crate::wallpapers::cache::clear().map_err(|error| BackendError::Protocol(error.to_string()))
+}
+
+/// The whole slideshow: bank folders, playlist, timer, targets, conditions.
+#[tauri::command]
+pub async fn slideshow(
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+) -> Result<crate::slideshow::state::Slideshow, BackendError> {
+    Ok(service.current().await)
+}
+
+/// Replace it, and write it down.
+///
+/// ⚠️ One command for the lot rather than one per field. The playlist, the
+/// order and the targets are read together by every tick, so setting them one
+/// at a time would let a rotation land between two of them and play an
+/// arrangement that never existed.
+#[tauri::command]
+pub async fn set_slideshow(
+    show: crate::slideshow::state::Slideshow,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+) -> Result<(), BackendError> {
+    service.set(show).await;
+    Ok(())
+}
+
+/// Which fit modes the setter on this machine can actually honour.
+///
+/// Reported rather than assumed, for the same reason the setters themselves
+/// are: offering a mode the tool ignores is the silent no-op this application
+/// keeps finding. An empty answer means nothing here can set a wallpaper.
+#[tauri::command]
+pub async fn wallpaper_fits() -> Result<Vec<String>, BackendError> {
+    Ok(wallpaper::available()
+        .first()
+        .map(|setter| {
+            setter
+                .fits()
+                .iter()
+                .map(|fit| format!("{fit:?}").to_lowercase())
+                .collect()
+        })
+        .unwrap_or_default())
 }
 
 /// Which wallpaper setters this machine has.
@@ -170,8 +255,13 @@ pub async fn wallpaper_setters() -> Result<Vec<WallpaperSetter>, BackendError> {
 /// a machine running a desktop none of the adapters know, and one the interface
 /// has to be able to show rather than swallow.
 #[tauri::command]
-pub async fn set_wallpaper(path: String) -> Result<String, BackendError> {
-    wallpaper::set(std::path::Path::new(&path))
+pub async fn set_wallpaper(
+    path: String,
+    fit: Option<wallpaper::Fit>,
+) -> Result<String, BackendError> {
+    // Absent means "however the tool would": a caller that does not care must
+    // not have to know which of five words this desktop accepts.
+    wallpaper::set(std::path::Path::new(&path), fit.unwrap_or_default())
         .map_err(|error| BackendError::Protocol(error.to_string()))
 }
 

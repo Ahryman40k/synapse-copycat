@@ -106,33 +106,6 @@ pub fn extract_from(image: &image::DynamicImage, count: usize) -> Result<Vec<Rgb
         .collect())
 }
 
-/// A small PNG of the image, base64 in a `data:` URI.
-///
-/// Sent with the palette rather than left for the interface to fetch: the
-/// webview cannot read an arbitrary path without opening the asset protocol to
-/// the whole filesystem, and the browser path has no filesystem at all. One
-/// shape works in both.
-pub fn thumbnail(path: &Path) -> Result<String> {
-    let image = image::open(path).map_err(|error| Error::Unreadable {
-        path: path.display().to_string(),
-        detail: error.to_string(),
-    })?;
-
-    let small = image.resize(THUMB_WIDTH, THUMB_WIDTH, FilterType::Triangle);
-    let mut bytes = std::io::Cursor::new(Vec::new());
-    small
-        .write_to(&mut bytes, image::ImageFormat::Png)
-        .map_err(|error| Error::Unreadable {
-            path: path.display().to_string(),
-            detail: error.to_string(),
-        })?;
-
-    Ok(format!(
-        "data:image/png;base64,{}",
-        base64(&bytes.into_inner())
-    ))
-}
-
 /// How far apart the extremes of a box are, on its widest axis.
 fn spread(box_: &[Oklab]) -> f32 {
     let (l, a, b) = extents(box_);
@@ -215,24 +188,25 @@ fn centre(box_: &[Oklab]) -> Oklab {
     }
 }
 
-/// Base64, written out rather than depended on: it is twenty lines and this
-/// crate has one caller.
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/// Just the thumbnail's bytes, decoded from a path.
+/// A small PNG of the image, as bytes.
+///
+/// ⚠️ **Bytes, not a `data:` URI.** Base64 costs a third more on the wire and a
+/// third more on disk, and a cache has no reason to pay it twice. Whoever puts
+/// it in front of a webview encodes it there, once.
+pub fn thumbnail_bytes(path: &Path) -> Result<Vec<u8>> {
+    let image = image::open(path).map_err(|error| Error::Unreadable {
+        path: path.display().to_string(),
+        detail: error.to_string(),
+    })?;
 
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let block = u32::from(chunk[0]) << 16
-            | u32::from(chunk.get(1).copied().unwrap_or(0)) << 8
-            | u32::from(chunk.get(2).copied().unwrap_or(0));
-
-        for slot in 0..4 {
-            if slot <= chunk.len() {
-                out.push(ALPHABET[(block >> (18 - slot * 6) & 0x3f) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
+    let small = image.resize(THUMB_WIDTH, THUMB_WIDTH, FilterType::Triangle);
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    small
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .map_err(|error| Error::Unreadable {
+            path: path.display().to_string(),
+            detail: error.to_string(),
+        })?;
+    Ok(bytes.into_inner())
 }

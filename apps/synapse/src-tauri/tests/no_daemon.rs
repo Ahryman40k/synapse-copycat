@@ -11,12 +11,23 @@
 use app_lib::razer::state::RazerState;
 use openrazer::backend::BackendError;
 
+/// ⚠️ **Every test here mutates the process environment**, and cargo runs the
+/// tests in one binary on several threads. Two of them point `XDG_CONFIG_HOME`
+/// at different scratch directories, so unguarded they read each other's
+/// groups — `a_first_run_with_no_devices_stays_a_first_run` would find the
+/// groups another test had just written and fail, once in every few runs.
+///
+/// A flake that passes most of the time is worse than no test: it teaches
+/// people to re-run rather than to look. This serialises them.
+static ENVIRONMENT: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// `RazerState::new` used to return a `Result` that `lib.rs` unwrapped, so a
 /// machine without OpenRazer got a panic and no window — which is most machines
 /// that will ever install this. Construction has to succeed even when there is
 /// nothing to connect to.
 #[tokio::test]
 async fn starts_without_a_daemon() {
+    let _environment = ENVIRONMENT.lock().await;
     std::env::set_var(
         "DBUS_SESSION_BUS_ADDRESS",
         "unix:path=/nonexistent/openrazer-test-bus",
@@ -35,6 +46,7 @@ async fn starts_without_a_daemon() {
 /// tell the user to install one.
 #[tokio::test]
 async fn names_the_missing_daemon_rather_than_blaming_the_transport() {
+    let _environment = ENVIRONMENT.lock().await;
     std::env::set_var(
         "DBUS_SESSION_BUS_ADDRESS",
         "unix:path=/nonexistent/openrazer-test-bus",
@@ -60,6 +72,7 @@ async fn names_the_missing_daemon_rather_than_blaming_the_transport() {
 /// hardware nobody owns hid the groups, and nothing could be created or filled.
 #[tokio::test]
 async fn groups_survive_a_missing_daemon() {
+    let _environment = ENVIRONMENT.lock().await;
     let state = RazerState::new().await;
 
     // Answers, rather than refusing: no daemon means no Razer devices, and a
@@ -88,6 +101,7 @@ async fn groups_survive_a_missing_daemon() {
 /// of the whole group refusing.
 #[tokio::test]
 async fn a_group_starts_without_a_daemon() {
+    let _environment = ENVIRONMENT.lock().await;
     let temporary = std::env::temp_dir().join(format!("synapse-nodaemon-{}", std::process::id()));
     std::fs::create_dir_all(&temporary).unwrap();
     std::env::set_var("XDG_CONFIG_HOME", &temporary);
@@ -138,6 +152,7 @@ async fn a_group_starts_without_a_daemon() {
 /// machine and never offered again once the hardware arrived.
 #[tokio::test]
 async fn a_first_run_with_no_devices_stays_a_first_run() {
+    let _environment = ENVIRONMENT.lock().await;
     std::env::set_var(
         "DBUS_SESSION_BUS_ADDRESS",
         "unix:path=/nonexistent/openrazer-test-bus",

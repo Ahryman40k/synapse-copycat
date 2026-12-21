@@ -149,7 +149,7 @@ impl Synapse {
         &self,
         Parameters(GroupColour { id, colour }): Parameters<GroupColour>,
     ) -> Result<CallToolResult, ErrorData> {
-        let rgb = parse_hex(&colour).ok_or_else(|| {
+        let rgb = Rgb::from_hex(&colour).ok_or_else(|| {
             ErrorData::invalid_params(format!("{colour} is not a #rrggbb colour"), None)
         })?;
 
@@ -210,19 +210,6 @@ fn json<T: serde::Serialize>(value: &T) -> Result<CallToolResult, ErrorData> {
 
 fn failed(error: impl std::fmt::Display) -> ErrorData {
     ErrorData::internal_error(error.to_string(), None)
-}
-
-/// `#rrggbb`, and nothing else. The same form the rest of the application uses.
-fn parse_hex(colour: &str) -> Option<Rgb> {
-    let hex = colour.strip_prefix('#')?;
-    if hex.len() != 6 {
-        return None;
-    }
-    Some(Rgb::new(
-        u8::from_str_radix(&hex[0..2], 16).ok()?,
-        u8::from_str_radix(&hex[2..4], 16).ok()?,
-        u8::from_str_radix(&hex[4..6], 16).ok()?,
-    ))
 }
 
 /// Serve until the process ends.
@@ -296,11 +283,11 @@ mod tests {
 
     #[test]
     fn reads_the_colour_form_the_rest_of_the_application_uses() {
-        assert_eq!(parse_hex("#ff8000"), Some(Rgb::new(255, 128, 0)));
+        assert_eq!(Rgb::from_hex("#ff8000"), Some(Rgb::new(255, 128, 0)));
         // Anything else is refused rather than guessed at: an assistant that
         // says "red" should be told the shape, not silently given black.
-        assert_eq!(parse_hex("ff8000"), None);
-        assert_eq!(parse_hex("#fff"), None);
-        assert_eq!(parse_hex("#gggggg"), None);
+        assert_eq!(Rgb::from_hex("ff8000"), None);
+        assert_eq!(Rgb::from_hex("#fff"), None);
+        assert_eq!(Rgb::from_hex("#gggggg"), None);
     }
 }

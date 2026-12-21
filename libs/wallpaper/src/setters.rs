@@ -1,6 +1,8 @@
 use std::path::Path;
 use std::process::Command;
 
+use serde::{Deserialize, Serialize};
+
 use crate::{Error, Result};
 
 /// One command to run. Kept as data rather than run on the spot, so a test can
@@ -37,6 +39,42 @@ pub enum Setter {
     Hyprpaper,
     /// The fallback everyone has. Sets the root window and nothing else knows.
     Feh,
+}
+
+/// How an image is made to cover a screen it does not match.
+///
+/// ⚠️ **Not every tool knows every mode**, and the vocabularies do not line up:
+/// GNOME calls it `picture-options`, KDE a `FillMode` integer, feh a family of
+/// `--bg-*` flags, swww a `--resize` argument, and hyprpaper nothing at all.
+/// This is the common word; [`Setter::fits`] says which of them the tool in
+/// front of you can actually honour, so an interface never offers a mode that
+/// would be silently ignored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Fit {
+    /// Cover the screen, cropping whatever overflows. What most people mean.
+    #[default]
+    Fill,
+    /// Fit the whole image inside, leaving bars where it does not reach.
+    Contain,
+    /// Stretch to the screen, changing the picture's proportions.
+    Stretch,
+    /// Original size, centred. Small images stay small.
+    Centre,
+    /// Repeat the image across the screen.
+    Tile,
+}
+
+impl Fit {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Fill => "Fill",
+            Self::Contain => "Contain",
+            Self::Stretch => "Stretch",
+            Self::Centre => "Centre",
+            Self::Tile => "Tile",
+        }
+    }
 }
 
 impl Setter {
@@ -98,14 +136,71 @@ impl Setter {
         }
     }
 
+    /// Which fit modes this tool can honour.
+    ///
+    /// Reported rather than assumed, for the same reason `available` is: a
+    /// control offering a mode the tool ignores is worse than one that does not
+    /// offer it. Hyprpaper has no fit argument at all, so it answers with the
+    /// single mode it always applies.
+    pub fn fits(self) -> &'static [Fit] {
+        match self {
+            // `picture-options`: wallpaper | centered | scaled | stretched |
+            // zoom | spanned | none.
+            Setter::Gnome => &[
+                Fit::Fill,
+                Fit::Contain,
+                Fit::Stretch,
+                Fit::Centre,
+                Fit::Tile,
+            ],
+            // FillMode: 0 stretch, 1 preserve-aspect-fit, 2 preserve-aspect-crop,
+            // 3 tile, 6 centred.
+            Setter::Kde => &[
+                Fit::Fill,
+                Fit::Contain,
+                Fit::Stretch,
+                Fit::Centre,
+                Fit::Tile,
+            ],
+            // image-style: 0 auto, 1 centered, 2 tiled, 3 stretched, 4 scaled, 5 zoomed.
+            Setter::Xfce => &[
+                Fit::Fill,
+                Fit::Contain,
+                Fit::Stretch,
+                Fit::Centre,
+                Fit::Tile,
+            ],
+            // --resize: crop | fit | no.
+            Setter::Swww => &[Fit::Fill, Fit::Contain, Fit::Centre],
+            // No argument: it scales to the output and that is that.
+            Setter::Hyprpaper => &[Fit::Fill],
+            // --bg-fill | --bg-max | --bg-scale | --bg-center | --bg-tile.
+            Setter::Feh => &[
+                Fit::Fill,
+                Fit::Contain,
+                Fit::Stretch,
+                Fit::Centre,
+                Fit::Tile,
+            ],
+        }
+    }
+
     /// What this setter would run for an image. Data, so it can be read.
     ///
     /// ⚠️ XFCE is absent on purpose: its property paths have to be read from
     /// the running desktop first, so there is no static answer. See
     /// `xfce_steps`.
-    pub fn steps(self, path: &Path) -> Vec<Step> {
+    pub fn steps(self, path: &Path, fit: Fit) -> Vec<Step> {
         let file = path.display().to_string();
         let uri = format!("file://{file}");
+        // Asked for a mode the tool does not know, we apply the one it always
+        // applies rather than passing a word it would reject. `fits` is what
+        // stops an interface getting here in the first place.
+        let fit = if self.fits().contains(&fit) {
+            fit
+        } else {
+            self.fits()[0]
+        };
 
         match self {
             Setter::Gnome => vec![
@@ -130,6 +225,22 @@ impl Setter {
                         uri,
                     ],
                 ),
+                Step::new(
+                    "gsettings",
+                    &[
+                        "set".into(),
+                        "org.gnome.desktop.background".into(),
+                        "picture-options".into(),
+                        match fit {
+                            Fit::Fill => "zoom",
+                            Fit::Contain => "scaled",
+                            Fit::Stretch => "stretched",
+                            Fit::Centre => "centered",
+                            Fit::Tile => "wallpaper",
+                        }
+                        .into(),
+                    ],
+                ),
             ],
 
             Setter::Kde => vec![Step::new(
@@ -138,7 +249,7 @@ impl Setter {
                     "org.kde.plasmashell".into(),
                     "/PlasmaShell".into(),
                     "org.kde.PlasmaShell.evaluateScript".into(),
-                    kde_script(&file),
+                    kde_script(&file, fit),
                 ],
             )],
 
@@ -146,7 +257,21 @@ impl Setter {
             Setter::Xfce => Vec::new(),
 
             // A path, not a URI: swww takes the file and chokes on `file://`.
-            Setter::Swww => Step::new("swww", &["img".into(), file]).into_one(),
+            Setter::Swww => Step::new(
+                "swww",
+                &[
+                    "img".into(),
+                    "--resize".into(),
+                    match fit {
+                        Fit::Contain => "fit",
+                        Fit::Centre => "no",
+                        _ => "crop",
+                    }
+                    .into(),
+                    file,
+                ],
+            )
+            .into_one(),
 
             Setter::Hyprpaper => vec![
                 // Preloaded first, or the second command has nothing to show.
@@ -160,15 +285,29 @@ impl Setter {
                 ),
             ],
 
-            Setter::Feh => Step::new("feh", &["--bg-scale".into(), file]).into_one(),
+            Setter::Feh => Step::new(
+                "feh",
+                &[
+                    match fit {
+                        Fit::Fill => "--bg-fill",
+                        Fit::Contain => "--bg-max",
+                        Fit::Stretch => "--bg-scale",
+                        Fit::Centre => "--bg-center",
+                        Fit::Tile => "--bg-tile",
+                    }
+                    .into(),
+                    file,
+                ],
+            )
+            .into_one(),
         }
     }
 
-    pub(crate) fn apply(self, path: &Path) -> Result<()> {
+    pub(crate) fn apply(self, path: &Path, fit: Fit) -> Result<()> {
         let steps = if self == Setter::Xfce {
-            xfce_steps(path)?
+            xfce_steps(path, fit)?
         } else {
-            self.steps(path)
+            self.steps(path, fit)
         };
 
         for step in steps {
@@ -185,12 +324,22 @@ impl Step {
 }
 
 /// The script KDE's shell evaluates. Every desktop, every container.
-fn kde_script(file: &str) -> String {
+fn kde_script(file: &str, fit: Fit) -> String {
+    // FillMode: 0 stretch, 1 preserve-aspect-fit, 2 preserve-aspect-crop,
+    // 3 tile, 6 centred.
+    let mode = match fit {
+        Fit::Stretch => 0,
+        Fit::Contain => 1,
+        Fit::Fill => 2,
+        Fit::Tile => 3,
+        Fit::Centre => 6,
+    };
     format!(
         "var all = desktops(); for (var i = 0; i < all.length; i++) {{ \
          var d = all[i]; d.wallpaperPlugin = 'org.kde.image'; \
          d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General']; \
-         d.writeConfig('Image', 'file://{file}'); }}"
+         d.writeConfig('Image', 'file://{file}'); \
+         d.writeConfig('FillMode', {mode}); }}"
     )
 }
 
@@ -200,7 +349,7 @@ fn kde_script(file: &str) -> String {
 /// monitorHDMI-1/workspace0/last-image` and one more for every other pair.
 /// Writing a single hard-coded path changes one corner of one desktop, which
 /// looks exactly like nothing happening.
-fn xfce_steps(path: &Path) -> Result<Vec<Step>> {
+fn xfce_steps(path: &Path, fit: Fit) -> Result<Vec<Step>> {
     let listed = Command::new("xfconf-query")
         .args(["-c", "xfce4-desktop", "-l"])
         .output()
@@ -210,7 +359,9 @@ fn xfce_steps(path: &Path) -> Result<Vec<Step>> {
         })?;
 
     let file = path.display().to_string();
-    Ok(xfce_properties(&String::from_utf8_lossy(&listed.stdout))
+    let properties = xfce_properties(&String::from_utf8_lossy(&listed.stdout));
+    Ok(properties
+        .clone()
         .into_iter()
         .map(|property| {
             Step::new(
@@ -225,7 +376,37 @@ fn xfce_steps(path: &Path) -> Result<Vec<Step>> {
                 ],
             )
         })
+        .chain(image_styles(&properties).into_iter().map(|property| {
+            // image-style: 0 auto, 1 centered, 2 tiled, 3 stretched, 4 scaled,
+            // 5 zoomed. One per monitor and workspace, like the image itself.
+            Step::new(
+                "xfconf-query",
+                &[
+                    "-c".into(),
+                    "xfce4-desktop".into(),
+                    "-p".into(),
+                    property,
+                    "-s".into(),
+                    match fit {
+                        Fit::Centre => "1",
+                        Fit::Tile => "2",
+                        Fit::Stretch => "3",
+                        Fit::Contain => "4",
+                        Fit::Fill => "5",
+                    }
+                    .into(),
+                ],
+            )
+        }))
         .collect())
+}
+
+/// The style property beside each image property, same monitor and workspace.
+fn image_styles(image_properties: &[String]) -> Vec<String> {
+    image_properties
+        .iter()
+        .map(|property| property.replace("/last-image", "/image-style"))
+        .collect()
 }
 
 /// The image properties among everything `xfconf-query -l` prints.
@@ -292,16 +473,17 @@ mod tests {
     fn gnome_writes_the_dark_variant_too() {
         // ⚠️ Without the second key, switching to a dark theme brings the
         // previous wallpaper back and the change looks refused.
-        let steps = Setter::Gnome.steps(&image());
+        let steps = Setter::Gnome.steps(&image(), Fit::Fill);
 
-        assert_eq!(steps.len(), 2);
+        // Light, dark, and the fit mode — three writes, not two.
+        assert_eq!(steps.len(), 3);
         assert!(steps[0].args.contains(&"picture-uri".to_owned()));
         assert!(steps[1].args.contains(&"picture-uri-dark".to_owned()));
     }
 
     #[test]
     fn gnome_wants_a_uri() {
-        let steps = Setter::Gnome.steps(&image());
+        let steps = Setter::Gnome.steps(&image(), Fit::Fill);
 
         assert!(
             steps[0]
@@ -318,15 +500,18 @@ mod tests {
     fn swww_wants_a_path_and_not_a_uri() {
         // The mirror mistake of the one above, and just as quiet: swww takes
         // the file and refuses a `file://` it cannot open.
-        let steps = Setter::Swww.steps(&image());
+        let steps = Setter::Swww.steps(&image(), Fit::Fill);
 
-        assert_eq!(steps[0].args, vec!["img", "/home/you/Pictures/dusk.jpg"]);
+        assert_eq!(
+            steps[0].args,
+            vec!["img", "--resize", "crop", "/home/you/Pictures/dusk.jpg"]
+        );
     }
 
     #[test]
     fn hyprpaper_preloads_before_it_shows() {
         // The second command has nothing to show otherwise.
-        let steps = Setter::Hyprpaper.steps(&image());
+        let steps = Setter::Hyprpaper.steps(&image(), Fit::Fill);
 
         assert_eq!(steps.len(), 2);
         assert!(steps[0].args.contains(&"preload".to_owned()));
@@ -338,7 +523,7 @@ mod tests {
 
     #[test]
     fn kde_writes_every_desktop() {
-        let steps = Setter::Kde.steps(&image());
+        let steps = Setter::Kde.steps(&image(), Fit::Fill);
         let script = steps[0].args.last().unwrap();
 
         assert!(script.contains("desktops()"), "{script}");
@@ -351,7 +536,7 @@ mod tests {
     #[test]
     fn xfce_has_no_static_answer() {
         // Its properties have to be read from the running desktop first.
-        assert!(Setter::Xfce.steps(&image()).is_empty());
+        assert!(Setter::Xfce.steps(&image(), Fit::Fill).is_empty());
     }
 
     #[test]
@@ -399,5 +584,39 @@ mod tests {
         // Not a case anyone meets, but it is what stops `on_path` from
         // reporting a program found in a directory named by an empty string.
         assert!(!on_path("definitely-not-a-program-anyone-has"));
+    }
+
+    #[test]
+    fn every_tool_says_which_fits_it_knows() {
+        // Reported, never assumed. An interface offering a mode the tool
+        // ignores is the silent no-op this project keeps finding.
+        for setter in Setter::all() {
+            assert!(!setter.fits().is_empty(), "{} claims no fit", setter.name());
+        }
+        // Hyprpaper has no fit argument at all, so it answers with the one it
+        // always applies rather than pretending to a choice.
+        assert_eq!(Setter::Hyprpaper.fits(), &[Fit::Fill]);
+        // swww's --resize has three values, so tile and stretch are absent.
+        assert!(!Setter::Swww.fits().contains(&Fit::Tile));
+    }
+
+    #[test]
+    fn an_unknown_fit_falls_back_rather_than_being_passed_through() {
+        // Hyprpaper cannot tile. Asking it to must not put "tile" on a command
+        // line it would reject — it applies what it always applies.
+        let asked = Setter::Hyprpaper.steps(&image(), Fit::Tile);
+        let always = Setter::Hyprpaper.steps(&image(), Fit::Fill);
+
+        assert_eq!(asked, always);
+    }
+
+    #[test]
+    fn feh_picks_its_flag_from_the_fit() {
+        let flag = |fit| Setter::Feh.steps(&image(), fit)[0].args[0].clone();
+
+        assert_eq!(flag(Fit::Fill), "--bg-fill");
+        assert_eq!(flag(Fit::Contain), "--bg-max");
+        assert_eq!(flag(Fit::Centre), "--bg-center");
+        assert_eq!(flag(Fit::Tile), "--bg-tile");
     }
 }

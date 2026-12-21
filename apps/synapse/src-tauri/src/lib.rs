@@ -4,6 +4,7 @@ mod discovery;
 mod lifecycle;
 mod mcp;
 pub mod razer;
+pub mod slideshow;
 mod wallpapers;
 mod watch;
 
@@ -15,6 +16,8 @@ pub fn run() {
     // Never `expect` here: a missing daemon must not cost the user their
     // window. The state carries the failure and every command reports it.
     let state = tauri::async_runtime::block_on(razer::state::RazerState::new());
+    // The slideshow reads what was arranged last time, before any window opens.
+    let slideshow = std::sync::Arc::new(slideshow::service::Service::new());
 
     tauri::Builder::default()
         // Must be registered first: it decides whether this process is the one
@@ -36,6 +39,12 @@ pub fn run() {
             // and asserts it through `watch_twinkly` once it has read it.
             watch::spawn_razer(app.handle().clone());
 
+            // ⚠️ The rotation ticks whether or not a window is open. That is
+            // the point of it living here: a timer in a component dies when
+            // the tab is left, and a slideshow that stops when you look away
+            // is not one.
+            slideshow::service::run(app.handle().clone());
+
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -46,6 +55,7 @@ pub fn run() {
             Ok(())
         })
         .manage(state)
+        .manage(slideshow)
         .manage(watch::TwinklyWatch::default())
         // The folder picker is the one native dialog this application needs.
         // `dialog:allow-open` in the capability, and nothing else — a save
@@ -55,7 +65,14 @@ pub fn run() {
             commands::devices,
             commands::twinkly_devices,
             commands::choose_wallpaper_folder,
-            commands::wallpapers,
+            commands::wallpaper_bank,
+            commands::wallpaper_thumbnail,
+            commands::wallpaper_palette,
+            commands::wallpaper_cache,
+            commands::clear_wallpaper_cache,
+            commands::slideshow,
+            commands::set_slideshow,
+            commands::wallpaper_fits,
             commands::wallpaper_setters,
             commands::set_wallpaper,
             commands::watch_twinkly,

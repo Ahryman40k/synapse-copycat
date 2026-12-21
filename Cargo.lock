@@ -83,6 +83,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-log",
  "tauri-plugin-single-instance",
+ "tempfile",
  "thiserror 2.0.20",
  "tokio",
  "twinkly",
@@ -4974,6 +4975,7 @@ dependencies = [
 name = "wallpaper"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "thiserror 2.0.20",
 ]
 

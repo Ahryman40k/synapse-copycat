@@ -18,7 +18,7 @@
 
 mod setters;
 
-pub use setters::{available, Setter, Step};
+pub use setters::{available, Fit, Setter, Step};
 
 use std::path::Path;
 
@@ -42,7 +42,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// The first available one wins, in the order `available` returns them — which
 /// puts the desktop's own before the general-purpose tools, because a session
 /// running GNOME should not have its wallpaper set behind GNOME's back.
-pub fn set(path: &Path) -> Result<String> {
+pub fn set(path: &Path, fit: Fit) -> Result<String> {
     if !path.is_file() {
         return Err(Error::NotAFile(path.display().to_string()));
     }
@@ -54,6 +54,6 @@ pub fn set(path: &Path) -> Result<String> {
         });
     };
 
-    setter.apply(path)?;
+    setter.apply(path, fit)?;
     Ok(setter.name().to_owned())
 }

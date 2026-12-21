@@ -32,7 +32,7 @@
 mod extract;
 mod oklab;
 
-pub use extract::{extract, extract_from, thumbnail, Rgb};
+pub use extract::{extract, extract_from, thumbnail_bytes, Rgb};
 
 /// Everything that can go wrong reading an image.
 #[derive(Debug, thiserror::Error)]

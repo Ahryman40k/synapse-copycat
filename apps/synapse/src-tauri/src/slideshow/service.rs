@@ -1,0 +1,428 @@
+//! The rotation itself: a clock, a playlist, and what each tick does.
+//!
+//! ⚠️ **Runs with the window closed.** That is the whole reason this is here
+//! and not in a component — a timer living in an Angular signal dies when the
+//! tab is left, and a slideshow that stops when you look away is not one.
+//!
+//! What a tick does is [`advance`], which is a plain function over state and
+//! takes its clock, its dice and its effects as arguments. The task in
+//! [`run`] only supplies the real ones. That is what makes "on battery, hold
+//! the image" testable without a battery.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use tokio::sync::Mutex;
+
+use super::battery::{self, Power};
+use super::state::Slideshow;
+use super::store;
+use crate::razer::state::RazerState;
+
+/// What a tick decided to do. Reported so a test can assert on the decision
+/// rather than on its consequences, and so the interface can say why nothing
+/// moved.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Tick {
+    /// Off, or nothing in the playlist.
+    Idle,
+    /// Held because the machine is on its battery and was asked to hold.
+    HeldOnBattery,
+    /// Moved to this image.
+    Showed(PathBuf),
+    /// Moved, and the engine was stopped because the charge is below the floor.
+    ShowedAndStoppedEngine(PathBuf),
+    /// The picture could not be read — skipped rather than stopping the show.
+    Skipped(PathBuf),
+}
+
+/// Everything a tick needs from the world, so a test can supply its own.
+pub struct World<'a> {
+    pub power: Power,
+    /// Puts an image on the desktop. `Err` is reported, never fatal.
+    pub set_wallpaper: &'a mut dyn FnMut(&Path) -> Result<(), String>,
+    /// Reads an image's colours. `None` means it could not be read.
+    pub palette_of: &'a mut dyn FnMut(&Path) -> Option<Vec<String>>,
+    /// Picks an index below the count, for shuffle.
+    pub shuffle: &'a mut dyn FnMut(usize) -> usize,
+}
+
+/// One step of the show. Pure but for what `World` does.
+///
+/// Mutates `show.playing` so the caller can persist where it got to — a restart
+/// that opened on the first image again would read as the arrangement having
+/// been forgotten.
+pub fn advance(show: &mut Slideshow, world: &mut World<'_>) -> Tick {
+    if !show.enabled || show.playlist.is_empty() {
+        return Tick::Idle;
+    }
+
+    if world.power.should_pause(show.on_battery.pause_rotation) {
+        return Tick::HeldOnBattery;
+    }
+
+    let Some(next) = show.next(show.playing.as_deref(), &mut *world.shuffle) else {
+        return Tick::Idle;
+    };
+
+    // ⚠️ The palette first, the wallpaper second. If the picture cannot be read
+    // we want to have changed nothing — setting the desktop and then failing to
+    // light the room leaves the two disagreeing, which is worse than a skip.
+    let Some(colours) = (world.palette_of)(&next) else {
+        // Still recorded as where we are, or a broken file is retried forever
+        // and the show never gets past it.
+        show.playing = Some(next.clone());
+        return Tick::Skipped(next);
+    };
+
+    if let Err(error) = (world.set_wallpaper)(&next) {
+        eprintln!("warn: {} could not be shown — {error}", next.display());
+    }
+
+    show.playing = Some(next.clone());
+    let _ = colours;
+
+    if world
+        .power
+        .should_stop_engine(show.on_battery.stop_engine_below)
+    {
+        return Tick::ShowedAndStoppedEngine(next);
+    }
+    Tick::Showed(next)
+}
+
+/// The running slideshow: its state, and the task that ticks it.
+pub struct Service {
+    pub show: Arc<Mutex<Slideshow>>,
+    path: Option<PathBuf>,
+}
+
+impl Service {
+    /// Load what was saved, or start from nothing.
+    pub fn new() -> Self {
+        let path = store::default_path();
+        let show = path
+            .as_deref()
+            .map(store::load)
+            .and_then(|loaded| match loaded {
+                Ok(show) => Some(show),
+                Err(store::LoadError::Absent) => None,
+                Err(error) => {
+                    // Reported, and then started fresh in memory — but never
+                    // written over, so the file the user can still repair stays
+                    // on disk.
+                    eprintln!("warn: {error}");
+                    None
+                }
+            })
+            .unwrap_or_default();
+
+        Self {
+            show: Arc::new(Mutex::new(show)),
+            path,
+        }
+    }
+
+    pub async fn current(&self) -> Slideshow {
+        self.show.lock().await.clone()
+    }
+
+    /// Replace the arrangement and write it down.
+    pub async fn set(&self, show: Slideshow) {
+        let mut held = self.show.lock().await;
+        *held = show;
+        self.persist(&held);
+    }
+
+    fn persist(&self, show: &Slideshow) {
+        let Some(path) = &self.path else { return };
+        if let Err(error) = store::save(path, show) {
+            // Not fatal: the show is running, and losing the arrangement on the
+            // next launch is better than taking the window down now.
+            eprintln!("warn: could not save the slideshow: {error}");
+        }
+    }
+
+    /// Tick once, against the real world.
+    pub async fn tick(&self, state: &RazerState) -> Tick {
+        let mut show = self.show.lock().await;
+        let fit = show.fit;
+
+        let outcome = {
+            let mut set = |path: &Path| {
+                wallpaper::set(path, fit)
+                    .map(|_| ())
+                    .map_err(|error| error.to_string())
+            };
+            let mut colours =
+                |path: &Path| crate::wallpapers::palette_of(&path.display().to_string()).ok();
+            let mut shuffle = |count: usize| {
+                // Enough for picking a picture. A cryptographic source would be
+                // a strange thing to reach for here.
+                let nanos = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |since| since.subsec_nanos() as usize);
+                nanos % count.max(1)
+            };
+
+            advance(
+                &mut show,
+                &mut World {
+                    power: battery::read(),
+                    set_wallpaper: &mut set,
+                    palette_of: &mut colours,
+                    shuffle: &mut shuffle,
+                },
+            )
+        };
+
+        // The palette reaches the groups this show names, and no others.
+        if let Tick::Showed(image) | Tick::ShowedAndStoppedEngine(image) = &outcome {
+            if let Ok(colours) = crate::wallpapers::palette_of(&image.display().to_string()) {
+                for group in &show.targets {
+                    let _ = state.set_group_palette(*group, &colours, image).await;
+                }
+            }
+        }
+
+        if matches!(outcome, Tick::ShowedAndStoppedEngine(_)) {
+            state.stop_all().await;
+        }
+
+        self.persist(&show);
+        outcome
+    }
+}
+
+/// Tick the show for as long as the process lives.
+///
+/// ⚠️ **Re-reads the interval every time round**, rather than holding a
+/// `tokio::time::interval`. The reader can change "every X minutes" while it is
+/// running, and an interval built once would keep the old period until a
+/// restart — which reads as the setting having been ignored.
+///
+/// A minute is the shortest step it will take, so a show set to ten minutes
+/// wakes ten times and does nothing nine of them. That is the price of noticing
+/// a battery being unplugged without a second timer watching for it.
+pub fn run(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        use tauri::Manager;
+        let mut waited = std::time::Duration::ZERO;
+        let step = std::time::Duration::from_secs(60);
+
+        loop {
+            tokio::time::sleep(step).await;
+            waited += step;
+
+            let service = app.state::<Arc<Service>>().inner().clone();
+
+            let due = {
+                let show = service.show.lock().await;
+                show.enabled && waited >= show.interval()
+            };
+            if !due {
+                continue;
+            }
+
+            waited = std::time::Duration::ZERO;
+            match service.tick(&app.state::<RazerState>()).await {
+                Tick::Idle | Tick::HeldOnBattery => {}
+                Tick::Skipped(image) => {
+                    eprintln!("warn: skipped {}", image.display());
+                }
+                Tick::Showed(_) | Tick::ShowedAndStoppedEngine(_) => {
+                    // A sweep's worth of thumbnails may have been written since
+                    // the last one; this is the moment to drop the coldest.
+                    crate::wallpapers::cache::evict();
+                }
+            }
+        }
+    });
+}
+
+impl Default for Service {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::slideshow::state::{OnBattery, Order};
+
+    fn show(playlist: &[&str]) -> Slideshow {
+        Slideshow {
+            enabled: true,
+            playlist: playlist.iter().map(PathBuf::from).collect(),
+            every_minutes: 10,
+            ..Slideshow::default()
+        }
+    }
+
+    fn tick(show: &mut Slideshow, power: Power) -> (Tick, Vec<PathBuf>) {
+        let mut shown: Vec<PathBuf> = Vec::new();
+        let outcome = {
+            let mut set = |path: &Path| {
+                shown.push(path.to_path_buf());
+                Ok(())
+            };
+            let mut colours = |_: &Path| Some(vec!["#ff0000".to_owned()]);
+            let mut shuffle = |_: usize| 0;
+            advance(
+                show,
+                &mut World {
+                    power,
+                    set_wallpaper: &mut set,
+                    palette_of: &mut colours,
+                    shuffle: &mut shuffle,
+                },
+            )
+        };
+        (outcome, shown)
+    }
+
+    #[test]
+    fn a_show_that_is_off_does_nothing() {
+        let mut off = Slideshow {
+            enabled: false,
+            ..show(&["/a.jpg"])
+        };
+        assert_eq!(tick(&mut off, Power::Mains).0, Tick::Idle);
+    }
+
+    #[test]
+    fn an_empty_playlist_does_nothing() {
+        assert_eq!(tick(&mut show(&[]), Power::Mains).0, Tick::Idle);
+    }
+
+    #[test]
+    fn a_tick_on_mains_moves_to_the_next_image() {
+        let mut running = show(&["/a.jpg", "/b.jpg"]);
+        let (outcome, shown) = tick(&mut running, Power::Mains);
+
+        assert_eq!(outcome, Tick::Showed(PathBuf::from("/a.jpg")));
+        assert_eq!(shown, vec![PathBuf::from("/a.jpg")]);
+        assert_eq!(running.playing, Some(PathBuf::from("/a.jpg")));
+    }
+
+    #[test]
+    fn the_show_holds_on_battery_when_asked() {
+        let mut running = show(&["/a.jpg", "/b.jpg"]);
+        let (outcome, shown) = tick(&mut running, Power::Battery { percent: Some(80) });
+
+        assert_eq!(outcome, Tick::HeldOnBattery);
+        assert!(shown.is_empty(), "the desktop was written to anyway");
+        assert_eq!(
+            running.playing, None,
+            "it moved on while it was meant to hold"
+        );
+    }
+
+    #[test]
+    fn the_show_carries_on_when_the_battery_is_not_its_business() {
+        let mut running = Slideshow {
+            on_battery: OnBattery {
+                pause_rotation: false,
+                stop_engine_below: None,
+            },
+            ..show(&["/a.jpg", "/b.jpg"])
+        };
+        let (outcome, _) = tick(&mut running, Power::Battery { percent: Some(9) });
+
+        assert_eq!(outcome, Tick::Showed(PathBuf::from("/a.jpg")));
+    }
+
+    #[test]
+    fn a_low_battery_asks_for_the_engine_as_well() {
+        let mut running = Slideshow {
+            on_battery: OnBattery {
+                pause_rotation: false,
+                stop_engine_below: Some(20),
+            },
+            ..show(&["/a.jpg"])
+        };
+        let (outcome, _) = tick(&mut running, Power::Battery { percent: Some(11) });
+
+        assert_eq!(
+            outcome,
+            Tick::ShowedAndStoppedEngine(PathBuf::from("/a.jpg"))
+        );
+    }
+
+    #[test]
+    fn an_unreadable_picture_is_skipped_and_not_retried_forever() {
+        // Recorded as where we are even though it failed, or the show sticks on
+        // a truncated download and never gets past it.
+        let mut running = show(&["/broken.jpg", "/b.jpg"]);
+        let mut shown: Vec<PathBuf> = Vec::new();
+        let outcome = {
+            let mut set = |path: &Path| {
+                shown.push(path.to_path_buf());
+                Ok(())
+            };
+            let mut colours = |_: &Path| None;
+            let mut shuffle = |_: usize| 0;
+            advance(
+                &mut running,
+                &mut World {
+                    power: Power::Mains,
+                    set_wallpaper: &mut set,
+                    palette_of: &mut colours,
+                    shuffle: &mut shuffle,
+                },
+            )
+        };
+
+        assert_eq!(outcome, Tick::Skipped(PathBuf::from("/broken.jpg")));
+        assert!(
+            shown.is_empty(),
+            "the desktop was changed to a broken image"
+        );
+        assert_eq!(running.playing, Some(PathBuf::from("/broken.jpg")));
+    }
+
+    #[test]
+    fn a_desktop_that_refuses_the_image_does_not_stop_the_show() {
+        // Reported, but the show goes on: the wallpaper tool failing is not a
+        // reason for the lights to stop following the pictures.
+        let mut running = show(&["/a.jpg"]);
+        let outcome = {
+            let mut set = |_: &Path| Err("no setter here".to_owned());
+            let mut colours = |_: &Path| Some(vec!["#ff0000".to_owned()]);
+            let mut shuffle = |_: usize| 0;
+            advance(
+                &mut running,
+                &mut World {
+                    power: Power::Mains,
+                    set_wallpaper: &mut set,
+                    palette_of: &mut colours,
+                    shuffle: &mut shuffle,
+                },
+            )
+        };
+
+        assert_eq!(outcome, Tick::Showed(PathBuf::from("/a.jpg")));
+    }
+
+    #[test]
+    fn an_unknown_power_state_never_holds_the_show() {
+        let mut running = show(&["/a.jpg"]);
+        assert_eq!(
+            tick(&mut running, Power::Unknown).0,
+            Tick::Showed(PathBuf::from("/a.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_shuffled_show_still_records_where_it_got_to() {
+        let mut running = Slideshow {
+            order: Order::Shuffle,
+            ..show(&["/a.jpg", "/b.jpg", "/c.jpg"])
+        };
+        let (outcome, _) = tick(&mut running, Power::Mains);
+
+        assert!(matches!(outcome, Tick::Showed(_)));
+        assert!(running.playing.is_some());
+    }
+}
