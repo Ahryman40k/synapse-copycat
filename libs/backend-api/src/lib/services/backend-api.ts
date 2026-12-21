@@ -5,6 +5,18 @@ import {
 import { listen as tauriListen } from '@tauri-apps/api/event';
 import type { BackendCommands, BackendEvents, Mock } from '../models';
 
+/**
+ * What a command answers, and the function form of answering it.
+ *
+ * Named rather than written at the use site for the reason `Answers` in
+ * `mock.ts` is: an indexed access spelled inline is re-expanded at every
+ * mention, and this contract is now large enough for that to matter.
+ */
+type Answer<C extends keyof BackendCommands> = BackendCommands[C]['returnType'];
+type Answering<C extends keyof BackendCommands> = (
+	args: BackendCommands[C]['args'],
+) => Answer<C> | Promise<Answer<C>>;
+
 export class BackendApiService {
 	/**
 	 * The mock's subscribers, so `emit` can reach them. Unused under Tauri,
@@ -48,13 +60,16 @@ export class BackendApiService {
 		// rather than following `C` through. It restates exactly what `Mock`
 		// already declares, and a wrongly-shaped entry still fails where it is
 		// written, which is the place worth catching it.
-		const answer = this.mock[cmd] as
-			| BackendCommands[C]['returnType']
-			| ((
-					args: BackendCommands[C]['args'],
-			  ) =>
-					| BackendCommands[C]['returnType']
-					| Promise<BackendCommands[C]['returnType']>);
+		//
+		// ⚠️ **Through `unknown`, and that is not decoration.** `this.mock[cmd]`
+		// on an unresolved `C` is the union of *every* command's answer, and
+		// asserting that union against this one is a pairwise comparison across
+		// the whole contract. It was 26 seconds of `structuredTypeRelatedTo` on
+		// its own — enough to put the dev server's compiler worker out of
+		// memory. Widening to `unknown` first makes both halves trivial, and
+		// asserts exactly as much as the direct cast did: nothing.
+		const held: unknown = this.mock[cmd];
+		const answer = held as Answer<C> | Answering<C>;
 
 		return typeof answer === 'function' ? await answer(args) : answer;
 	}
