@@ -61,6 +61,7 @@ export default defineConfig({
 						{ text: 'Feature inventory', link: '/product/features' },
 						{ text: 'Open decisions', link: '/product/open-decisions' },
 						{ text: 'Plan and outcomes', link: '/product/plan' },
+						{ text: "Plan d'exécution", link: '/product/plan-execution' },
 						{ text: 'Core journeys', link: '/product/journeys' },
 						{ text: 'Tickets', link: '/product/tickets/' },
 					],
