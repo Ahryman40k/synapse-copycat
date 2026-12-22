@@ -1,4 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import {
+	applicationConfig,
+	type Meta,
+	moduleMetadata,
+	type StoryObj,
+} from '@storybook/angular';
 import {
 	type Mock,
 	mockGroups,
@@ -9,12 +16,6 @@ import {
 	unusedCommands,
 	withMock,
 } from '@synapse-copycat/backend-api';
-import {
-	applicationConfig,
-	type Meta,
-	moduleMetadata,
-	type StoryObj,
-} from '@storybook/angular';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { BackgroundsPage } from './backgrounds-page';
@@ -132,7 +133,8 @@ type Story = StoryObj<BackgroundsPage>;
 
 const withBackend = (show: Partial<Slideshow> = {}) =>
 	applicationConfig({
-		providers: [provideBackendApi(withMock(backend(show)))],
+		// A router for the links to the settings — none is navigated to here.
+		providers: [provideRouter([]), provideBackendApi(withMock(backend(show)))],
 	});
 
 /** A folder read, nothing arranged yet. */
@@ -333,6 +335,7 @@ export const NothingCanSetIt: Story = {
 	decorators: [
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(
 					withMock({
 						...unusedCommands(),
@@ -354,7 +357,7 @@ export const NothingCanSetIt: Story = {
 			await canvas.findByText(/no fit setting to give/),
 		).toBeVisible();
 		await expect(
-			canvas.getByText('None of these was found here.'),
+			canvas.getByText(/None of these was found here/),
 		).toBeVisible();
 	},
 };

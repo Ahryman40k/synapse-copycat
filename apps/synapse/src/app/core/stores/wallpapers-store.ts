@@ -15,6 +15,7 @@ import {
 	Listed,
 	parsedList,
 	parsedValue,
+	type SetterChoice,
 	type Slideshow,
 	SlideshowSchema,
 	unplayed,
@@ -138,6 +139,19 @@ export const WallpapersStore = signalStore(
 	withComputed((store) => ({
 		/** The playlist, saying which entries are still in the bank. */
 		entries: computed(() => entriesOf(store.show().playlist, store.bank())),
+		/**
+		 * What will set the wallpaper, as the show's choice comes to here —
+		 * `undefined` when nothing can. The backend resolves the same choice
+		 * the same way.
+		 */
+		setterName: computed(() => {
+			const choice = store.show().setter;
+			if (choice.kind === 'command') {
+				return choice.command.trim() ? 'your command' : undefined;
+			}
+			if (choice.kind === 'named') return choice.name;
+			return store.setters().find((setter) => setter.found)?.name;
+		}),
 		/**
 		 * The picture on the desktop now — the one whose colours the show's
 		 * groups are playing. `undefined` before the first rotation, or when
@@ -410,6 +424,35 @@ export const WallpapersStore = signalStore(
 				}
 			},
 
+			/**
+			 * Choose how the wallpaper is set. Saved with the show, because the
+			 * rotation reads it with no window open; the fits follow, since
+			 * another tool honours other modes.
+			 */
+			async setSetter(setter: SetterChoice): Promise<void> {
+				// ⚠️ The show as the backend holds it, not as this store does:
+				// the settings page can be used before the store has loaded,
+				// and saving its empty show would wipe the real arrangement.
+				const held = parsedValue(
+					SlideshowSchema,
+					await backendApi.invoke('slideshow', {}),
+					'slideshow',
+				);
+				if (!held) return;
+				await save({ ...held, setter });
+				try {
+					patchState(store, {
+						fits: parsedList(
+							string(),
+							await backendApi.invoke('wallpaper_fits', {}),
+							'wallpaper_fits',
+						),
+					});
+				} catch (error) {
+					console.warn('[synapse] could not read the fits', error);
+				}
+			},
+
 			async clearCache(): Promise<void> {
 				await backendApi.invoke('clear_wallpaper_cache', {});
 				patchState(store, { cache: { bytes: 0, files: 0 }, thumbnails: {} });
@@ -431,7 +474,11 @@ export const WallpapersStore = signalStore(
 				const parsed = parsedValue(SlideshowSchema, show, 'slideshow_changed');
 				if (!parsed) return;
 				patchState(store, (state) => ({
-					show: { ...state.show, playing: parsed.playing },
+					show: {
+						...state.show,
+						playing: parsed.playing,
+						lastWallpaper: parsed.lastWallpaper,
+					},
 				}));
 			});
 

@@ -85,7 +85,18 @@ export function mockWallpapers(
 	| 'set_wallpaper'
 > {
 	return {
-		wallpaper_setters: () => setters,
+		// The found ones first, then a few known and absent — the shape the
+		// backend answers, so the choice in the settings has both to show.
+		wallpaper_setters: () => [
+			...setters.map((setter) => ({ ...setter, found: true })),
+			...[
+				{ name: 'GNOME', program: 'gsettings' },
+				{ name: 'sway', program: 'swaymsg' },
+				{ name: 'feh', program: 'feh' },
+			]
+				.filter((known) => !setters.some((s) => s.name === known.name))
+				.map((known) => ({ ...known, found: false })),
+		],
 
 		set_wallpaper: () => {
 			// ⚠️ Nothing is set: there is no desktop here. It answers the way the

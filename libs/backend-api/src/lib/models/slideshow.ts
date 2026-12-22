@@ -9,6 +9,7 @@ import {
 	nullable,
 	number,
 	object,
+	optional,
 	picklist,
 	pipe,
 	string,
@@ -103,7 +104,43 @@ export interface Slideshow {
 	onBattery: OnBattery;
 	/** Where the show is, carried so a restart resumes rather than reopening. */
 	playing: string | null;
+	/** How the wallpaper is set: found, named, or the reader's own command. */
+	setter: SetterChoice;
+	/**
+	 * What the last rotation's wallpaper came to — the backend's to write. A
+	 * desktop that never changes must not look like a show that is not
+	 * running.
+	 */
+	lastWallpaper: WallpaperOutcome | null;
 }
+
+/**
+ * How the wallpaper is set — `wallpaper::Choice`.
+ *
+ * The adapters will never cover every shell and daemon, so the last word is
+ * the reader's own command, `{path}` where the picture goes and `{fit}` for
+ * the fit. Run without a shell; the path is always one whole word.
+ */
+export type SetterChoice =
+	| { kind: 'auto' }
+	| { kind: 'named'; name: string }
+	| { kind: 'command'; command: string };
+
+export interface WallpaperOutcome {
+	setter: string | null;
+	problem: string | null;
+}
+
+export const SetterChoiceSchema = variant('kind', [
+	object({ kind: literal('auto') }),
+	object({ kind: literal('named'), name: string() }),
+	object({ kind: literal('command'), command: string() }),
+]);
+
+export const WallpaperOutcomeSchema = object({
+	setter: nullable(string()),
+	problem: nullable(string()),
+});
 
 export const OnBatterySchema = object({
 	pauseRotation: boolean(),
@@ -127,6 +164,9 @@ export const SlideshowSchema = object({
 	targets: array(GroupId),
 	onBattery: OnBatterySchema,
 	playing: nullable(string()),
+	// Optional on read: a backend older than the setting answers without it.
+	setter: optional(SetterChoiceSchema, { kind: 'auto' }),
+	lastWallpaper: optional(nullable(WallpaperOutcomeSchema), null),
 });
 
 /** An image in the bank, before anything has been decoded. */
@@ -151,6 +191,8 @@ export const emptySlideshow = (): Slideshow => ({
 	targets: [],
 	onBattery: { pauseRotation: true, stopEngineBelow: 20 },
 	playing: null,
+	setter: { kind: 'auto' },
+	lastWallpaper: null,
 });
 
 /**

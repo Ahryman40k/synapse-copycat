@@ -33,13 +33,17 @@ pub struct CacheSize {
     pub files: usize,
 }
 
-/// A wallpaper setter this machine could actually use.
+/// A wallpaper setter this application knows, and whether it is usable here.
 #[derive(Debug, Clone, Serialize)]
 pub struct WallpaperSetter {
     /// `GNOME`, `swww`… shown to the reader.
     pub name: String,
     /// The program it drives, so a reader can tell why it is or is not there.
     pub program: String,
+    /// Whether it was found here — its desktop, shell or daemon running and
+    /// its program installed. The others are listed so the reader can name
+    /// one anyway when the guess is wrong.
+    pub found: bool,
 }
 
 /// Which setters were found here, most appropriate first.
@@ -48,11 +52,19 @@ pub struct WallpaperSetter {
 /// three desktops out of four is worse than one that says what it found — and
 /// "nothing found" is a real answer this application has to be able to give.
 pub fn setters() -> Vec<WallpaperSetter> {
-    wallpaper::available()
-        .into_iter()
+    let found = wallpaper::available();
+    // Found ones first, in the order they would be used; then the rest.
+    found
+        .iter()
+        .chain(
+            wallpaper::Setter::all()
+                .iter()
+                .filter(|setter| !found.contains(setter)),
+        )
         .map(|setter| WallpaperSetter {
             name: setter.name().to_owned(),
             program: setter.program().to_owned(),
+            found: found.contains(setter),
         })
         .collect()
 }

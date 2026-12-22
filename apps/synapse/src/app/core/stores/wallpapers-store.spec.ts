@@ -3,7 +3,10 @@ import {
 	type Mock,
 	mockSlideshow,
 	mockWallpapers,
+	BackendApi,
+	emptySlideshow,
 	provideBackendApi,
+	type Slideshow,
 	unusedCommands,
 	withMock,
 } from '@synapse-copycat/backend-api';
@@ -73,6 +76,8 @@ describe('WallpapersStore', () => {
 					targets: [],
 					onBattery: { pauseRotation: true, stopEngineBelow: 20 },
 					playing: null,
+					setter: { kind: 'auto' },
+					lastWallpaper: null,
 				},
 			}),
 		);
@@ -373,5 +378,52 @@ describe('WallpapersStore, against a backend that answers badly', () => {
 
 		expect(store.show().everyMinutes).toBe(30);
 		expect(warn).toHaveBeenCalled();
+	});
+
+	describe('how the wallpaper is set', () => {
+		it('saves the choice into the show the backend holds — never over it', async () => {
+			// The settings page can be used before this store has loaded. The
+			// choice must land in the real arrangement, not in an empty one.
+			const held = mockSlideshow({
+				directories: [FOLDER],
+				playlist: [HARBOUR],
+			});
+			const store = setup(backend(held));
+
+			await store.setSetter({ kind: 'named', name: 'sway' });
+
+			const saved = (await TestBed.inject(BackendApi).invoke(
+				'slideshow',
+				{},
+			)) as Slideshow;
+			expect(saved.playlist).toEqual([HARBOUR]);
+			expect(saved.setter).toEqual({ kind: 'named', name: 'sway' });
+		});
+
+		it('names what will set it, as the choice comes to here', async () => {
+			const store = setup();
+			await store.load();
+
+			// The mock's first found setter.
+			expect(store.setterName()).toBe('swww');
+			await store.setSetter({ kind: 'command', command: 'mytool {path}' });
+			expect(store.setterName()).toBe('your command');
+			await store.setSetter({ kind: 'command', command: '   ' });
+			expect(store.setterName()).toBeUndefined();
+		});
+
+		it("hears what the rotation's wallpaper came to", async () => {
+			const store = setup();
+			await store.load();
+
+			TestBed.inject(BackendApi).emit('slideshow_changed', {
+				...emptySlideshow(),
+				lastWallpaper: { setter: null, problem: 'no wallpaper setter found' },
+			});
+
+			expect(store.show().lastWallpaper?.problem).toBe(
+				'no wallpaper setter found',
+			);
+		});
 	});
 });

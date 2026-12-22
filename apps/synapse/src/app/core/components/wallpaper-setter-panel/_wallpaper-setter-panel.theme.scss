@@ -1,0 +1,25 @@
+// Colour only — every dimension lives in wallpaper-setter-panel.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss. Unused.
+@mixin apply($theme: null) {
+  wallpaper-setter-panel {
+    h2 {
+      color: var(--syn-primary);
+    }
+
+    .wallpaper-setter-panel__intro,
+    .wallpaper-setter-panel__help {
+      color: var(--syn-on-surface-variant);
+    }
+
+    .wallpaper-setter-panel__summary {
+      color: var(--syn-on-surface);
+    }
+
+    // Quieter, never red: a tool not found is a state to read.
+    .wallpaper-setter-panel__summary--unsure {
+      color: var(--syn-on-surface-variant);
+      font-style: italic;
+    }
+  }
+}

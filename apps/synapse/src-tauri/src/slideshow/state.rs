@@ -106,6 +106,29 @@ pub struct Slideshow {
     /// opening on the first image again, which reads as the arrangement having
     /// been forgotten.
     pub playing: Option<PathBuf>,
+
+    /// **How the wallpaper is set**: found, named, or the reader's own
+    /// command. Here rather than in the window's preferences because the
+    /// rotation runs with no window open. Absent from a file written before
+    /// it existed, which means "found".
+    #[serde(default)]
+    pub setter: wallpaper::Choice,
+
+    /// What the last rotation's wallpaper came to — which tool set it, or why
+    /// it could not. Without it a desktop that never changes looks like a
+    /// show that is not running. The rotation's to write, never the window's.
+    #[serde(default)]
+    pub last_wallpaper: Option<WallpaperOutcome>,
+}
+
+/// One attempt at putting a picture on the desktop.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WallpaperOutcome {
+    /// What set it, when it was set.
+    pub setter: Option<String>,
+    /// What went wrong, when it was not.
+    pub problem: Option<String>,
 }
 
 /// What a first run answers over the IPC, before anything was arranged — and
@@ -126,6 +149,8 @@ impl Default for Slideshow {
             targets: Vec::new(),
             on_battery: OnBattery::default(),
             playing: None,
+            setter: wallpaper::Choice::default(),
+            last_wallpaper: None,
         }
     }
 }

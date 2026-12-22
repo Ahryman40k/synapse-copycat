@@ -1,0 +1,42 @@
+<syn-panel>
+  <h2>Desktop wallpaper</h2>
+
+  <p class="wallpaper-setter-panel__intro">
+    Linux has no one way to set a wallpaper: whatever draws your desktop
+    decides. The show finds the usual ones; choose here if it guesses wrong, or
+    give a command of your own.
+  </p>
+
+  <syn-select
+    ariaLabel="How the wallpaper is set"
+    [options]="options()"
+    [value]="selected()"
+    (valueChange)="onSelect($event)"
+  ></syn-select>
+
+  @if (selected() === 'command') {
+    <syn-text-field
+      class="wallpaper-setter-panel__command"
+      placeholder="mytool --set {path}"
+      [value]="command()"
+      (committed)="onCommand($event)"
+    >
+      Command
+    </syn-text-field>
+    <p class="wallpaper-setter-panel__help">
+      <code>{{ '{path}' }}</code> is replaced by the picture and
+      <code>{{ '{fit}' }}</code> by <code>fill</code>, <code>contain</code>,
+      <code>stretch</code>, <code>centre</code> or <code>tile</code>. Without
+      <code>{{ '{path}' }}</code> the picture goes last. Run directly, not
+      through a shell — the picture's path is always one word. Saved on Enter.
+    </p>
+  }
+
+  <p
+    class="wallpaper-setter-panel__summary"
+    [class.wallpaper-setter-panel__summary--unsure]="unsure()"
+    role="status"
+  >
+    {{ summary() }}
+  </p>
+</syn-panel>

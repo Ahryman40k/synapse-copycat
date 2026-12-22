@@ -25,14 +25,31 @@ impl Step {
 /// Something that can put an image on the desktop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setter {
+    /// DankMaterialShell — a Quickshell desktop shell, used with niri and
+    /// Hyprland, that draws its own wallpaper layer over anything a
+    /// general-purpose daemon would show. Driven through its IPC.
+    Dms,
     /// GSettings. ⚠️ Two keys: writing only `picture-uri` means switching to a
     /// dark theme brings the old wallpaper back.
     Gnome,
+    /// GSettings again, under Cinnamon's own schema: it does not read GNOME's
+    /// keys, so writing those there changes nothing.
+    Cinnamon,
+    /// GSettings under MATE's schema, which takes a path rather than a URI.
+    Mate,
     /// No setting to write. The shell evaluates a script over DBus.
     Kde,
     /// One property per monitor **and** per workspace, so the list has to be
     /// read before anything is written.
     Xfce,
+    /// LXQt's desktop is PCManFM-Qt, which takes the wallpaper on its command
+    /// line.
+    Lxqt,
+    /// sway draws the background itself (through swaybg) and takes it over
+    /// its IPC — no daemon of ours to keep running.
+    Sway,
+    /// swww, renamed awww in 2025: the same client under its new name.
+    Awww,
     /// The daemon used with tiling window managers.
     Swww,
     /// Hyprland's own. Wants the image preloaded before it is shown.
@@ -83,9 +100,17 @@ impl Setter {
     /// GNOME wins the next time it repaints.
     pub fn all() -> &'static [Setter] {
         &[
+            // A shell that draws its own wallpaper first: whatever else is set
+            // is drawn underneath it, unseen.
+            Setter::Dms,
             Setter::Gnome,
+            Setter::Cinnamon,
+            Setter::Mate,
             Setter::Kde,
             Setter::Xfce,
+            Setter::Lxqt,
+            Setter::Sway,
+            Setter::Awww,
             Setter::Swww,
             Setter::Hyprpaper,
             Setter::Feh,
@@ -94,9 +119,15 @@ impl Setter {
 
     pub fn name(self) -> &'static str {
         match self {
+            Setter::Dms => "DankMaterialShell",
             Setter::Gnome => "GNOME",
+            Setter::Cinnamon => "Cinnamon",
+            Setter::Mate => "MATE",
             Setter::Kde => "KDE Plasma",
             Setter::Xfce => "XFCE",
+            Setter::Lxqt => "LXQt",
+            Setter::Sway => "sway",
+            Setter::Awww => "awww",
             Setter::Swww => "swww",
             Setter::Hyprpaper => "hyprpaper",
             Setter::Feh => "feh",
@@ -106,9 +137,13 @@ impl Setter {
     /// The program that has to exist for this setter to be usable.
     pub fn program(self) -> &'static str {
         match self {
-            Setter::Gnome => "gsettings",
+            Setter::Dms => "dms",
+            Setter::Gnome | Setter::Cinnamon | Setter::Mate => "gsettings",
             Setter::Kde => "qdbus",
             Setter::Xfce => "xfconf-query",
+            Setter::Lxqt => "pcmanfm-qt",
+            Setter::Sway => "swaymsg",
+            Setter::Awww => "awww",
             Setter::Swww => "swww",
             Setter::Hyprpaper => "hyprctl",
             Setter::Feh => "feh",
@@ -122,18 +157,37 @@ impl Setter {
     /// comes with glib — and writing GNOME's key there changes nothing anyone
     /// can see. The general-purpose tools have no desktop to belong to, so for
     /// them the binary *is* the answer.
-    fn belongs_to(self, desktop: &str) -> bool {
+    ///
+    /// A shell is not a desktop name — DankMaterialShell runs on niri or
+    /// Hyprland — so it belongs when its process is running.
+    fn belongs_to(self, desktop: &str, running: &dyn Fn(&str) -> bool) -> bool {
         let desktop = desktop.to_lowercase();
         match self {
-            Setter::Gnome => {
-                desktop.contains("gnome")
-                    || desktop.contains("unity")
-                    || desktop.contains("cinnamon")
-            }
+            Setter::Dms => running("dms"),
+            // Budgie says `Budgie:GNOME` and reads GNOME's keys.
+            Setter::Gnome => desktop.contains("gnome") || desktop.contains("unity"),
+            Setter::Cinnamon => desktop.contains("cinnamon"),
+            Setter::Mate => desktop.contains("mate"),
             Setter::Kde => desktop.contains("kde") || desktop.contains("plasma"),
             Setter::Xfce => desktop.contains("xfce"),
-            Setter::Swww | Setter::Hyprpaper | Setter::Feh => true,
+            Setter::Lxqt => desktop.contains("lxqt"),
+            Setter::Sway => desktop.contains("sway"),
+            // A daemon's client is useless without its daemon: `hyprctl`
+            // is on every Hyprland, hyprpaper is not always running there.
+            Setter::Awww => running("awww-daemon"),
+            Setter::Swww => running("swww-daemon"),
+            Setter::Hyprpaper => running("hyprpaper"),
+            // Sets the X root window; nothing to be running but X.
+            Setter::Feh => true,
         }
+    }
+
+    /// Find a setter by the name it shows.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::all()
+            .iter()
+            .copied()
+            .find(|setter| setter.name() == name)
     }
 
     /// Which fit modes this tool can honour.
@@ -144,9 +198,12 @@ impl Setter {
     /// single mode it always applies.
     pub fn fits(self) -> &'static [Fit] {
         match self {
+            // Its own fill mode is a setting of the shell; the IPC takes only
+            // the picture.
+            Setter::Dms => &[Fit::Fill],
             // `picture-options`: wallpaper | centered | scaled | stretched |
-            // zoom | spanned | none.
-            Setter::Gnome => &[
+            // zoom | spanned | none — the same vocabulary for all three.
+            Setter::Gnome | Setter::Cinnamon | Setter::Mate => &[
                 Fit::Fill,
                 Fit::Contain,
                 Fit::Stretch,
@@ -170,8 +227,17 @@ impl Setter {
                 Fit::Centre,
                 Fit::Tile,
             ],
+            // --wallpaper-mode: stretch | fit | zoom | center | tile.
+            // `bg <file> <mode>`: fill | fit | stretch | center | tile.
+            Setter::Lxqt | Setter::Sway => &[
+                Fit::Fill,
+                Fit::Contain,
+                Fit::Stretch,
+                Fit::Centre,
+                Fit::Tile,
+            ],
             // --resize: crop | fit | no.
-            Setter::Swww => &[Fit::Fill, Fit::Contain, Fit::Centre],
+            Setter::Awww | Setter::Swww => &[Fit::Fill, Fit::Contain, Fit::Centre],
             // No argument: it scales to the output and that is that.
             Setter::Hyprpaper => &[Fit::Fill],
             // --bg-fill | --bg-max | --bg-scale | --bg-center | --bg-tile.
@@ -202,7 +268,111 @@ impl Setter {
             self.fits()[0]
         };
 
+        // GNOME's words for the fit, which Cinnamon and MATE share.
+        let gnome_fit = match fit {
+            Fit::Fill => "zoom",
+            Fit::Contain => "scaled",
+            Fit::Stretch => "stretched",
+            Fit::Centre => "centered",
+            Fit::Tile => "wallpaper",
+        };
+
         match self {
+            // A plain path, as its IPC argument.
+            Setter::Dms => Step::new(
+                "dms",
+                &[
+                    "ipc".into(),
+                    "call".into(),
+                    "wallpaper".into(),
+                    "set".into(),
+                    file,
+                ],
+            )
+            .into_one(),
+
+            Setter::Cinnamon => vec![
+                Step::new(
+                    "gsettings",
+                    &[
+                        "set".into(),
+                        "org.cinnamon.desktop.background".into(),
+                        "picture-uri".into(),
+                        uri,
+                    ],
+                ),
+                Step::new(
+                    "gsettings",
+                    &[
+                        "set".into(),
+                        "org.cinnamon.desktop.background".into(),
+                        "picture-options".into(),
+                        gnome_fit.into(),
+                    ],
+                ),
+            ],
+
+            // A path, not a URI: MATE's key is `picture-filename`.
+            Setter::Mate => vec![
+                Step::new(
+                    "gsettings",
+                    &[
+                        "set".into(),
+                        "org.mate.background".into(),
+                        "picture-filename".into(),
+                        file,
+                    ],
+                ),
+                Step::new(
+                    "gsettings",
+                    &[
+                        "set".into(),
+                        "org.mate.background".into(),
+                        "picture-options".into(),
+                        gnome_fit.into(),
+                    ],
+                ),
+            ],
+
+            Setter::Lxqt => Step::new(
+                "pcmanfm-qt",
+                &[
+                    format!("--set-wallpaper={file}"),
+                    format!(
+                        "--wallpaper-mode={}",
+                        match fit {
+                            Fit::Fill => "zoom",
+                            Fit::Contain => "fit",
+                            Fit::Stretch => "stretch",
+                            Fit::Centre => "center",
+                            Fit::Tile => "tile",
+                        }
+                    ),
+                ],
+            )
+            .into_one(),
+
+            // ⚠️ swaymsg joins its arguments into one command and sway parses
+            // that again, so a path with a space must arrive quoted.
+            Setter::Sway => Step::new(
+                "swaymsg",
+                &[
+                    "output".into(),
+                    "*".into(),
+                    "bg".into(),
+                    format!("\"{}\"", file.replace('"', "\\\"")),
+                    match fit {
+                        Fit::Fill => "fill",
+                        Fit::Contain => "fit",
+                        Fit::Stretch => "stretch",
+                        Fit::Centre => "center",
+                        Fit::Tile => "tile",
+                    }
+                    .into(),
+                ],
+            )
+            .into_one(),
+
             Setter::Gnome => vec![
                 Step::new(
                     "gsettings",
@@ -231,14 +401,7 @@ impl Setter {
                         "set".into(),
                         "org.gnome.desktop.background".into(),
                         "picture-options".into(),
-                        match fit {
-                            Fit::Fill => "zoom",
-                            Fit::Contain => "scaled",
-                            Fit::Stretch => "stretched",
-                            Fit::Centre => "centered",
-                            Fit::Tile => "wallpaper",
-                        }
-                        .into(),
+                        gnome_fit.into(),
                     ],
                 ),
             ],
@@ -257,8 +420,8 @@ impl Setter {
             Setter::Xfce => Vec::new(),
 
             // A path, not a URI: swww takes the file and chokes on `file://`.
-            Setter::Swww => Step::new(
-                "swww",
+            Setter::Awww | Setter::Swww => Step::new(
+                self.program(),
                 &[
                     "img".into(),
                     "--resize".into(),
@@ -420,11 +583,16 @@ fn xfce_properties(listing: &str) -> Vec<String> {
 }
 
 fn run(setter: Setter, step: &Step) -> Result<()> {
+    run_named(setter.name(), step)
+}
+
+/// Run a step for whoever is named — a setter, or the reader's own command.
+pub(crate) fn run_named(name: &str, step: &Step) -> Result<()> {
     let output = Command::new(&step.program)
         .args(&step.args)
         .output()
         .map_err(|error| Error::Failed {
-            setter: setter.name().into(),
+            setter: name.into(),
             detail: format!("{} — {error}", step.program),
         })?;
 
@@ -433,7 +601,7 @@ fn run(setter: Setter, step: &Step) -> Result<()> {
     }
 
     Err(Error::Failed {
-        setter: setter.name().into(),
+        setter: name.into(),
         // What it said, not just that it failed: these tools explain
         // themselves and the message is the whole diagnosis.
         detail: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -446,8 +614,20 @@ pub fn available() -> Vec<Setter> {
     Setter::all()
         .iter()
         .copied()
-        .filter(|setter| setter.belongs_to(&desktop) && on_path(setter.program()))
+        .filter(|setter| setter.belongs_to(&desktop, &running) && on_path(setter.program()))
         .collect()
+}
+
+/// Whether a process of this name runs — read from `/proc`, so no `pgrep`
+/// is needed. Only the current user's processes matter, and those are
+/// readable.
+fn running(name: &str) -> bool {
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        std::fs::read_to_string(entry.path().join("comm")).is_ok_and(|comm| comm.trim_end() == name)
+    })
 }
 
 /// Whether a program is on `PATH`. Written out rather than shelling to `which`,
@@ -563,20 +743,124 @@ mod tests {
         // ⚠️ `gsettings` ships with glib and is on machines that have never
         // run GNOME. Writing GNOME's key there changes nothing anyone can see,
         // so having the binary cannot be the test.
-        assert!(Setter::Gnome.belongs_to("ubuntu:GNOME"));
-        assert!(!Setter::Gnome.belongs_to("KDE"));
-        assert!(Setter::Kde.belongs_to("KDE"));
-        assert!(Setter::Xfce.belongs_to("XFCE"));
+        assert!(Setter::Gnome.belongs_to("ubuntu:GNOME", &nothing_runs));
+        assert!(!Setter::Gnome.belongs_to("KDE", &nothing_runs));
+        assert!(Setter::Kde.belongs_to("KDE", &nothing_runs));
+        assert!(Setter::Xfce.belongs_to("XFCE", &nothing_runs));
+        assert!(Setter::Lxqt.belongs_to("LXQt", &nothing_runs));
+        assert!(Setter::Sway.belongs_to("sway", &nothing_runs));
+        assert!(!Setter::Sway.belongs_to("niri", &nothing_runs));
+    }
+
+    fn nothing_runs(_: &str) -> bool {
+        false
+    }
+
+    #[test]
+    fn cinnamon_is_not_gnome() {
+        // Cinnamon used to be handed GNOME's keys, which it does not read.
+        assert!(!Setter::Gnome.belongs_to("X-Cinnamon", &nothing_runs));
+        assert!(Setter::Cinnamon.belongs_to("X-Cinnamon", &nothing_runs));
+        let steps = Setter::Cinnamon.steps(&image(), Fit::Fill);
+        assert!(steps
+            .iter()
+            .all(|step| step.args[1] == "org.cinnamon.desktop.background"));
+        assert_eq!(steps[0].args[3], "file:///home/you/Pictures/dusk.jpg");
+    }
+
+    #[test]
+    fn mate_wants_a_path_under_its_own_schema() {
+        assert!(Setter::Mate.belongs_to("MATE", &nothing_runs));
+        let steps = Setter::Mate.steps(&image(), Fit::Contain);
+        assert_eq!(
+            steps[0].args,
+            [
+                "set",
+                "org.mate.background",
+                "picture-filename",
+                "/home/you/Pictures/dusk.jpg"
+            ]
+        );
+        assert_eq!(steps[1].args[3], "scaled");
+    }
+
+    #[test]
+    fn a_shell_belongs_when_it_runs_whatever_the_desktop() {
+        // DankMaterialShell on niri: the desktop says niri, the shell draws.
+        assert!(Setter::Dms.belongs_to("niri", &|name| name == "dms"));
+        assert!(!Setter::Dms.belongs_to("niri", &nothing_runs));
+        assert_eq!(Setter::all()[0], Setter::Dms, "drawn over everything else");
+        assert_eq!(
+            Setter::Dms.steps(&image(), Fit::Fill)[0].args,
+            [
+                "ipc",
+                "call",
+                "wallpaper",
+                "set",
+                "/home/you/Pictures/dusk.jpg"
+            ]
+        );
+    }
+
+    #[test]
+    fn sway_quotes_the_path_it_will_parse_again() {
+        let spaced = PathBuf::from("/home/you/My Pictures/dusk.jpg");
+        let steps = Setter::Sway.steps(&spaced, Fit::Tile);
+        assert_eq!(
+            steps[0].args,
+            [
+                "output",
+                "*",
+                "bg",
+                "\"/home/you/My Pictures/dusk.jpg\"",
+                "tile"
+            ]
+        );
+    }
+
+    #[test]
+    fn lxqt_takes_it_on_the_command_line() {
+        let steps = Setter::Lxqt.steps(&image(), Fit::Fill);
+        assert_eq!(
+            steps[0].args,
+            [
+                "--set-wallpaper=/home/you/Pictures/dusk.jpg",
+                "--wallpaper-mode=zoom"
+            ]
+        );
+    }
+
+    #[test]
+    fn awww_is_swww_under_its_new_name() {
+        let awww = Setter::Awww.steps(&image(), Fit::Fill);
+        let swww = Setter::Swww.steps(&image(), Fit::Fill);
+        assert_eq!(awww[0].program, "awww");
+        assert_eq!(awww[0].args, swww[0].args);
+    }
+
+    #[test]
+    fn every_setter_is_found_by_its_name() {
+        for setter in Setter::all() {
+            assert_eq!(Setter::from_name(setter.name()), Some(*setter));
+        }
     }
 
     #[test]
     fn a_general_purpose_tool_belongs_to_no_desktop() {
         // swww and feh are used *instead* of a desktop, so there is nothing
         // for them to match — the binary being there is the whole answer.
-        for setter in [Setter::Swww, Setter::Hyprpaper, Setter::Feh] {
-            assert!(setter.belongs_to(""));
-            assert!(setter.belongs_to("GNOME"));
-        }
+        assert!(Setter::Feh.belongs_to("", &nothing_runs));
+        assert!(Setter::Feh.belongs_to("GNOME", &nothing_runs));
+    }
+
+    #[test]
+    fn a_daemon_client_needs_its_daemon() {
+        // hyprctl is on every Hyprland; hyprpaper is not always what draws.
+        assert!(!Setter::Hyprpaper.belongs_to("Hyprland", &nothing_runs));
+        assert!(Setter::Hyprpaper.belongs_to("Hyprland", &|name| name == "hyprpaper"));
+        assert!(Setter::Swww.belongs_to("Hyprland", &|name| name == "swww-daemon"));
+        assert!(Setter::Awww.belongs_to("niri", &|name| name == "awww-daemon"));
+        assert!(!Setter::Awww.belongs_to("niri", &|name| name == "swww-daemon"));
     }
 
     #[test]

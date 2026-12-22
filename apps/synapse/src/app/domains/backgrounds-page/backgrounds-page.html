@@ -186,19 +186,23 @@
     Reported, not assumed. A desktop none of the adapters know is a real
     situation, and the page has to be able to state it.
   -->
-      @if (setters().length) {
+      @if (foundSetters().length) {
         <p>
           Found:
-          @for (setter of setters(); track setter.name) {
+          @for (setter of foundSetters(); track setter.name) {
             <strong>{{ setter.name }}</strong>
             @if (!$last) {
               ,
             }
           }
-          — the first is used.
+          — the first is used unless
+          <a routerLink="/settings">the settings</a> say otherwise.
         </p>
       } @else {
-        <p>None of these was found here.</p>
+        <p>
+          None of these was found here —
+          <a routerLink="/settings">name one, or give your own command</a>.
+        </p>
       }
 
       <p>
@@ -225,8 +229,31 @@
           property path contains both.
         </dd>
 
-        <dt>swww, hyprpaper, feh</dt>
-        <dd>Their own client, and each one different.</dd>
+        <dt>Cinnamon, MATE</dt>
+        <dd>GSettings, each under its own schema — not GNOME's.</dd>
+
+        <dt>LXQt, sway</dt>
+        <dd>
+          <code>pcmanfm-qt</code>, and sway's own <code>output * bg</code>.
+        </dd>
+
+        <dt>DankMaterialShell</dt>
+        <dd>
+          A shell that draws its own wallpaper over everything else, so it comes
+          first when it runs — through its IPC.
+        </dd>
+
+        <dt>awww (swww), hyprpaper, feh</dt>
+        <dd>
+          Their own client, each different — and the daemon has to be running,
+          not just installed.
+        </dd>
+
+        <dt>Anything else</dt>
+        <dd>
+          Your own command, in the settings: <code>{{ '{path}' }}</code> where
+          the picture goes.
+        </dd>
       </dl>
 
       <p>
@@ -258,6 +285,26 @@
 <syn-panel class="backgrounds-page__panel">
   <h2>The show</h2>
   <wallpaper-playlist />
+
+  <!--
+    Whether the desktop follows. The lights follow the show whatever happens;
+    the wallpaper only if something here can set it, and when nothing can,
+    this is the only place that says so.
+  -->
+  @if (lastWallpaper(); as last) {
+    <p
+      class="backgrounds-page__desktop"
+      [class.backgrounds-page__desktop--failed]="!last.setter"
+      role="status"
+    >
+      @if (last.setter) {
+        The desktop follows the show — last set with {{ last.setter }}.
+      } @else {
+        ⚠️ The desktop did not change: {{ last.problem }}.
+        <a routerLink="/settings">Choose how it is set.</a>
+      }
+    </p>
+  }
 </syn-panel>
 
 <!--
@@ -286,16 +333,15 @@
       reverse is just as reasonable.
     -->
     <div class="backgrounds-page__targets">
-      @if (setters().length) {
+      @if (setterName(); as setter) {
         <button syn-button type="button" (click)="showNow()">
           Put it on the desktop now
         </button>
-        <span class="backgrounds-page__quiet"
-          >with {{ setters()[0].name }}</span
-        >
+        <span class="backgrounds-page__quiet">with {{ setter }}</span>
       } @else {
         <span class="backgrounds-page__quiet">
-          Nothing here can set a wallpaper — see below for what is looked for.
+          Nothing here can set a wallpaper —
+          <a routerLink="/settings">choose how in the settings</a>.
         </span>
       }
     </div>

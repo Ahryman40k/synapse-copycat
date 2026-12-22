@@ -1,0 +1,22 @@
+// Structure only — every colour lives in _wallpaper-setter-panel.theme.scss.
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
+.wallpaper-setter-panel__intro,
+.wallpaper-setter-panel__help,
+.wallpaper-setter-panel__summary {
+  margin: 0.5rem 0;
+}
+
+.wallpaper-setter-panel__command {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.wallpaper-setter-panel__help {
+  font-size: 0.875rem;
+}

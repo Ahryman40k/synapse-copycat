@@ -15,7 +15,7 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 use super::battery::{self, Power};
-use super::state::Slideshow;
+use super::state::{Slideshow, WallpaperOutcome};
 use super::store;
 use crate::razer::state::RazerState;
 
@@ -39,8 +39,9 @@ pub enum Tick {
 /// Everything a tick needs from the world, so a test can supply its own.
 pub struct World<'a> {
     pub power: Power,
-    /// Puts an image on the desktop. `Err` is reported, never fatal.
-    pub set_wallpaper: &'a mut dyn FnMut(&Path) -> Result<(), String>,
+    /// Puts an image on the desktop, answering with what did it. `Err` is
+    /// recorded and reported, never fatal.
+    pub set_wallpaper: &'a mut dyn FnMut(&Path) -> Result<String, String>,
     /// Reads an image's colours. `None` means it could not be read.
     pub palette_of: &'a mut dyn FnMut(&Path) -> Option<Vec<String>>,
     /// Picks an index below the count, for shuffle.
@@ -75,9 +76,19 @@ pub fn advance(show: &mut Slideshow, world: &mut World<'_>) -> Tick {
         return Tick::Skipped(next);
     };
 
-    if let Err(error) = (world.set_wallpaper)(&next) {
-        eprintln!("warn: {} could not be shown — {error}", next.display());
-    }
+    show.last_wallpaper = Some(match (world.set_wallpaper)(&next) {
+        Ok(setter) => WallpaperOutcome {
+            setter: Some(setter),
+            problem: None,
+        },
+        Err(error) => {
+            eprintln!("warn: {} could not be shown — {error}", next.display());
+            WallpaperOutcome {
+                setter: None,
+                problem: Some(error),
+            }
+        }
+    });
 
     show.playing = Some(next.clone());
     let _ = colours;
@@ -94,6 +105,8 @@ pub fn advance(show: &mut Slideshow, world: &mut World<'_>) -> Tick {
 /// The arrangement sent, with the position the rotation holds.
 fn keep_position(mut sent: Slideshow, held: &Slideshow) -> Slideshow {
     sent.playing = held.playing.clone();
+    // The rotation's report too: the window's copy can be older.
+    sent.last_wallpaper = held.last_wallpaper.clone();
     sent
 }
 
@@ -168,12 +181,11 @@ impl Service {
     pub async fn tick(&self, state: &RazerState) -> Tick {
         let mut show = self.show.lock().await;
         let fit = show.fit;
+        let choice = show.setter.clone();
 
         let outcome = {
             let mut set = |path: &Path| {
-                wallpaper::set(path, fit)
-                    .map(|_| ())
-                    .map_err(|error| error.to_string())
+                wallpaper::set_with(path, fit, &choice).map_err(|error| error.to_string())
             };
             let mut colours =
                 |path: &Path| crate::wallpapers::palette_of(&path.display().to_string()).ok();
@@ -297,7 +309,7 @@ mod tests {
         let outcome = {
             let mut set = |path: &Path| {
                 shown.push(path.to_path_buf());
-                Ok(())
+                Ok("test".to_owned())
             };
             let mut colours = |_: &Path| Some(vec!["#ff0000".to_owned()]);
             let mut shuffle = |_: usize| 0;
@@ -409,7 +421,7 @@ mod tests {
         let outcome = {
             let mut set = |path: &Path| {
                 shown.push(path.to_path_buf());
-                Ok(())
+                Ok("test".to_owned())
             };
             let mut colours = |_: &Path| None;
             let mut shuffle = |_: usize| 0;
@@ -453,6 +465,25 @@ mod tests {
         };
 
         assert_eq!(outcome, Tick::Showed(PathBuf::from("/a.jpg")));
+        // And said: a desktop that never changes must not look like a show
+        // that is not running.
+        assert_eq!(
+            running.last_wallpaper,
+            Some(WallpaperOutcome {
+                setter: None,
+                problem: Some("no setter here".into()),
+            })
+        );
+    }
+
+    #[test]
+    fn a_wallpaper_set_says_what_set_it() {
+        let mut running = show(&["/a.jpg"]);
+        tick(&mut running, Power::Mains);
+        assert_eq!(
+            running.last_wallpaper.and_then(|outcome| outcome.setter),
+            Some("test".to_owned())
+        );
     }
 
     #[test]

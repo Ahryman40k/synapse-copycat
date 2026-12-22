@@ -21,4 +21,12 @@
     background-color: var(--syn-surface-variant);
     color: var(--syn-on-surface);
   }
+
+  // Said plainly, not in red: a desktop no tool here can reach is a state to
+  // act on, not an error the reader made.
+  backgrounds-page
+    .backgrounds-page__panel
+    p.backgrounds-page__desktop--failed {
+    color: var(--syn-on-surface);
+  }
 }

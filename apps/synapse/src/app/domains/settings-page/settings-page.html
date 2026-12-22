@@ -23,5 +23,11 @@
     (compositorChange)="onCompositorChange($event)"
   ></machine-panel>
 
+  <wallpaper-setter-panel
+    [setters]="setters()"
+    [choice]="setterChoice()"
+    (choiceChange)="onSetterChange($event)"
+  ></wallpaper-setter-panel>
+
   <about-panel></about-panel>
 </div>

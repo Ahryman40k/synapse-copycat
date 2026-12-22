@@ -4,6 +4,7 @@ import {
 	computed,
 	inject,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
 	EVERY_MINUTES,
 	FIT_LABELS,
@@ -55,6 +56,7 @@ import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 		AmbiencePreview,
 		Button,
 		Panel,
+		RouterLink,
 		Select,
 		SliderComponent,
 		SwitchComponent,
@@ -73,6 +75,15 @@ export class BackgroundsPage {
 
 	protected readonly chosen = this.#library.chosen;
 	protected readonly setters = this.#library.setters;
+	/** Only the ones usable here — the list holds every known one. */
+	protected readonly foundSetters = computed(() =>
+		this.#library.setters().filter((setter) => setter.found),
+	);
+	protected readonly setterName = this.#library.setterName;
+	/** What the last rotation's wallpaper came to. */
+	protected readonly lastWallpaper = computed(
+		() => this.#library.show().lastWallpaper,
+	);
 	protected readonly cache = this.#library.cache;
 	protected readonly lastSet = this.#library.lastSet;
 	protected readonly groups = this.#store.groups;

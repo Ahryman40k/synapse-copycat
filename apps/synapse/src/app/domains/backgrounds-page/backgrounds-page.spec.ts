@@ -458,9 +458,39 @@ describe('BackgroundsPage', () => {
 			'GNOME',
 			'KDE Plasma',
 			'XFCE',
-			'swww, hyprpaper, feh',
+			'Cinnamon, MATE',
+			'LXQt, sway',
+			'DankMaterialShell',
+			'awww (swww), hyprpaper, feh',
+			'Anything else',
 		]) {
 			expect(screen.getByText(desktop)).toBeVisible();
 		}
+	});
+
+	it('says when the desktop did not follow the show, and where to fix it', async () => {
+		await setup({
+			show: {
+				lastWallpaper: { setter: null, problem: 'no wallpaper setter found' },
+			},
+		});
+
+		const status = await screen.findByText(/The desktop did not change/);
+		expect(status.textContent).toContain('no wallpaper setter found');
+		expect(
+			screen.getByRole('link', { name: 'Choose how it is set.' }),
+		).toHaveAttribute('href', '/settings');
+	});
+
+	it('says what set the desktop when it followed', async () => {
+		await setup({
+			show: { lastWallpaper: { setter: 'DankMaterialShell', problem: null } },
+		});
+
+		expect(
+			await screen.findByText(
+				/The desktop follows the show — last set with DankMaterialShell/,
+			),
+		).toBeTruthy();
 	});
 });

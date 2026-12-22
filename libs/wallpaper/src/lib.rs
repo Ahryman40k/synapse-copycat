@@ -16,10 +16,12 @@
 //! property path that contains both a monitor and a workspace — and every one
 //! of those has a test.
 
+mod choice;
 mod displays;
 mod session;
 mod setters;
 
+pub use choice::{set_with, Choice, CUSTOM};
 pub use displays::{displays, Compositor, Display, Mode};
 pub use session::{session, session_from, Session};
 pub use setters::{available, Fit, Setter, Step};
@@ -47,17 +49,5 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// puts the desktop's own before the general-purpose tools, because a session
 /// running GNOME should not have its wallpaper set behind GNOME's back.
 pub fn set(path: &Path, fit: Fit) -> Result<String> {
-    if !path.is_file() {
-        return Err(Error::NotAFile(path.display().to_string()));
-    }
-
-    let found = available();
-    let Some(setter) = found.first() else {
-        return Err(Error::NoSetter {
-            tried: Setter::all().iter().map(|s| s.name().to_owned()).collect(),
-        });
-    };
-
-    setter.apply(path, fit)?;
-    Ok(setter.name().to_owned())
+    set_with(path, fit, &Choice::Auto)
 }

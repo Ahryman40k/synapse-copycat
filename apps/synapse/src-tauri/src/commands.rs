@@ -232,21 +232,22 @@ pub async fn set_slideshow(
 /// Reported rather than assumed, for the same reason the setters themselves
 /// are: offering a mode the tool ignores is the silent no-op this application
 /// keeps finding. An empty answer means nothing here can set a wallpaper.
+/// Follows the show's choice of setter.
 #[tauri::command]
-pub async fn wallpaper_fits() -> Result<Vec<String>, BackendError> {
-    Ok(wallpaper::available()
-        .first()
-        .map(|setter| {
-            setter
-                .fits()
-                .iter()
-                .map(|fit| format!("{fit:?}").to_lowercase())
-                .collect()
-        })
-        .unwrap_or_default())
+pub async fn wallpaper_fits(
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+) -> Result<Vec<String>, BackendError> {
+    Ok(service
+        .current()
+        .await
+        .setter
+        .fits()
+        .iter()
+        .map(|fit| format!("{fit:?}").to_lowercase())
+        .collect())
 }
 
-/// Which wallpaper setters this machine has.
+/// Which wallpaper setters this application knows, found ones first.
 #[tauri::command]
 pub async fn wallpaper_setters() -> Result<Vec<WallpaperSetter>, BackendError> {
     Ok(crate::wallpapers::setters())
@@ -261,11 +262,23 @@ pub async fn wallpaper_setters() -> Result<Vec<WallpaperSetter>, BackendError> {
 pub async fn set_wallpaper(
     path: String,
     fit: Option<wallpaper::Fit>,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
 ) -> Result<String, BackendError> {
+    // The same way the rotation sets it — the show's choice — or the button
+    // and the show would disagree about what "the desktop" is.
+    let choice = service.current().await.setter;
     // Absent means "however the tool would": a caller that does not care must
     // not have to know which of five words this desktop accepts.
-    wallpaper::set(std::path::Path::new(&path), fit.unwrap_or_default())
-        .map_err(|error| BackendError::Protocol(error.to_string()))
+    tokio::task::spawn_blocking(move || {
+        wallpaper::set_with(
+            std::path::Path::new(&path),
+            fit.unwrap_or_default(),
+            &choice,
+        )
+    })
+    .await
+    .map_err(|error| BackendError::Protocol(error.to_string()))?
+    .map_err(|error| BackendError::Protocol(error.to_string()))
 }
 
 /// The devices no group has claimed. Not driven and not broken — worth showing,
