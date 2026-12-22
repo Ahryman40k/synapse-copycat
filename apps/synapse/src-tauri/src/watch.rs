@@ -90,7 +90,10 @@ pub struct TwinklyWatch {
 
 impl TwinklyWatch {
     fn last(&self) -> Option<Vec<TwinklyDevice>> {
-        self.last.lock().map(|last| last.clone()).unwrap_or_default()
+        self.last
+            .lock()
+            .map(|last| last.clone())
+            .unwrap_or_default()
     }
 
     fn remember(&self, found: Option<Vec<TwinklyDevice>>) {
