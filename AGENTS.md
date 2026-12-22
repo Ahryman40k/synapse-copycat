@@ -90,6 +90,34 @@ without a reason.
 Rule of thumb: if it would still make sense in a project that has nothing to do
 with Razer, it belongs in `libs/ui`.
 
+### Atomic design
+
+The frontend is built with [atomic design](https://atomicdesign.bradfrost.com/)
+(the README says so; this is what it means here). Name the level before
+deciding where a component goes:
+
+| Level        | What it is                                                 | Where                                                                    |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Atom**     | one visual element: button, switch, swatches, paginator    | `libs/ui` — always                                                       |
+| **Molecule** | a few atoms with one job: a folder row, a playlist entry   | `libs/ui` if generic, the application if it knows the product            |
+| **Organism** | a whole section: the wallpaper bank, the show's playlist   | the application — `core/components/` if reused, else inside its `domain` |
+| **Template** | a page layout with no content                              | the application — none exists yet; add one when two pages share a layout |
+| **Page**     | a route: the template filled with organisms and their data | `apps/synapse/src/app/domains/<name>/`                                   |
+
+Two rules that follow from it, both learned on the backgrounds page:
+
+- **A section's frame belongs to its host.** An organism renders its content
+  only — no `syn-panel`, no heading. The page decides it is called "The show"
+  and draws the box; a floating panel elsewhere can name it differently, or not
+  at all. `wallpaper-playlist` is the reference.
+- **Do not hand-roll an atom in a page.** A small generic visual repeated in
+  markup — five coloured `<span>`s — is an atom waiting to be extracted
+  (`syn-swatches` was). Use the `new-ui-component` skill.
+
+Data flows down the levels: atoms and generic molecules take inputs and emit
+outputs and never inject a store; organisms may inject the store they show, as
+the device-page sections do, so a page does not become a switchboard.
+
 ---
 
 ## 3. Commands
@@ -634,3 +662,10 @@ worse than no list._
   follow-up. A change that only works in Tauri mode is not done.
 - **Ask when the convention is ambiguous.** Several exist in two variants (§4,
   §11). Picking silently makes the inconsistency worse.
+- **The documentation moves with the code.** A change the user can see — a
+  feature, a fix that changes behaviour, a new page or control — updates
+  `docs/requirements.md` (add or amend the requirement, and its state) and the
+  docsite page that describes it, **in the same commit**. Work that leaves the
+  register behind is not done: the register is what says what the application
+  does, and a stale one is worse than none. Pure refactors and internal fixes
+  need no entry.

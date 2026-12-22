@@ -16,6 +16,11 @@ peripherals.
 - ❌ anything that knows what a `Device` or a DPI setting is — that goes to
   `apps/synapse/src/app/core/components/`
 
+In [atomic design](../../AGENTS.md#atomic-design) terms, this library holds
+**every atom** and the **generic molecules**. Organisms, templates and pages
+live in the application. An atom renders no frame or heading of its own and
+injects no store: inputs in, outputs out.
+
 This library must have **zero dependency on the application**. It is the UI
 abstraction layer the README argues for: the point is to be able to swap the
 underlying UI implementation without touching feature code.
