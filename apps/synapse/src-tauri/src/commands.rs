@@ -374,6 +374,22 @@ pub async fn set_group_ambience(
     Ok(())
 }
 
+/// A press of the show's transport — first, previous, next, last.
+///
+/// Answers the show as it now stands, and tells the window too: another
+/// window, or the dashboard's cards, learn it the way they learn a rotation.
+#[tauri::command]
+pub async fn step_slideshow(
+    step: crate::slideshow::state::Step,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    state: State<'_, RazerState>,
+    app: tauri::AppHandle,
+) -> Result<crate::slideshow::state::Slideshow, BackendError> {
+    service.step(&state, step).await;
+    announce(&app, &service).await;
+    Ok(service.current().await)
+}
+
 /// Tell the window where the show stands — the same event a rotation sends.
 async fn announce(app: &tauri::AppHandle, service: &crate::slideshow::service::Service) {
     use tauri::Emitter;

@@ -44,6 +44,13 @@ export const FIT_LABELS: Record<Fit, string> = {
 	tile: 'Tile',
 };
 
+/**
+ * A press of the show's transport. First, previous and last go by the list;
+ * next is the rotation's own next — the timer, early.
+ */
+export const SlideshowStep = picklist(['first', 'previous', 'next', 'last']);
+export type SlideshowStep = InferOutput<typeof SlideshowStep>;
+
 export const Order = picklist(['listed', 'shuffle']);
 export type Order = InferOutput<typeof Order>;
 

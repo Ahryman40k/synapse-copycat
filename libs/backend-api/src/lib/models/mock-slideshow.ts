@@ -16,7 +16,7 @@ import { emptySlideshow, type Slideshow } from './slideshow';
  */
 export function mockSlideshow(
 	start: Partial<Slideshow> = {},
-): Pick<Mock, 'slideshow' | 'set_slideshow'> {
+): Pick<Mock, 'slideshow' | 'set_slideshow' | 'step_slideshow'> {
 	let held: Slideshow = { ...emptySlideshow(), ...start };
 
 	return {
@@ -30,6 +30,23 @@ export function mockSlideshow(
 				lastWallpaper: held.lastWallpaper,
 			};
 			return null;
+		},
+		// The transport moves where the show is — the one rotation the browser
+		// has. The desktop is not touched: there is none.
+		step_slideshow: ({ step }) => {
+			const list = held.playlist;
+			if (list.length === 0) return held;
+			const now = held.playing ? list.indexOf(held.playing) : -1;
+			const index = {
+				first: 0,
+				last: list.length - 1,
+				previous:
+					now < 0 ? list.length - 1 : (now + list.length - 1) % list.length,
+				// Shuffle is the backend's dice; here, next is the next in the list.
+				next: (now + 1) % list.length,
+			}[step];
+			held = { ...held, playing: list[index] };
+			return held;
 		},
 	};
 }

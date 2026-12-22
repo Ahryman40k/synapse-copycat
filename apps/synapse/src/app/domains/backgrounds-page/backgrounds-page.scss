@@ -120,3 +120,15 @@ dd {
   align-items: center;
   gap: 0.5rem;
 }
+
+// The title and the player read as one: what it is, and how to drive it.
+.backgrounds-page__show-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+
+  h2 {
+    margin: 0;
+  }
+}

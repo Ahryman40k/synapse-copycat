@@ -16,6 +16,7 @@ import {
 	parsedList,
 	parsedValue,
 	type SetterChoice,
+	type SlideshowStep,
 	type Slideshow,
 	SlideshowSchema,
 	unplayed,
@@ -450,6 +451,32 @@ export const WallpapersStore = signalStore(
 					});
 				} catch (error) {
 					console.warn('[synapse] could not read the fits', error);
+				}
+			},
+
+			/**
+			 * A press of the transport. The backend moves the show, sets the
+			 * desktop and lights the followers; this takes where it landed.
+			 * Only the position: as with a rotation, the arrangement is the
+			 * window's, and an edit on its way must not be overwritten.
+			 */
+			async step(step: SlideshowStep): Promise<void> {
+				try {
+					const held = parsedValue(
+						SlideshowSchema,
+						await backendApi.invoke('step_slideshow', { step }),
+						'step_slideshow',
+					);
+					if (!held) return;
+					patchState(store, (state) => ({
+						show: {
+							...state.show,
+							playing: held.playing,
+							lastWallpaper: held.lastWallpaper,
+						},
+					}));
+				} catch (error) {
+					console.warn('[synapse] the show could not move', error);
 				}
 			},
 

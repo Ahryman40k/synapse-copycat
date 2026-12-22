@@ -32,6 +32,16 @@ pub enum Order {
     Shuffle,
 }
 
+/// A move asked for by hand — the show's transport buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Step {
+    First,
+    Previous,
+    Next,
+    Last,
+}
+
 /// What to stop when the machine is running on its battery.
 ///
 /// Two thresholds because they buy different amounts. Pausing the rotation
@@ -166,6 +176,31 @@ impl Slideshow {
     ///
     /// Returns `None` only when the playlist is empty — a show of one image
     /// answers with that image, which is a still wallpaper rather than a fault.
+    /// Where a press of the transport takes the show.
+    ///
+    /// **First, previous and last go by the list**, whatever the order: they
+    /// are places in what the reader sees, and "previous" in a shuffle has no
+    /// other meaning a reader could predict. **Next is the rotation's own
+    /// next**, so pressing it is the timer, early. Both ends wrap, as the
+    /// rotation does — previous from the first is the last.
+    pub fn stepped(&self, step: Step, shuffle: &mut dyn FnMut(usize) -> usize) -> Option<PathBuf> {
+        let count = self.playlist.len();
+        if count == 0 {
+            return None;
+        }
+        let current = self
+            .playing
+            .as_deref()
+            .and_then(|path| self.playlist.iter().position(|p| p == path));
+        let index = match step {
+            Step::First => 0,
+            Step::Last => count - 1,
+            Step::Previous => current.map_or(count - 1, |index| (index + count - 1) % count),
+            Step::Next => return self.next(self.playing.as_deref(), shuffle),
+        };
+        self.playlist.get(index).cloned()
+    }
+
     pub fn next(
         &self,
         after: Option<&Path>,

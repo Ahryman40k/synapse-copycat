@@ -72,6 +72,7 @@ pub fn run() {
             commands::clear_wallpaper_cache,
             commands::slideshow,
             commands::set_slideshow,
+            commands::step_slideshow,
             commands::wallpaper_fits,
             commands::wallpaper_setters,
             commands::machine,

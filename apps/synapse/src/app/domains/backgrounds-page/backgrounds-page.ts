@@ -18,6 +18,8 @@ import {
 	Select,
 	SliderComponent,
 	SwitchComponent,
+	Transport,
+	type TransportStep,
 } from '@synapse-copycat/ui';
 import { AmbiencePreview } from '../../core/components/ambience-preview/ambience-preview';
 import { WallpaperPlaylist } from '../../core/components/wallpaper-playlist/wallpaper-playlist';
@@ -60,6 +62,7 @@ import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 		Select,
 		SliderComponent,
 		SwitchComponent,
+		Transport,
 		WallpaperBank,
 		WallpaperPlaylist,
 	],
@@ -169,6 +172,11 @@ export class BackgroundsPage {
 
 	protected onFit(fit: string | undefined): Promise<void> {
 		return fit ? this.#library.patch({ fit: fit as Fit }) : Promise.resolve();
+	}
+
+	/** A press of the transport. The backend moves the show; see the store. */
+	protected onStep(step: TransportStep): Promise<void> {
+		return this.#library.step(step);
 	}
 
 	protected toggleTarget(id: GroupId): Promise<void> {

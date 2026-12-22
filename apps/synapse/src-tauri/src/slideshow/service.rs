@@ -15,7 +15,7 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 use super::battery::{self, Power};
-use super::state::{Slideshow, WallpaperOutcome};
+use super::state::{Slideshow, Step, WallpaperOutcome};
 use super::store;
 use crate::razer::state::RazerState;
 
@@ -66,6 +66,34 @@ pub fn advance(show: &mut Slideshow, world: &mut World<'_>) -> Tick {
         return Tick::Idle;
     };
 
+    let shown = show_picture(show, next, world);
+    if let Tick::Showed(next) = shown {
+        if world
+            .power
+            .should_stop_engine(show.on_battery.stop_engine_below)
+        {
+            return Tick::ShowedAndStoppedEngine(next);
+        }
+        return Tick::Showed(next);
+    }
+    shown
+}
+
+/// A press of the transport: the show moves where it was told, now.
+///
+/// ⚠️ **Neither "off" nor the battery holds it.** Both are about the timer —
+/// a rotation nobody asked for — and a press is someone asking. Paused, the
+/// show still steps; it just does not move again on its own.
+pub fn step(show: &mut Slideshow, step: Step, world: &mut World<'_>) -> Tick {
+    match show.stepped(step, &mut *world.shuffle) {
+        Some(target) => show_picture(show, target, world),
+        None => Tick::Idle,
+    }
+}
+
+/// Put one picture up: read its colours, set the desktop, remember where the
+/// show is. `Showed` or `Skipped`, never anything else.
+fn show_picture(show: &mut Slideshow, next: PathBuf, world: &mut World<'_>) -> Tick {
     // ⚠️ The palette first, the wallpaper second. If the picture cannot be read
     // we want to have changed nothing — setting the desktop and then failing to
     // light the room leaves the two disagreeing, which is worse than a skip.
@@ -92,13 +120,6 @@ pub fn advance(show: &mut Slideshow, world: &mut World<'_>) -> Tick {
 
     show.playing = Some(next.clone());
     let _ = colours;
-
-    if world
-        .power
-        .should_stop_engine(show.on_battery.stop_engine_below)
-    {
-        return Tick::ShowedAndStoppedEngine(next);
-    }
     Tick::Showed(next)
 }
 
@@ -118,6 +139,10 @@ pub const SLIDESHOW_CHANGED: &str = "slideshow_changed";
 pub struct Service {
     pub show: Arc<Mutex<Slideshow>>,
     path: Option<PathBuf>,
+    /// When the picture last changed, or the show was started. The timer
+    /// counts from here, so a picture chosen by hand gets its whole interval
+    /// rather than whatever was left of the previous one's.
+    since: std::sync::Mutex<std::time::Instant>,
 }
 
 impl Service {
@@ -147,6 +172,7 @@ impl Service {
         Self {
             show: Arc::new(Mutex::new(show)),
             path,
+            since: std::sync::Mutex::new(std::time::Instant::now()),
         }
     }
 
@@ -163,6 +189,11 @@ impl Service {
     /// reorder.
     pub async fn set(&self, show: Slideshow) {
         let mut held = self.show.lock().await;
+        // Pressing play starts a whole interval, not the remains of one
+        // counted while paused.
+        if show.enabled && !held.enabled {
+            self.restart_clock();
+        }
         *held = keep_position(show, &held);
         crate::wallpapers::palettes::keep_only(&held.playlist);
         self.persist(&held);
@@ -190,8 +221,44 @@ impl Service {
         }
     }
 
+    /// Whether the timer has run out — the show is on and its interval has
+    /// passed since the picture last changed.
+    pub async fn due(&self) -> bool {
+        let show = self.show.lock().await;
+        show.enabled && self.elapsed() >= show.interval()
+    }
+
+    fn elapsed(&self) -> std::time::Duration {
+        self.since
+            .lock()
+            .map_or(std::time::Duration::ZERO, |since| since.elapsed())
+    }
+
+    fn restart_clock(&self) {
+        if let Ok(mut since) = self.since.lock() {
+            *since = std::time::Instant::now();
+        }
+    }
+
     /// Tick once, against the real world.
     pub async fn tick(&self, state: &RazerState) -> Tick {
+        self.apply(state, advance).await
+    }
+
+    /// A press of the transport, against the real world. The timer restarts:
+    /// the picture chosen gets its whole interval.
+    pub async fn step(&self, state: &RazerState, to: Step) -> Tick {
+        self.apply(state, move |show, world| step(show, to, world))
+            .await
+    }
+
+    /// Move the show with `decide`, then do what a move does: light the groups
+    /// it feeds, stop the engine if asked, write it down.
+    async fn apply(
+        &self,
+        state: &RazerState,
+        decide: impl FnOnce(&mut Slideshow, &mut World<'_>) -> Tick,
+    ) -> Tick {
         let mut show = self.show.lock().await;
         let fit = show.fit;
         let choice = show.setter.clone();
@@ -211,7 +278,7 @@ impl Service {
                 nanos % count.max(1)
             };
 
-            advance(
+            decide(
                 &mut show,
                 &mut World {
                     power: battery::read(),
@@ -221,6 +288,10 @@ impl Service {
                 },
             )
         };
+
+        if !matches!(outcome, Tick::Idle | Tick::HeldOnBattery) {
+            self.restart_clock();
+        }
 
         // The palette reaches the groups this show names, and no others.
         if let Tick::Showed(image) | Tick::ShowedAndStoppedEngine(image) = &outcome {
@@ -253,24 +324,16 @@ impl Service {
 pub fn run(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
         use tauri::Manager;
-        let mut waited = std::time::Duration::ZERO;
         let step = std::time::Duration::from_secs(60);
 
         loop {
             tokio::time::sleep(step).await;
-            waited += step;
 
             let service = app.state::<Arc<Service>>().inner().clone();
-
-            let due = {
-                let show = service.show.lock().await;
-                show.enabled && waited >= show.interval()
-            };
-            if !due {
+            if !service.due().await {
                 continue;
             }
 
-            waited = std::time::Duration::ZERO;
             let moved = match service.tick(&app.state::<RazerState>()).await {
                 Tick::Idle | Tick::HeldOnBattery => false,
                 Tick::Skipped(image) => {
@@ -306,7 +369,7 @@ impl Default for Service {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::slideshow::state::{OnBattery, Order};
+    use crate::slideshow::state::{OnBattery, Order, Step};
 
     fn show(playlist: &[&str]) -> Slideshow {
         Slideshow {
@@ -339,6 +402,98 @@ mod tests {
         (outcome, shown)
     }
 
+    fn press(show: &mut Slideshow, to: Step, power: Power) -> (Tick, Vec<PathBuf>) {
+        let mut shown: Vec<PathBuf> = Vec::new();
+        let outcome = {
+            let mut set = |path: &Path| {
+                shown.push(path.to_path_buf());
+                Ok("test".to_owned())
+            };
+            let mut colours = |_: &Path| Some(vec!["#ff0000".to_owned()]);
+            let mut shuffle = |_: usize| 0;
+            step(
+                show,
+                to,
+                &mut World {
+                    power,
+                    set_wallpaper: &mut set,
+                    palette_of: &mut colours,
+                    shuffle: &mut shuffle,
+                },
+            )
+        };
+        (outcome, shown)
+    }
+
+    fn at(playing: &str) -> Slideshow {
+        Slideshow {
+            playing: Some(PathBuf::from(playing)),
+            ..show(&["/a.jpg", "/b.jpg", "/c.jpg"])
+        }
+    }
+
+    #[test]
+    fn the_transport_goes_where_it_says() {
+        let cases = [
+            (Step::First, "/b.jpg", "/a.jpg"),
+            (Step::Last, "/a.jpg", "/c.jpg"),
+            (Step::Next, "/a.jpg", "/b.jpg"),
+            (Step::Previous, "/c.jpg", "/b.jpg"),
+            // Both ends wrap, as the rotation does.
+            (Step::Next, "/c.jpg", "/a.jpg"),
+            (Step::Previous, "/a.jpg", "/c.jpg"),
+        ];
+        for (to, from, expected) in cases {
+            let mut held = at(from);
+            let (outcome, shown) = press(&mut held, to, Power::Mains);
+            assert_eq!(
+                outcome,
+                Tick::Showed(PathBuf::from(expected)),
+                "{to:?} from {from}"
+            );
+            assert_eq!(shown, vec![PathBuf::from(expected)], "the desktop follows");
+            assert_eq!(held.playing, Some(PathBuf::from(expected)));
+        }
+    }
+
+    #[test]
+    fn previous_goes_by_the_list_even_when_shuffled() {
+        let mut held = Slideshow {
+            order: Order::Shuffle,
+            ..at("/b.jpg")
+        };
+        assert_eq!(
+            press(&mut held, Step::Previous, Power::Mains).0,
+            Tick::Showed(PathBuf::from("/a.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_press_moves_a_paused_show_and_one_on_battery() {
+        // Off and the battery hold the timer; a press is somebody asking.
+        let mut paused = Slideshow {
+            enabled: false,
+            ..at("/a.jpg")
+        };
+        assert_eq!(
+            press(
+                &mut paused,
+                Step::Next,
+                Power::Battery { percent: Some(80) }
+            )
+            .0,
+            Tick::Showed(PathBuf::from("/b.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_press_on_an_empty_show_does_nothing() {
+        assert_eq!(
+            press(&mut show(&[]), Step::First, Power::Mains).0,
+            Tick::Idle
+        );
+    }
+
     #[tokio::test]
     async fn releasing_a_group_stops_feeding_it_and_says_whether_it_was_fed() {
         // No path: nothing is written to the reader's configuration.
@@ -347,6 +502,7 @@ mod tests {
         let service = Service {
             show: Arc::new(Mutex::new(held)),
             path: None,
+            since: std::sync::Mutex::new(std::time::Instant::now()),
         };
 
         assert!(service.release(1).await);

@@ -5,7 +5,7 @@ import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
-import type { CacheSize, Listed, Slideshow } from './slideshow';
+import type { CacheSize, Listed, Slideshow, SlideshowStep } from './slideshow';
 import type { WallpaperSetter } from './wallpaper';
 
 export type BackendCommands = {
@@ -148,6 +148,17 @@ export type BackendCommands = {
 		args: { show: Slideshow };
 		options: Record<string, never>;
 		returnType: null;
+	};
+
+	/**
+	 * A press of the show's transport: the picture changes now, desktop and
+	 * followers included, and the timer starts over. Moves a paused show too —
+	 * pausing holds the timer, not the reader. Answers the show as it stands.
+	 */
+	step_slideshow: {
+		args: { step: SlideshowStep };
+		options: Record<string, never>;
+		returnType: Slideshow;
 	};
 
 	/**

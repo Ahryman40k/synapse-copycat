@@ -121,6 +121,48 @@ describe('BackgroundsPage', () => {
 		});
 	});
 
+	it('moves the show with its transport, and plays it', async () => {
+		const { fixture } = await setup({
+			show: { playlist: [HARBOUR, PINE], playing: HARBOUR },
+		});
+		const player = within(screen.getByRole('group', { name: 'Play the show' }));
+		const current = () =>
+			document.querySelector('[aria-current="true"]')?.textContent ?? '';
+
+		await waitFor(() => expect(current()).toMatch(/Harbour/i));
+
+		fireEvent.click(player.getByRole('button', { name: 'Next' }));
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(current()).toMatch(/Pine/i);
+		});
+
+		fireEvent.click(player.getByRole('button', { name: 'First' }));
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(current()).toMatch(/Harbour/i);
+		});
+
+		// Play is "Rotate the show": the same state, saved with the show.
+		fireEvent.click(player.getByRole('button', { name: 'Play' }));
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(
+				player
+					.getByRole('button', { name: 'Play' })
+					.getAttribute('aria-pressed'),
+			).toBe('true');
+		});
+	});
+
+	it('cannot play an empty show', async () => {
+		await setup();
+		const player = within(screen.getByRole('group', { name: 'Play the show' }));
+		for (const button of player.getAllByRole('button')) {
+			expect((button as HTMLButtonElement).disabled).toBe(true);
+		}
+	});
+
 	it('fetches the thumbnails of the show, which no page of the bank holds', async () => {
 		// The bank hides what the show took, so warming the visible shelf alone
 		// left every show entry without its picture after a reload.

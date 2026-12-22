@@ -39,6 +39,7 @@ export function unusedCommands(): Mock {
 		set_wallpaper: '',
 		slideshow: emptySlideshow(),
 		set_slideshow: null,
+		step_slideshow: emptySlideshow(),
 		watch_twinkly: null,
 		// A browser has no session to read and no daemon to ask.
 		machine: {

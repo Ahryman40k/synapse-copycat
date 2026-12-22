@@ -289,7 +289,21 @@
     A group not lit here is never touched by the show.
   -->
   <header class="backgrounds-page__show-head">
-    <h2>The show</h2>
+    <div class="backgrounds-page__show-title">
+      <h2>The show</h2>
+      <!--
+        Play is the same state as "Rotate the show" in the options; the moves
+        change the picture now — desktop and followers included — and give it
+        a whole interval.
+      -->
+      <syn-transport
+        ariaLabel="Play the show"
+        [playing]="show().enabled"
+        [disabled]="!show().playlist.length"
+        (playingChange)="onEnabled($event)"
+        (step)="onStep($event)"
+      />
+    </div>
 
     @if (groups().length) {
       <div
