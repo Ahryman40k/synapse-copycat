@@ -73,6 +73,8 @@ Three behaviours worth knowing:
 
 ## Adding another
 
-Govee, Hue and Nanoleaf are the next candidates. The shape is the same: a crate
+Govee, Hue and Nanoleaf are the next candidates — and OpenRGB, which would
+bring most other gaming brands at once. [The lighting landscape](./lighting-landscape.md)
+maps what exists and what Linux can reach. The shape is the same: a crate
 in `libs/`, a pure protocol client, a test suite that does not need the network,
 and an example that does.
