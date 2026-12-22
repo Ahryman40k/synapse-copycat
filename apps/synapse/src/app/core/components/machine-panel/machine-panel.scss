@@ -1,0 +1,33 @@
+// Structure only — every colour lives in _machine-panel.theme.scss.
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
+.machine-panel__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+// Term and state on one line when there is room, stacked when there is not.
+.machine-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+
+  dt {
+    flex: 0 0 6rem;
+    font-weight: 600;
+  }
+
+  dd {
+    flex: 1 1 14rem;
+    margin: 0;
+    // A daemon's reason can be a long D-Bus error; it must wrap, not overflow.
+    overflow-wrap: anywhere;
+  }
+}

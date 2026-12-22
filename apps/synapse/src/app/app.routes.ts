@@ -1,6 +1,10 @@
 import { inject } from '@angular/core';
 import type { ResolveFn, Route } from '@angular/router';
-import type { Device, GroupStatus } from '@synapse-copycat/backend-api';
+import type {
+	Device,
+	GroupStatus,
+	Machine,
+} from '@synapse-copycat/backend-api';
 import { ApplicationStore } from './core/stores/application-store';
 import { DashboardPage } from './domains/dashboard-page/dashboard-page';
 
@@ -34,6 +38,17 @@ export const groupsResolver: ResolveFn<GroupStatus[]> = () => {
 	const store = inject(ApplicationStore);
 	store.getGroups();
 	return store.groups();
+};
+
+/**
+ * What is underneath — the desktop and the OpenRazer daemon — for the
+ * settings page. Asked on every visit rather than once: a daemon started or
+ * stopped since is exactly what someone opening that page is checking.
+ */
+export const machineResolver: ResolveFn<Machine | undefined> = () => {
+	const store = inject(ApplicationStore);
+	store.getMachine();
+	return store.machine();
 };
 
 export const appRoutes: Route[] = [
@@ -72,6 +87,9 @@ export const appRoutes: Route[] = [
 	},
 	{
 		path: 'settings',
+		// The strips too: the machine panel counts them, and a window reloaded
+		// on this page has never been through the dashboard's sweep.
+		resolve: { machine: machineResolver, discovered: discoveredResolver },
 		loadComponent: () =>
 			import('./domains/settings-page/settings-page').then(
 				(m) => m.SettingsPage,

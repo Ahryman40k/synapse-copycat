@@ -101,6 +101,15 @@ impl RestBackend {
 }
 
 impl DeviceBackend for RestBackend {
+    fn daemon_version(&self) -> BoxFuture<'_, Result<String, BackendError>> {
+        // ⚠️ Unverified, like the rest of this file: the bridge's route for it
+        // is a guess at the same shape as its other single-value answers.
+        Box::pin(async move {
+            let r: StringResponse = self.get(self.url("/version")).await?;
+            Ok(r.value)
+        })
+    }
+
     fn list_devices(&self) -> BoxFuture<'_, Result<Vec<String>, BackendError>> {
         Box::pin(async move {
             let r: DeviceList = self.get(self.url("/devices")).await?;

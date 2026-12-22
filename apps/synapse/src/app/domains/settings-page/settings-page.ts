@@ -1,6 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	inject,
+} from '@angular/core';
 import { AboutPanel } from '../../core/components/about-panel/about-panel';
 import { LanguagePanel } from '../../core/components/language-panel/language-panel';
+import { MachinePanel } from '../../core/components/machine-panel/machine-panel';
 import { SourcesPanel } from '../../core/components/sources-panel/sources-panel';
 import type { Language } from '../../core/models/language';
 import type { Source } from '../../core/models/source';
@@ -16,7 +22,7 @@ import { ApplicationStore } from '../../core/stores/application-store';
 	selector: 'settings-page',
 	templateUrl: './settings-page.html',
 	styleUrl: './settings-page.scss',
-	imports: [LanguagePanel, SourcesPanel, AboutPanel],
+	imports: [LanguagePanel, SourcesPanel, MachinePanel, AboutPanel],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPage {
@@ -24,6 +30,13 @@ export class SettingsPage {
 
 	protected readonly language = this.#store.language;
 	protected readonly sources = this.#store.sources;
+	protected readonly machine = this.#store.machine;
+
+	/** What discovery already holds — Twinkly is built in, nothing to ask. */
+	protected readonly twinkly = computed(() => ({
+		enabled: this.#store.sources().twinkly,
+		found: this.#store.discovered().length,
+	}));
 
 	protected onLanguageChange(language: Language): void {
 		this.#store.setLanguage(language);

@@ -931,3 +931,44 @@ describe('ApplicationStore, with no daemon at all', () => {
 		]);
 	});
 });
+
+/** What is underneath, for the settings page. */
+describe('ApplicationStore, machine', () => {
+	const setup = (machine: unknown) => {
+		TestBed.configureTestingModule({
+			providers: [
+				provideBackendApi(
+					withMock({ ...unusedCommands(), machine: machine as never }),
+				),
+			],
+		});
+		return TestBed.inject(ApplicationStore);
+	};
+
+	it('holds the report once asked, and nothing before', async () => {
+		const store = setup({
+			desktop: { desktop: 'niri', kind: 'wayland' },
+			openrazer: { state: 'running', version: '3.12.4', devices: 3 },
+		});
+		expect(store.machine()).toBeUndefined();
+
+		await store.getMachine();
+
+		expect(store.machine()?.desktop.desktop).toBe('niri');
+		expect(store.machine()?.openrazer).toEqual({
+			state: 'running',
+			version: '3.12.4',
+			devices: 3,
+		});
+	});
+
+	it('refuses a report in a shape it cannot read, and keeps none', async () => {
+		// The same rule that saved the backgrounds page: a refused answer is
+		// warned about and dropped — it never becomes the state.
+		const store = setup({ desktop: 'niri', openrazer: 'fine' });
+
+		await store.getMachine();
+
+		expect(store.machine()).toBeUndefined();
+	});
+});

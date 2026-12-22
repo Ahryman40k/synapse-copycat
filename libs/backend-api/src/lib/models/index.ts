@@ -4,6 +4,7 @@ export * from './backend-events';
 export * from './capability';
 export * from './compose';
 export * from './device';
+export * from './machine';
 export * from './group';
 export * from './mock';
 export * from './mock-defaults';

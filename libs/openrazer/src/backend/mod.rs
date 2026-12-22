@@ -71,6 +71,10 @@ pub trait DeviceBackend: Send + Sync + 'static {
     // ── daemon ────────────────────────────────────────────────────────────────
     fn list_devices(&self) -> BoxFuture<'_, Result<Vec<String>, BackendError>>;
 
+    /// The daemon's own version, as it reports it — what a settings page
+    /// shows to say "this is what is driving your devices".
+    fn daemon_version(&self) -> BoxFuture<'_, Result<String, BackendError>>;
+
     // ── misc ──────────────────────────────────────────────────────────────────
     fn get_device_name(&self, serial: &str) -> BoxFuture<'_, Result<String, BackendError>>;
     fn get_device_type(&self, serial: &str) -> BoxFuture<'_, Result<String, BackendError>>;

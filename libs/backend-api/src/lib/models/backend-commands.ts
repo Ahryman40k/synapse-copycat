@@ -1,4 +1,5 @@
 import type { Ambience } from './ambience';
+import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
@@ -158,6 +159,17 @@ export type BackendCommands = {
 		args: Record<string, never>;
 		options: Record<string, never>;
 		returnType: WallpaperSetter[];
+	};
+
+	/**
+	 * The machine underneath: the desktop the session reports, and whether the
+	 * OpenRazer daemon answers — with its version and device count, or the
+	 * reason it does not. For the settings page.
+	 */
+	machine: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Machine;
 	};
 
 	/**

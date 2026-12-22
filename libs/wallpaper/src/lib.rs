@@ -16,8 +16,10 @@
 //! property path that contains both a monitor and a workspace — and every one
 //! of those has a test.
 
+mod session;
 mod setters;
 
+pub use session::{session, session_from, Session};
 pub use setters::{available, Fit, Setter, Step};
 
 use std::path::Path;

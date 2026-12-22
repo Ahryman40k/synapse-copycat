@@ -61,6 +61,8 @@
   language-panel;
 @use '../src/app/core/components/about-panel/_about-panel.theme.scss' as
   about-panel;
+@use '../src/app/core/components/machine-panel/_machine-panel.theme.scss' as
+  machine-panel;
 @use '../src/app/domains/settings-page/_settings-page.theme.scss' as
   settings-page;
 
@@ -131,6 +133,7 @@ $theme-dark: theme.create-theme-dark(
   @include keyboard-customize.apply($theme-dark);
   @include language-panel.apply($theme-dark);
   @include about-panel.apply($theme-dark);
+  @include machine-panel.apply($theme-dark);
   @include settings-page.apply($theme-dark);
 }
 

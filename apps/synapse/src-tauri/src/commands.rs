@@ -363,3 +363,89 @@ pub async fn capabilities(
 ) -> Result<Vec<String>, BackendError> {
     state.capabilities(&participant).await
 }
+
+// ─── the machine ──────────────────────────────────────────────────────────────
+
+/// Whether the OpenRazer daemon answers, and with what.
+#[derive(Debug, serde::Serialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum DaemonStatus {
+    /// It answered: its own version, and how many devices it reports.
+    #[serde(rename_all = "camelCase")]
+    Running { version: String, devices: usize },
+    /// It did not, and why — the reason `RazerState` has carried since startup
+    /// and that no screen showed until now.
+    Unavailable { reason: String },
+}
+
+/// What the settings page reports about the machine underneath.
+#[derive(Debug, serde::Serialize)]
+pub struct Machine {
+    pub desktop: wallpaper::Session,
+    pub openrazer: DaemonStatus,
+}
+
+/// The desktop the session reports, and the state of the OpenRazer daemon —
+/// what Polychromatic shows, so a reader can tell "no devices" from "nothing
+/// is listening for them".
+///
+/// Twinkly is not here on purpose: it is a library built into this
+/// application, not a program installed beside it, so the only thing worth
+/// saying — how many strips the last sweep found — the interface already holds.
+#[tauri::command]
+pub async fn machine(state: State<'_, RazerState>) -> Result<Machine, BackendError> {
+    let openrazer = match state.backend() {
+        Err(error) => DaemonStatus::Unavailable {
+            reason: error.to_string(),
+        },
+        Ok(backend) => match tokio::try_join!(backend.daemon_version(), backend.list_devices()) {
+            Ok((version, serials)) => DaemonStatus::Running {
+                version,
+                devices: serials.len(),
+            },
+            // Connected at startup, silent now: the daemon stopped since.
+            Err(error) => DaemonStatus::Unavailable {
+                reason: error.to_string(),
+            },
+        },
+    };
+
+    Ok(Machine {
+        desktop: wallpaper::session(),
+        openrazer,
+    })
+}
+
+#[cfg(test)]
+mod machine_tests {
+    use super::*;
+
+    #[test]
+    fn the_machine_report_has_the_shape_the_interface_validates() {
+        let report = Machine {
+            desktop: wallpaper::Session {
+                desktop: Some("niri".into()),
+                kind: Some("wayland".into()),
+            },
+            openrazer: DaemonStatus::Running {
+                version: "3.12.4".into(),
+                devices: 3,
+            },
+        };
+        assert_eq!(
+            serde_json::to_value(&report).unwrap(),
+            serde_json::json!({
+                "desktop": { "desktop": "niri", "kind": "wayland" },
+                "openrazer": { "state": "running", "version": "3.12.4", "devices": 3 }
+            })
+        );
+
+        let down = DaemonStatus::Unavailable {
+            reason: "no bus".into(),
+        };
+        assert_eq!(
+            serde_json::to_value(&down).unwrap(),
+            serde_json::json!({ "state": "unavailable", "reason": "no bus" })
+        );
+    }
+}

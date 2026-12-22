@@ -11,5 +11,11 @@
     (sourceChange)="onSourceChange($event)"
   ></sources-panel>
 
+  <!--
+    Under the switches it explains: "Razer Chroma" on above, and here whether
+    anything is listening for it.
+  -->
+  <machine-panel [machine]="machine()" [twinkly]="twinkly()"></machine-panel>
+
   <about-panel></about-panel>
 </div>

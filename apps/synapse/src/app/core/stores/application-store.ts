@@ -19,8 +19,10 @@ import type {
 import {
 	attempt,
 	GroupStatus,
+	Machine,
 	ParticipantId as ParticipantIdSchema,
 	parsedList,
+	parsedValue,
 	refused,
 	WireDevice,
 	WireTwinklyDevice,
@@ -239,6 +241,14 @@ export type ApplicationState = {
 	/** What the interface speaks. Recorded, not yet acted on. */
 	language: Language;
 
+	/**
+	 * The machine underneath — the desktop and the OpenRazer daemon — as the
+	 * backend last reported it. `undefined` until asked, or when the answer
+	 * was unreadable: the settings page then says "not known yet" rather
+	 * than inventing a state.
+	 */
+	machine: Machine | undefined;
+
 	/** Which protocols are looked for at all. */
 	sources: Sources;
 };
@@ -260,6 +270,7 @@ export const INITIAL_STATE: ApplicationState = {
 	syncBrightness: false,
 	activeSection: {},
 	language: LANGUAGE_DEFAULT,
+	machine: undefined,
 	// Read at module load rather than in a method: the resolvers ask for
 	// devices before anything has had a chance to call an initialiser, and a
 	// sweep skipped by a preference must be skipped on the very first one.
@@ -352,6 +363,23 @@ export const ApplicationStore = signalStore(
 			// saved, and a failed toggle corrects itself at the next launch.
 			if (source === 'twinkly') {
 				void backendApi.invoke('watch_twinkly', { enabled });
+			}
+		},
+
+		/**
+		 * Ask what is underneath. Parsed before it is believed (§6) — and a
+		 * refused answer leaves the previous report rather than erasing it.
+		 */
+		async getMachine(): Promise<void> {
+			try {
+				const machine = parsedValue(
+					Machine,
+					await backendApi.invoke('machine', {}),
+					'machine',
+				);
+				if (machine) patchState(store, { machine });
+			} catch (error) {
+				console.warn('[synapse] could not read the machine', error);
 			}
 		},
 

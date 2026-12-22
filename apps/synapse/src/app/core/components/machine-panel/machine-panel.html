@@ -1,0 +1,16 @@
+<syn-panel>
+  <h2>This machine</h2>
+
+  <!--
+    A description list: each line is a term and what is true of it, which is
+    exactly what a screen reader announces a <dl> as.
+  -->
+  <dl class="machine-panel__rows">
+    @for (row of rows(); track row.what) {
+      <div class="machine-panel__row">
+        <dt>{{ row.what }}</dt>
+        <dd [class.machine-panel__state--off]="!row.ok">{{ row.state }}</dd>
+      </div>
+    }
+  </dl>
+</syn-panel>

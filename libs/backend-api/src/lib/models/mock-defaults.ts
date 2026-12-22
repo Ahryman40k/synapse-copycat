@@ -40,6 +40,11 @@ export function unusedCommands(): Mock {
 		slideshow: emptySlideshow(),
 		set_slideshow: null,
 		watch_twinkly: null,
+		// A browser has no session to read and no daemon to ask.
+		machine: {
+			desktop: { desktop: null, kind: null },
+			openrazer: { state: 'unavailable', reason: 'not running under Tauri' },
+		},
 		...mockGroups([]),
 		...mockTwinkly([]),
 	};

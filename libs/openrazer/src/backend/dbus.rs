@@ -11,6 +11,18 @@ type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 // ─── zbus proxy definitions ───────────────────────────────────────────────────
 
 #[zbus::proxy(
+    interface = "razer.daemon",
+    default_service = "org.razer",
+    default_path = "/org/razer"
+)]
+trait RazerDaemon {
+    // Lowercase on the wire, like the rest of `razer.daemon` — verified with
+    // `busctl --user call org.razer /org/razer razer.daemon version`.
+    #[zbus(name = "version")]
+    fn version(&self) -> zbus::Result<String>;
+}
+
+#[zbus::proxy(
     interface = "razer.devices",
     default_service = "org.razer",
     default_path = "/org/razer"
@@ -150,6 +162,18 @@ impl DbusBackend {
 }
 
 impl DeviceBackend for DbusBackend {
+    fn daemon_version(&self) -> BoxFuture<'_, Result<String, BackendError>> {
+        Box::pin(async move {
+            let proxy = RazerDaemonProxy::new(&self.conn)
+                .await
+                .map_err(|e| BackendError::Transport(e.to_string()))?;
+            proxy
+                .version()
+                .await
+                .map_err(|e| BackendError::Transport(e.to_string()))
+        })
+    }
+
     fn list_devices(&self) -> BoxFuture<'_, Result<Vec<String>, BackendError>> {
         Box::pin(async move {
             let proxy = RazerDeviceProxy::new(&self.conn)

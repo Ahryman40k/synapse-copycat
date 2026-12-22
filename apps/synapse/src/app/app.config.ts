@@ -138,6 +138,13 @@ export function makeAppConfig(config: Config) {
 				// The browser has no network to watch; the switch still answers.
 				watch_twinkly: null,
 
+				// What the bench machine reports, so the settings page is built
+				// against a running daemon — the case worth seeing.
+				machine: {
+					desktop: { desktop: 'niri', kind: 'wayland' },
+					openrazer: { state: 'running', version: '3.12.4', devices: 6 },
+				},
+
 				// The group commands change things, so they cannot be a table of
 				// fixed answers — `mockGroups` keeps the state, and the one rule
 				// worth keeping: a participant belongs to at most one group.
