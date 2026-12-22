@@ -195,12 +195,7 @@ describe('BackgroundsPage', () => {
 
 		await openOptions(fixture);
 
-		for (const option of [
-			'When it plays',
-			'On battery',
-			'Thumbnails kept',
-			'What this machine has',
-		]) {
+		for (const option of ['When it plays', 'On battery', 'Thumbnails kept']) {
 			expect(screen.getByRole('heading', { name: option })).toBeVisible();
 		}
 
@@ -465,26 +460,6 @@ describe('BackgroundsPage', () => {
 		expect(
 			screen.queryByRole('button', { name: 'Put it on the desktop now' }),
 		).not.toBeInTheDocument();
-	});
-
-	it('names what each desktop needs, rather than promising one control', async () => {
-		// The reason nothing is wired is that there is no common way in, and a
-		// page claiming otherwise would be the wrong kind of empty.
-		const { fixture } = await setup();
-		await openOptions(fixture);
-
-		for (const desktop of [
-			'GNOME',
-			'KDE Plasma',
-			'XFCE',
-			'Cinnamon, MATE',
-			'LXQt, sway',
-			'DankMaterialShell',
-			'awww (swww), hyprpaper, feh',
-			'Anything else',
-		]) {
-			expect(screen.getByText(desktop)).toBeVisible();
-		}
 	});
 
 	it('says when the desktop did not follow the show, and where to fix it', async () => {

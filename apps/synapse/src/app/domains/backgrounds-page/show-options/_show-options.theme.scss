@@ -9,13 +9,7 @@
   }
 
   show-options p,
-  show-options dd,
   show-options .show-options__quiet {
     color: var(--syn-on-surface-variant);
-  }
-
-  // The links to the settings, in the theme's colour.
-  show-options a {
-    color: var(--syn-primary);
   }
 }

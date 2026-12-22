@@ -57,6 +57,32 @@ the feature would exist only for people holding a mouse.
 Click a tile. The dialog shows what the device is, what the engine is making of
 it — `In Desk, showing the full picture at 30 Hz` — and its own settings page.
 
+## When the wallpaper does not change
+
+Linux has no one way to set a wallpaper: whatever draws your desktop decides.
+The show finds the usual ones by itself; **Settings → Desktop wallpaper** says
+which it found, lets you name another, or takes a command of your own
+(`{path}` where the picture goes). When a picture of the show could not reach
+the desktop, the line under the show says why.
+
+What each desktop needs, should you have to choose:
+
+| Desktop                     | How it is set                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| GNOME                       | GSettings — and the dark variant separately, or switching theme brings the old one back.                     |
+| KDE Plasma                  | No setting to write: a Plasma script, evaluated by the shell over DBus.                                      |
+| XFCE                        | `xfconf-query`, once per monitor and per workspace — the property path contains both.                        |
+| Cinnamon, MATE              | GSettings, each under its own schema — not GNOME's.                                                          |
+| LXQt, sway                  | `pcmanfm-qt`, and sway's own `output * bg`.                                                                  |
+| DankMaterialShell           | A shell that draws its own wallpaper over everything else, so it comes first when it runs — through its IPC. |
+| awww (swww), hyprpaper, feh | Their own client, each different — and the daemon has to be running, not just installed.                     |
+| Anything else               | Your own command, in the settings.                                                                           |
+
+⚠️ Having the program is not enough for GNOME, Cinnamon and MATE. `gsettings`
+ships with glib and is on machines that have never run GNOME; writing GNOME's
+key there changes nothing anyone can see. So the desktop has to be the one
+running, which is read from `XDG_CURRENT_DESKTOP`.
+
 ## Without a device
 
 Two ways, both real:

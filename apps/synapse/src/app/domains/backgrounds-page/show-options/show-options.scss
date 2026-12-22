@@ -74,19 +74,3 @@ p {
   max-width: 24rem;
   font-size: 0.8125rem;
 }
-
-// The desktops and what each needs, on one row each.
-dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.375rem 1rem;
-  margin: 0;
-}
-
-dt {
-  font-weight: 500;
-}
-
-dd {
-  margin: 0;
-}

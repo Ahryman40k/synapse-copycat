@@ -343,9 +343,9 @@ export const TheArrangement: Story = {
 /**
  * A machine where nothing can set a wallpaper.
  *
- * ⚠️ A real situation, not a failure to look. The page states it rather than
- * offering a control that silently does nothing — and with no setter there is
- * no fit to offer either.
+ * ⚠️ A real situation, not a failure to look. With no setter there is no fit
+ * to offer, and the options say so rather than offering a control that
+ * silently does nothing. Which tool sets it is the settings page's to say.
  */
 export const NothingCanSetIt: Story = {
 	name: 'A desktop none of the adapters know',
@@ -369,9 +369,6 @@ export const NothingCanSetIt: Story = {
 
 		await expect(
 			await options.findByText(/no fit setting to give/),
-		).toBeVisible();
-		await expect(
-			options.getByText(/None of these was found here/),
 		).toBeVisible();
 		await userEvent.click(options.getByRole('button', { name: 'Close' }));
 	},

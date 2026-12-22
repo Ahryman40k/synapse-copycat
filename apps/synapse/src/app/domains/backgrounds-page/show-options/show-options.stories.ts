@@ -75,12 +75,7 @@ export const Default: Story = {
 		await waitFor(() =>
 			expect(canvas.getByText('Change every 30 minutes')).toBeVisible(),
 		);
-		for (const section of [
-			'When it plays',
-			'On battery',
-			'Thumbnails kept',
-			'What this machine has',
-		]) {
+		for (const section of ['When it plays', 'On battery', 'Thumbnails kept']) {
 			await expect(
 				canvas.getByRole('heading', { name: section }),
 			).toBeVisible();

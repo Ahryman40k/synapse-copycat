@@ -5,7 +5,6 @@ import {
 	computed,
 	inject,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
 	EVERY_MINUTES,
 	FIT_LABELS,
@@ -21,9 +20,13 @@ import {
 import { WallpapersStore } from '../../../core/stores/wallpapers-store';
 
 /**
- * The show's options — when it plays, on battery, the thumbnails kept, what
- * this machine can set a wallpaper with — in a dialog opened from the show's
- * own line.
+ * The show's options — when it plays, on battery, the thumbnails kept — in a
+ * dialog opened from the show's own line.
+ *
+ * What this machine can set a wallpaper with is not here: the settings page's
+ * "Desktop wallpaper" says what was found and lets it be chosen, and the line
+ * under the show says when the desktop did not follow. The adapters, desktop
+ * by desktop, are explained in the guide (docsite).
  *
  * They configure the rotation, not what it shows, so they are looked for
  * rather than looked at: the page is the bank and the show. A dialog rather
@@ -38,7 +41,7 @@ import { WallpapersStore } from '../../../core/stores/wallpapers-store';
 	selector: 'show-options',
 	templateUrl: './show-options.html',
 	styleUrl: './show-options.scss',
-	imports: [Button, RouterLink, Select, SliderComponent, SwitchComponent],
+	imports: [Button, Select, SliderComponent, SwitchComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShowOptions {
@@ -48,11 +51,6 @@ export class ShowOptions {
 	protected readonly show = this.#library.show;
 	protected readonly cache = this.#library.cache;
 	protected readonly minutes = EVERY_MINUTES;
-
-	/** Only the setters usable here — the list holds every known one. */
-	protected readonly foundSetters = computed(() =>
-		this.#library.setters().filter((setter) => setter.found),
-	);
 
 	/** The fit modes the tool here can honour, in words. */
 	protected readonly fitOptions = computed(() =>
