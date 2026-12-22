@@ -197,6 +197,10 @@ export const PlayingOutOfSight: Story = {
 		const row = card.closest('ol') as HTMLElement;
 
 		await expect(getComputedStyle(row).scrollSnapType).toContain('x');
+		// ⚠️ The scrollbar itself is not asserted: headless Chromium hides
+		// scrollbars, so it takes no room here whatever the CSS says. Its place
+		// under the row — not over the palettes — was checked by eye in the
+		// Tauri window (WebKitGTK); see wallpaper-playlist.scss.
 		await waitFor(() => {
 			const seen = row.getBoundingClientRect();
 			const at = card.getBoundingClientRect();

@@ -25,6 +25,28 @@
     color: var(--syn-on-surface-variant);
   }
 
+  // The scrollbar in the switch's colours when on: the theme's primary on the
+  // surface-variant track — seen at once, and following the device's colour.
+  // ⚠️ `scrollbar-color` for Firefox only — see wallpaper-playlist.scss: set
+  // in WebKitGTK, it brings back the overlay bar over the palettes.
+  wallpaper-playlist .wallpaper-playlist__list {
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-color: var(--syn-primary) var(--syn-surface-variant);
+    }
+
+    &::-webkit-scrollbar-track {
+      background-color: var(--syn-surface-variant);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--syn-primary);
+
+      &:hover {
+        background-color: var(--syn-primary-hover);
+      }
+    }
+  }
+
   wallpaper-playlist .wallpaper-playlist__play:focus-visible {
     outline: 2px solid var(--syn-primary);
     outline-offset: 2px;

@@ -15,11 +15,10 @@ p {
 .wallpaper-playlist__list {
   list-style: none;
   margin: 0;
-  // Room below the cards for the scrollbar. WebKitGTK draws an overlay bar
-  // over the bottom of the scrolled box rather than beside it, so with less
-  // than its thickness here it lands on the palettes. (`scrollbar-gutter`
-  // reserves room for vertical bars only.)
-  padding: 0 0 1.25rem;
+  // A little air between the cards and the scrollbar. The bar is a styled
+  // one (below), which takes its own room under the row — WebKitGTK's own
+  // overlay bar was drawn over the palettes instead.
+  padding: 0 0 0.5rem;
   display: flex;
   gap: 0.75rem;
   overflow-x: auto;
@@ -30,6 +29,30 @@ p {
   // honours both.
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 2.5rem;
+
+  // The scrollbar, shaped like a switch: a rounded track and a rounded thumb,
+  // in the switch's colours (the theme file). Drawn with the
+  // `::-webkit-scrollbar` pseudo-elements, which WebKitGTK — the Tauri window —
+  // and Chromium both honour, and which make a bar that takes its own room
+  // under the row.
+  //
+  // ⚠️ Never `scrollbar-color` / `scrollbar-width` where those pseudo-elements
+  // work: WebKitGTK 2.54 knows the standard properties, and once one is set
+  // it ignores the pseudo-elements and goes back to its overlay bar — coloured,
+  // and drawn over the palettes. Firefox, which has no pseudo-elements, gets
+  // the standard ones (the theme file).
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+  }
+
+  &::-webkit-scrollbar {
+    height: 0.625rem;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+  }
 
   // ⚠️ Not while a card is dragged: the CDK scrolls the row itself near its
   // edges, and a snap pulling the other way makes the row judder.
