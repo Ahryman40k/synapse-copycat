@@ -28,17 +28,6 @@
     color: var(--syn-on-surface);
   }
 
-  backgrounds-page .backgrounds-page__tile {
-    &:hover {
-      border-color: var(--syn-primary);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--syn-primary);
-      outline-offset: 2px;
-    }
-  }
-
   // Nothing yet, but the box is already the right size — a grey rectangle says
   // "coming" where an empty gap says "broken".
   backgrounds-page .backgrounds-page__placeholder {
@@ -50,13 +39,6 @@
     border-radius: 0.25rem;
     background-color: var(--syn-surface-variant);
     color: var(--syn-on-surface);
-  }
-
-  // The chosen one, marked by a filled border rather than a tick: the tile is
-  // mostly picture, and something small in a corner is lost against it.
-  backgrounds-page .backgrounds-page__image--chosen .backgrounds-page__tile {
-    border-color: var(--syn-primary);
-    box-shadow: inset 0 0 0 1px var(--syn-primary);
   }
 
   // A path that is not there right now — dimmed, never struck through: it is

@@ -159,7 +159,7 @@ export const Default: Story = {
 	},
 };
 
-/** Adding a picture takes it out of the "add" state and into the show. */
+/** Adding a picture moves it: into the show, and off the shelf. */
 export const AddToTheShow: Story = {
 	name: 'Adding a picture to the show',
 	decorators: [withBackend()],
@@ -172,12 +172,19 @@ export const AddToTheShow: Story = {
 		});
 		await userEvent.click(add[0] as HTMLElement);
 
-		await expect(
-			await canvas.findByRole('button', { name: 'In the show' }),
-		).toBeVisible();
 		await waitFor(async () => {
 			await expect(shown(canvasElement)).toEqual(['Harbour at dusk']);
 		});
+		// Off the shelf, not greyed out on it: three tiles still offer, and
+		// nothing is left saying "In the show".
+		await waitFor(async () => {
+			await expect(
+				canvas.getAllByRole('button', { name: 'Add to the show' }),
+			).toHaveLength(3);
+		});
+		await expect(
+			canvas.queryByRole('button', { name: 'In the show' }),
+		).toBeNull();
 	},
 };
 
@@ -292,6 +299,10 @@ export const TheArrangement: Story = {
 	],
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		// The rotation's settings sit behind the page's own Options button.
+		await userEvent.click(
+			await canvas.findByRole('button', { name: 'Options' }),
+		);
 
 		await expect(
 			await canvas.findByText('Change every 45 minutes'),
@@ -331,6 +342,9 @@ export const NothingCanSetIt: Story = {
 	],
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', { name: 'Options' }),
+		);
 
 		await expect(
 			await canvas.findByText(/no fit setting to give/),

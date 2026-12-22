@@ -1,8 +1,9 @@
-import { computed, inject } from '@angular/core';
+import { computed, effect, inject, untracked } from '@angular/core';
 import {
 	patchState,
 	signalStore,
 	withComputed,
+	withHooks,
 	withMethods,
 	withState,
 } from '@ngrx/signals';
@@ -67,9 +68,31 @@ type WallpapersState = {
 	/** True while a folder is being read — it takes a moment, visibly. */
 	reading: boolean;
 
-	/** The image being looked at, and its colours. */
-	chosen: string | undefined;
-	chosenPalette: string[];
+	/**
+	 * Each image's colours, once asked for. A cache rather than one palette:
+	 * reordering the show back and forth must not re-decode the same picture.
+	 *
+	 * ⚠️ There is no "chosen" image held here any more. The panel's subject is
+	 * the head of the show — see the `chosen` selector — so it is derived, and
+	 * a stored choice could only ever disagree with the playlist.
+	 */
+	palettes: Record<string, string[]>;
+
+	/**
+	 * Where the reader is in the bank. Here rather than in the page so walking
+	 * to another tab and back lands on the same page — the reason
+	 * `activeSection` lives in `ApplicationStore`. `undefined` size means the
+	 * paginator's first option.
+	 */
+	bankPageIndex: number;
+	bankPageSize: number | undefined;
+
+	/**
+	 * Whether the page's configuration panels are open. Closed by default:
+	 * the page leads with the pictures, and the rotation's settings are
+	 * looked for rather than looked at.
+	 */
+	optionsOpen: boolean;
 
 	/**
 	 * What this machine can set a wallpaper with, most appropriate first.
@@ -98,8 +121,10 @@ const initial = (): WallpapersState => ({
 	bank: [],
 	thumbnails: {},
 	reading: false,
-	chosen: undefined,
-	chosenPalette: [],
+	palettes: {},
+	bankPageIndex: 0,
+	bankPageSize: undefined,
+	optionsOpen: false,
 	setters: [],
 	fits: [],
 	cache: { bytes: 0, files: 0 },
@@ -116,6 +141,25 @@ export const WallpapersStore = signalStore(
 		/** Everything in the bank the playlist has not taken. */
 		available: computed(() => unplayed(store.show().playlist, store.bank())),
 	})),
+
+	withComputed((store) => {
+		/**
+		 * The picture the panel is about: the first of the show that is still
+		 * there. A missing entry is skipped rather than shown — a palette
+		 * cannot be read from a drive that is unplugged.
+		 */
+		const chosen = computed(
+			() => store.entries().find((entry) => entry.state === 'present')?.path,
+		);
+		return {
+			chosen,
+			/** Its colours, or none until they arrive. */
+			chosenPalette: computed(() => {
+				const path = chosen();
+				return path ? (store.palettes()[path] ?? []) : [];
+			}),
+		};
+	}),
 
 	withMethods((store, backendApi = inject(BackendApi)) => {
 		/** Send the arrangement and keep what was sent. */
@@ -145,9 +189,16 @@ export const WallpapersStore = signalStore(
 				// the others — the page can still arrange a playlist on a
 				// machine where nothing can set a wallpaper.
 				if (show.status === 'fulfilled') {
-					patchState(store, {
-						show: parsedValue(SlideshowSchema, show.value, 'slideshow'),
-					});
+					// ⚠️ A refused answer must never erase the arrangement.
+					// `parsedValue` answers undefined for a shape the contract
+					// refuses, and patching that in killed every later read of
+					// `show()` — the add-folder button died on a first run whose
+					// backend default was out of contract. The warn has already
+					// said why; the state keeps what it had.
+					const parsed = parsedValue(SlideshowSchema, show.value, 'slideshow');
+					if (parsed) {
+						patchState(store, { show: parsed });
+					}
 				}
 				if (setters.status === 'fulfilled') {
 					patchState(store, {
@@ -263,29 +314,35 @@ export const WallpapersStore = signalStore(
 			},
 
 			/**
-			 * Look at an image: read its colours for the preview.
-			 *
-			 * Choosing the one already chosen puts it back down. A picture with
-			 * no way to stop looking at it leaves the panel below the grid with
-			 * no way to close, which reads as stuck.
+			 * The colours of one image, fetched once. Called whenever the head
+			 * of the show changes; a picture already decoded is not asked again.
 			 */
-			async choose(path: string): Promise<void> {
-				if (store.chosen() === path) {
-					patchState(store, { chosen: undefined, chosenPalette: [] });
-					return;
-				}
-
-				patchState(store, { chosen: path, chosenPalette: [] });
+			async palette(path: string): Promise<void> {
+				if (store.palettes()[path]) return;
 				try {
-					const palette = parsedList(
+					const colours = parsedList(
 						string(),
 						await backendApi.invoke('wallpaper_palette', { path }),
 						'wallpaper_palette',
 					);
-					patchState(store, { chosenPalette: palette });
+					patchState(store, {
+						palettes: { ...store.palettes(), [path]: colours },
+					});
 				} catch (error) {
 					console.warn(`[synapse] no palette for ${path}`, error);
 				}
+			},
+
+			setBankPage(index: number): void {
+				patchState(store, { bankPageIndex: index });
+			},
+
+			setBankPageSize(size: number | undefined): void {
+				patchState(store, { bankPageSize: size });
+			},
+
+			toggleOptions(): void {
+				patchState(store, { optionsOpen: !store.optionsOpen() });
 			},
 
 			/** Change part of the arrangement. */
@@ -349,6 +406,19 @@ export const WallpapersStore = signalStore(
 				patchState(store, { cache: { bytes: 0, files: 0 }, thumbnails: {} });
 			},
 		};
+	}),
+
+	// The panel follows the head of the show: whenever it changes — a
+	// reorder, an add to an empty show, the first entry taken out — its
+	// colours are fetched. `untracked` because the fetch patches the store,
+	// and a load must not re-run itself.
+	withHooks({
+		onInit(store) {
+			effect(() => {
+				const path = store.chosen();
+				if (path) untracked(() => void store.palette(path));
+			});
+		},
 	}),
 );
 export type WallpapersStore = InstanceType<typeof WallpapersStore>;

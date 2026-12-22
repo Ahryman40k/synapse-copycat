@@ -20,6 +20,8 @@ type Setup = {
 	setters?: { name: string; program: string }[];
 	/** What the backend already holds, as a first run would not. */
 	show?: Parameters<typeof mockSlideshow>[0];
+	/** How many pictures the folder holds, when the four samples are too few. */
+	pictures?: number;
 };
 
 /**
@@ -30,6 +32,7 @@ type Setup = {
 const setup = async ({
 	setters = [{ name: 'swww', program: 'swww' }],
 	show = {},
+	pictures,
 }: Setup = {}) => {
 	const held = { directories: [FOLDER], ...show };
 	const rendered = await render(BackgroundsPage, {
@@ -43,6 +46,17 @@ const setup = async ({
 					...mockGroups(['razer-mouse-1']),
 					...mockWallpapers(setters),
 					...mockSlideshow(held),
+					// A large folder, named so tiles can be told apart.
+					...(pictures === undefined
+						? {}
+						: {
+								wallpaper_bank: () =>
+									Array.from({ length: pictures }, (_, i) => ({
+										path: `${FOLDER}/picture-${i + 1}.jpg`,
+										name: `Picture ${i + 1}`,
+									})),
+								wallpaper_thumbnail: () => '',
+							}),
 				}),
 			),
 		],
@@ -75,7 +89,53 @@ const bankShown = async (fixture: { detectChanges: () => void }) => {
 	});
 };
 
+/**
+ * The rotation's settings live behind the page's own Options button, closed
+ * by default — opened here the way a reader would.
+ */
+const openOptions = async (fixture: { detectChanges: () => void }) => {
+	screen.getByRole('button', { name: 'Options' }).click();
+	await waitFor(() => {
+		fixture.detectChanges();
+		expect(
+			screen.getByRole('region', { name: 'Background options' }),
+		).toBeVisible();
+	});
+};
+
 describe('BackgroundsPage', () => {
+	it('keeps the configuration behind its own Options button', async () => {
+		// Closed, the page is the bank, the show, the picture at its head and
+		// the groups it feeds — the settings are looked for, not looked at.
+		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
+		await bankShown(fixture);
+
+		const toggle = screen.getByRole('button', { name: 'Options' });
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByRole('heading', { name: 'When it plays' })).toBeNull();
+		for (const kept of [
+			'The bank',
+			'The show',
+			'Which groups follow the show',
+		]) {
+			expect(screen.getByRole('heading', { name: kept })).toBeVisible();
+		}
+
+		await openOptions(fixture);
+
+		expect(
+			screen.getByRole('button', { name: 'Hide options' }),
+		).toHaveAttribute('aria-expanded', 'true');
+		for (const option of [
+			'When it plays',
+			'On battery',
+			'Thumbnails kept',
+			'What this machine has',
+		]) {
+			expect(screen.getByRole('heading', { name: option })).toBeVisible();
+		}
+	});
+
 	it('is titled, and says why there is no picker in a browser', async () => {
 		await setup({ show: { directories: [] } });
 
@@ -111,7 +171,7 @@ describe('BackgroundsPage', () => {
 		});
 	});
 
-	it('adds a picture to the show, and stops offering to add it again', async () => {
+	it('adds a picture to the show, which takes it off the shelf', async () => {
 		const { fixture, library } = await setup();
 		await bankShown(fixture);
 
@@ -121,7 +181,64 @@ describe('BackgroundsPage', () => {
 			fixture.detectChanges();
 			expect(library.show().playlist).toEqual([HARBOUR]);
 		});
-		expect(screen.getByRole('button', { name: 'In the show' })).toBeVisible();
+		// The picture now lives in the show, not on the shelf: no tile offers
+		// it again, and nothing stays behind greyed out to say why.
+		expect(
+			screen.getAllByRole('button', { name: 'Add to the show' }),
+		).toHaveLength(3);
+		expect(screen.queryByRole('button', { name: 'In the show' })).toBeNull();
+	});
+
+	it('puts a picture back on the shelf when it leaves the show', async () => {
+		// `available` is computed, nothing is moved — taking the picture out
+		// of the show is enough for its tile to return.
+		const { fixture, library } = await setup({ show: { playlist: [PINE] } });
+		await bankShown(fixture);
+		expect(
+			screen.getAllByRole('button', { name: 'Add to the show' }),
+		).toHaveLength(3);
+
+		screen.getByRole('button', { name: 'Take out of the show' }).click();
+
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(library.show().playlist).toEqual([]);
+			expect(
+				screen.getAllByRole('button', { name: 'Add to the show' }),
+			).toHaveLength(4);
+		});
+	});
+
+	it('shows the bank a page at a time', async () => {
+		const { fixture } = await setup({ pictures: 45 });
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(screen.getByText('Picture 1')).toBeVisible();
+		});
+
+		// Twenty tiles, not forty-five, and the paginator says where we are.
+		expect(
+			screen.getAllByRole('button', { name: 'Add to the show' }),
+		).toHaveLength(20);
+		expect(screen.getByText('1–20 of 45')).toBeVisible();
+		expect(screen.queryByText('Picture 21')).toBeNull();
+
+		screen.getByRole('button', { name: 'Last page' }).click();
+
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(screen.getByText('Picture 45')).toBeVisible();
+		});
+		expect(
+			screen.getAllByRole('button', { name: 'Add to the show' }),
+		).toHaveLength(5);
+	});
+
+	it('does not show a paginator over a single page', async () => {
+		const { fixture } = await setup();
+		await bankShown(fixture);
+
+		expect(screen.queryByRole('navigation', { name: 'Bank pages' })).toBeNull();
 	});
 
 	it('keeps the bank and the show as different things', async () => {
@@ -171,6 +288,7 @@ describe('BackgroundsPage', () => {
 		const { fixture, library } = await setup({
 			show: { everyMinutes: 45, order: 'shuffle', fit: 'contain' },
 		});
+		await openOptions(fixture);
 		await bankShown(fixture);
 
 		expect(screen.getByText('Change every 45 minutes')).toBeVisible();
@@ -184,6 +302,7 @@ describe('BackgroundsPage', () => {
 		// hyprpaper has no fit argument at all. Offering one it ignores is a
 		// silent no-op, which is the failure this application keeps finding.
 		const { fixture } = await setup({ setters: [] });
+		await openOptions(fixture);
 		await bankShown(fixture);
 
 		expect(screen.getByText(/no fit setting to give/)).toBeVisible();
@@ -207,6 +326,7 @@ describe('BackgroundsPage', () => {
 
 	it('offers both battery thresholds, and the second carries a level', async () => {
 		const { fixture } = await setup();
+		await openOptions(fixture);
 		await bankShown(fixture);
 
 		expect(
@@ -217,6 +337,7 @@ describe('BackgroundsPage', () => {
 
 	it('drops the level when the lighting is never to be stopped', async () => {
 		const { fixture, library } = await setup();
+		await openOptions(fixture);
 		await bankShown(fixture);
 
 		screen
@@ -232,11 +353,9 @@ describe('BackgroundsPage', () => {
 		expect(screen.queryByText(/Stop below/)).not.toBeInTheDocument();
 	});
 
-	it('previews a picture as an ambience before anything is applied', async () => {
-		const { fixture } = await setup();
+	it('previews the first picture of the show as an ambience', async () => {
+		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
 		await bankShown(fixture);
-
-		screen.getAllByText('Harbour at dusk')[0]?.click();
 
 		await waitFor(() => {
 			fixture.detectChanges();
@@ -246,10 +365,31 @@ describe('BackgroundsPage', () => {
 		});
 	});
 
-	it('says which setter put it on the desktop', async () => {
-		const { fixture } = await setup();
+	it('moves the panel to the new first picture when the show is reordered', async () => {
+		// The panel is about the head of the show, not a picture clicked once:
+		// putting another picture first is what changes it.
+		const { fixture } = await setup({ show: { playlist: [HARBOUR, PINE] } });
 		await bankShown(fixture);
-		screen.getAllByText('Harbour at dusk')[0]?.click();
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(
+				screen.getByRole('img', { name: 'Harbour at dusk as an ambience' }),
+			).toBeVisible();
+		});
+
+		screen.getAllByRole('button', { name: 'Move later' })[0]?.click();
+
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(
+				screen.getByRole('img', { name: 'Pine slope as an ambience' }),
+			).toBeVisible();
+		});
+	});
+
+	it('says which setter put it on the desktop', async () => {
+		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
+		await bankShown(fixture);
 		fixture.detectChanges();
 
 		screen.getByRole('button', { name: 'Put it on the desktop now' }).click();
@@ -264,9 +404,11 @@ describe('BackgroundsPage', () => {
 		// ⚠️ A real situation, not a failure to look — a desktop none of the
 		// adapters know. A control that silently does nothing would be the one
 		// thing this page exists not to be.
-		const { fixture } = await setup({ setters: [] });
+		const { fixture } = await setup({
+			setters: [],
+			show: { playlist: [HARBOUR] },
+		});
 		await bankShown(fixture);
-		screen.getAllByText('Harbour at dusk')[0]?.click();
 		fixture.detectChanges();
 
 		expect(screen.getByText(/Nothing here can set a wallpaper/)).toBeVisible();
@@ -278,7 +420,8 @@ describe('BackgroundsPage', () => {
 	it('names what each desktop needs, rather than promising one control', async () => {
 		// The reason nothing is wired is that there is no common way in, and a
 		// page claiming otherwise would be the wrong kind of empty.
-		await setup();
+		const { fixture } = await setup();
+		await openOptions(fixture);
 
 		for (const desktop of [
 			'GNOME',

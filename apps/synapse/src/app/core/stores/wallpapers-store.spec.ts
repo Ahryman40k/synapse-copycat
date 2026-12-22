@@ -56,6 +56,37 @@ describe('WallpapersStore', () => {
 		expect(store.chosen()).toBeUndefined();
 	});
 
+	it('survives an arrangement the contract refuses', async () => {
+		// What a first run against the old Rust default answered: an interval
+		// of zero, which the schema refuses. The refusal must cost the bad
+		// answer, never the state — patching the `undefined` in was how the
+		// add-folder button died on a fresh machine.
+		const store = setup(
+			backend({
+				slideshow: {
+					enabled: false,
+					directories: [],
+					playlist: [],
+					everyMinutes: 0,
+					order: 'listed',
+					fit: 'fill',
+					targets: [],
+					onBattery: { pauseRotation: true, stopEngineBelow: 20 },
+					playing: null,
+				},
+			}),
+		);
+
+		await store.load();
+
+		// The arrangement is still the usable empty one, not undefined…
+		expect(store.show().directories).toEqual([]);
+
+		// …so adding a folder still works.
+		await store.addFolder();
+		expect(store.show().directories).toEqual([FOLDER]);
+	});
+
 	it('adds a folder and lists what is in it', async () => {
 		const store = setup();
 		await store.load();
@@ -125,17 +156,55 @@ describe('WallpapersStore', () => {
 		expect(store.bank()).toEqual([]);
 	});
 
-	it('puts a chosen picture back down when it is chosen again', async () => {
+	it('is about the first picture of the show, and nothing before there is one', async () => {
 		const store = setup();
 		await store.load();
 		await store.addFolder();
-
-		await store.choose(HARBOUR);
-		expect(store.chosen()).toBe(HARBOUR);
-		expect(store.chosenPalette().length).toBeGreaterThan(1);
-
-		await store.choose(HARBOUR);
 		expect(store.chosen()).toBeUndefined();
+
+		await store.addToPlaylist(HARBOUR);
+
+		expect(store.chosen()).toBe(HARBOUR);
+		// The palette arrives through the hook, a moment after the head moves.
+		await vi.waitFor(() =>
+			expect(store.chosenPalette().length).toBeGreaterThan(1),
+		);
+	});
+
+	it('follows the head when the show is reordered', async () => {
+		const store = setup();
+		await store.load();
+		await store.addFolder();
+		await store.addToPlaylist(HARBOUR);
+		const second = store.available()[0]?.path ?? '';
+		await store.addToPlaylist(second);
+		await vi.waitFor(() =>
+			expect(store.chosenPalette().length).toBeGreaterThan(1),
+		);
+		const harbourColours = store.chosenPalette();
+
+		await store.reorder(1, 0);
+
+		expect(store.chosen()).toBe(second);
+		await vi.waitFor(() =>
+			expect(store.chosenPalette()).not.toEqual(harbourColours),
+		);
+	});
+
+	it('skips a first entry that is missing from the bank', async () => {
+		// A picture on an unplugged drive cannot be decoded, so the panel is
+		// about the first entry that can.
+		const store = setup(
+			backend({
+				...mockSlideshow({
+					directories: [FOLDER],
+					playlist: [`${FOLDER}/gone.jpg`, HARBOUR],
+				}),
+			}),
+		);
+		await store.load();
+
+		expect(store.chosen()).toBe(HARBOUR);
 	});
 
 	it('keeps the bank and the playlist as different things', async () => {
@@ -250,7 +319,7 @@ describe('WallpapersStore, against a backend that answers badly', () => {
 		const store = setup(backend({ set_wallpaper: 42 as never }));
 		await store.load();
 		await store.addFolder();
-		await store.choose(HARBOUR);
+		await store.addToPlaylist(HARBOUR);
 
 		await store.showNow();
 
@@ -267,7 +336,7 @@ describe('WallpapersStore, against a backend that answers badly', () => {
 		);
 		await store.load();
 		await store.addFolder();
-		await store.choose(HARBOUR);
+		await store.addToPlaylist(HARBOUR);
 
 		await store.showNow();
 

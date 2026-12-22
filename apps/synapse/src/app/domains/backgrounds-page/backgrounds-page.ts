@@ -22,6 +22,7 @@ import {
 } from '@synapse-copycat/backend-api';
 import {
 	Button,
+	Paginator,
 	Panel,
 	Select,
 	SliderComponent,
@@ -64,6 +65,7 @@ import { WallpapersStore } from '../../core/stores/wallpapers-store';
 		CdkDrag,
 		CdkDragHandle,
 		CdkDropList,
+		Paginator,
 		Panel,
 		Select,
 		SliderComponent,
@@ -79,6 +81,24 @@ export class BackgroundsPage {
 	protected readonly bank = this.#library.bank;
 	protected readonly entries = this.#library.entries;
 	protected readonly available = this.#library.available;
+
+	/** What a large-thumbnail grid reads well in — the paginator's choices. */
+	protected readonly pageSizes = [20, 50, 100] as const;
+
+	protected readonly optionsOpen = this.#library.optionsOpen;
+
+	protected readonly bankPageIndex = this.#library.bankPageIndex;
+	protected readonly bankPageSize = this.#library.bankPageSize;
+
+	/**
+	 * The page of the shelf on screen. The paginator only counts; slicing is
+	 * the consumer's job — see `syn-paginator`.
+	 */
+	protected readonly shelf = computed(() => {
+		const size = this.bankPageSize() ?? this.pageSizes[0];
+		const start = this.bankPageIndex() * size;
+		return this.available().slice(start, start + size);
+	});
 	protected readonly thumbnails = this.#library.thumbnails;
 	protected readonly reading = this.#library.reading;
 	protected readonly chosen = this.#library.chosen;
@@ -110,8 +130,12 @@ export class BackgroundsPage {
 		// ⚠️ `untracked`, or this never settles: `warm` reads the thumbnails it
 		// has already got, which would make every arriving picture re-run the
 		// effect. The bank is the only thing worth reacting to.
+		//
+		// The visible page only: two hundred pictures used to mean two hundred
+		// decodes before the last tile arrived. Now it is one page's worth, and
+		// the next page is fetched when it is turned to.
 		effect(() => {
-			const paths = this.bank().map((listed) => listed.path);
+			const paths = this.shelf().map((listed) => listed.path);
 			untracked(() => void this.#library.warm(paths));
 		});
 	}
@@ -163,11 +187,19 @@ export class BackgroundsPage {
 		return this.#library.removeFolder(folder);
 	}
 
-	protected pick(listed: Listed): Promise<void> {
-		return this.#library.choose(listed.path);
+	// ── the playlist ──────────────────────────────────────────────────────────
+
+	protected toggleOptions(): void {
+		this.#library.toggleOptions();
 	}
 
-	// ── the playlist ──────────────────────────────────────────────────────────
+	protected onBankPage(index: number): void {
+		this.#library.setBankPage(index);
+	}
+
+	protected onBankPageSize(size: number | undefined): void {
+		this.#library.setBankPageSize(size);
+	}
 
 	protected add(listed: Listed): Promise<void> {
 		return this.#library.addToPlaylist(listed.path);
