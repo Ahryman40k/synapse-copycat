@@ -1,0 +1,14 @@
+// Colour only — every dimension lives in swatches.scss.
+//
+// The swatches paint themselves with the colours they are given. The theme
+// owns only the hairline around the strip, so a near-black or near-white
+// palette still has an edge against the surface it sits on.
+
+/// $theme is accepted for compatibility with `ui.scss`, which still passes the
+/// legacy map to the components that have not migrated yet. Unused here.
+@mixin apply($theme: null) {
+  syn-swatches,
+  span[syn-swatches] {
+    box-shadow: inset 0 0 0 1px var(--syn-outline);
+  }
+}

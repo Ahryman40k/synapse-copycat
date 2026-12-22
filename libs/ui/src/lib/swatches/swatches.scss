@@ -1,0 +1,22 @@
+// Structure only — the frame's colour is in _swatches.theme.scss.
+//
+// Fixed squares, so strips on consecutive rows line up into columns and a
+// list of palettes reads as a sequence. Size them from outside with the two
+// custom properties rather than an input: it is layout, and layout is CSS.
+
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  vertical-align: middle;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.syn-swatches__swatch {
+  width: var(--syn-swatch-width, 1rem);
+  height: var(--syn-swatch-height, 1.5rem);
+}

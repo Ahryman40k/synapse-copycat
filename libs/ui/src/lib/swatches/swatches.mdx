@@ -1,0 +1,49 @@
+{/* swatches.mdx */}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './swatches.stories.ts';
+
+<Meta of={stories} />
+
+# Swatches
+
+A strip of colours, read as one thing.
+
+```html
+<syn-swatches [colours]="palette()" />
+<syn-swatches [colours]="palette()" ariaLabel="Harbour at dusk's colours" />
+```
+
+<Canvas of={stories.Default} />
+
+## A picture, not a list
+
+A palette is looked at, not operated. The strip is a single `role="img"`
+whose name carries every value — a screen reader hears
+"Colours: #ef285e, #b07a1f, …" once, rather than stepping through five
+squares with nothing to say about each. Pass `ariaLabel` when the context
+gives a better name.
+
+An empty list hides the strip rather than drawing an empty frame.
+
+## The colours are data
+
+Whatever is handed in is painted as it is: these are the colours of a
+picture or of a device, not of the interface. The theme owns only the hairline
+around the strip, so a near-black or near-white palette keeps an edge.
+
+<Canvas of={stories.Extremes} />
+
+## Size
+
+Squares of 1 × 1.5 rem by default, fixed so that strips on consecutive rows
+line up into columns. Change them from outside — it is layout:
+
+```html
+<syn-swatches
+  style="--syn-swatch-width: 2.5rem; --syn-swatch-height: 2.5rem"
+  …
+/>
+```
+
+<Canvas of={stories.Large} />
