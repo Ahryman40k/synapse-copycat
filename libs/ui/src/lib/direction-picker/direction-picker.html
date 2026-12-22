@@ -1,0 +1,29 @@
+@for (cell of cells; track cell.direction) {
+  <button
+    type="button"
+    role="radio"
+    class="syn-direction-picker__arrow"
+    [attr.data-direction]="cell.direction"
+    [attr.aria-label]="cell.label"
+    [attr.aria-checked]="value() === cell.direction"
+    [attr.tabindex]="value() === cell.direction ? 0 : -1"
+    [disabled]="disabled()"
+    [style.grid-row]="cell.row"
+    [style.grid-column]="cell.column"
+    (click)="choose(cell.direction)"
+    (keydown)="onKey($event)"
+  >
+    <!--
+      One arrow, turned. The font's diagonal arrows (↗ ↘) are drawn smaller
+      than its straight ones, and a compass with two sizes of arrow reads as
+      two kinds of choice.
+    -->
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      [style.transform]="'rotate(' + cell.angle + 'deg)'"
+    >
+      <path d="M8 2l5 6h-3.5v6h-3V8H3z" />
+    </svg>
+  </button>
+}

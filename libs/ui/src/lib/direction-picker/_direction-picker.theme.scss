@@ -1,0 +1,36 @@
+// Colour only — every dimension lives in direction-picker.scss.
+//
+// The arrows are quiet at rest; the chosen one is filled with the theme's
+// primary, so the direction reads at a glance without reading any arrow.
+
+/// $theme is accepted for compatibility with `ui.scss`, which still passes the
+/// legacy map to the components that have not migrated yet. Unused here.
+@mixin apply($theme: null) {
+  syn-direction-picker,
+  div[syn-direction-picker] {
+    .syn-direction-picker__arrow {
+      color: var(--syn-on-surface-variant);
+      border-color: var(--syn-outline);
+
+      &:hover:not(:disabled) {
+        color: var(--syn-on-surface);
+        background-color: var(--syn-surface-variant);
+      }
+
+      &[aria-checked='true'] {
+        color: var(--syn-on-primary);
+        background-color: var(--syn-primary);
+        border-color: var(--syn-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--syn-primary);
+        outline-offset: 1px;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+      }
+    }
+  }
+}

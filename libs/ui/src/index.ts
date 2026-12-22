@@ -4,6 +4,7 @@ export * from './lib/button-group/button-group';
 export * from './lib/card/card';
 export * from './lib/checkbox/checkbox';
 export * from './lib/color-picker/color-picker';
+export * from './lib/direction-picker/direction-picker';
 export * from './lib/key-capture/key-capture';
 export * from './lib/masonry/masonry';
 export * from './lib/paginator/paginator';

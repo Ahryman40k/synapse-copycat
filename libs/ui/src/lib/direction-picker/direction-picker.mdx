@@ -1,0 +1,28 @@
+{/* direction-picker.mdx */}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './direction-picker.stories.ts';
+
+<Meta of={stories} />
+
+# Direction picker
+
+Eight arrows round an empty centre: pick a direction.
+
+```html
+<syn-direction-picker [(value)]="direction" ariaLabel="Wave direction" />
+```
+
+<Canvas of={stories.Default} />
+
+## A radio group drawn as a compass
+
+Exactly one direction is always chosen, so it is a `radiogroup` of eight
+`radio`s — `up`, `upRight`, `right`, `downRight`, `down`, `downLeft`, `left`,
+`upLeft`, named as a screen is seen.
+
+**One tab stop.** The chosen arrow takes the focus; the arrow keys turn it —
+right and down clockwise, left and up anticlockwise — wrapping round, as a
+dial would. The focus follows the choice.
+
+<Canvas of={stories.Disabled} />
