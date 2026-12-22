@@ -209,6 +209,18 @@ impl RazerState {
 
     // ── groups ────────────────────────────────────────────────────────────────
 
+    /// One group's ambience as it stands, `None` for a group that does not
+    /// exist.
+    pub async fn group_ambience(&self, id: GroupId) -> Option<Ambience> {
+        self.conductor
+            .lock()
+            .await
+            .groups()
+            .iter()
+            .find(|group| group.id == id)
+            .map(|group| group.ambience.clone())
+    }
+
     pub async fn groups(&self) -> Vec<GroupStatus> {
         self.conductor.lock().await.status()
     }
@@ -331,11 +343,19 @@ impl RazerState {
             let Some(group) = conductor.groups().iter().find(|group| group.id == id) else {
                 return Err(GroupError::UnknownGroup { id });
             };
+            // The picture's colours, laid out as the group already lays its
+            // palette out: a drift or a repeat the reader tuned is theirs, and
+            // a rotation that reset it every few minutes would undo it.
+            let ColourSource::Palette {
+                turns_per_second,
+                repeats,
+                ..
+            } = group.ambience.colour;
             let ambience = Ambience {
                 colour: ColourSource::Palette {
                     colours: parsed,
-                    turns_per_second: 0.0,
-                    repeats: 1.0,
+                    turns_per_second,
+                    repeats,
                     origin,
                 },
                 ..group.ambience.clone()

@@ -150,6 +150,29 @@ const WHEEL: [Rgb; 6] = [
 ];
 
 impl ColourSource {
+    /// Whether two sources show the same colours from the same place —
+    /// ignoring how fast they drift and how often they repeat, which are how
+    /// a palette is laid out rather than which one it is.
+    ///
+    /// What decides whether a group was given **other colours**: a group
+    /// following the show stops following when it is, and keeps following
+    /// when only its drift is tuned.
+    pub fn same_colours(&self, other: &Self) -> bool {
+        let (
+            Self::Palette {
+                colours: a,
+                origin: from_a,
+                ..
+            },
+            Self::Palette {
+                colours: b,
+                origin: from_b,
+                ..
+            },
+        ) = (self, other);
+        a == b && from_a == from_b
+    }
+
     /// One colour everywhere. A palette of one, which `at` short-circuits.
     pub fn fixed(rgb: Rgb) -> Self {
         Self::Palette {
@@ -430,6 +453,42 @@ fn hue_to_rgb(turn: f32) -> Rgb {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn picture(path: &str, colours: &[Rgb]) -> ColourSource {
+        ColourSource::Palette {
+            colours: colours.to_vec(),
+            turns_per_second: 0.0,
+            repeats: 1.0,
+            origin: PaletteOrigin::Wallpaper { path: path.into() },
+        }
+    }
+
+    #[test]
+    fn the_same_picture_drifting_is_the_same_colours() {
+        // Tuning the drift of a group that follows the show is not choosing
+        // other colours: the following must survive it.
+        let still = picture("/a.jpg", &[Rgb::new(255, 0, 0)]);
+        let ColourSource::Palette {
+            colours, origin, ..
+        } = still.clone();
+        let drifting = ColourSource::Palette {
+            colours,
+            turns_per_second: 0.5,
+            repeats: 3.0,
+            origin,
+        };
+        assert!(still.same_colours(&drifting));
+    }
+
+    #[test]
+    fn other_colours_are_other_colours() {
+        let shown = picture("/a.jpg", &[Rgb::new(255, 0, 0)]);
+        // Another picture, a rainbow, a fixed colour — even one that happens
+        // to be the same red, since it no longer comes from the picture.
+        assert!(!shown.same_colours(&picture("/b.jpg", &[Rgb::new(0, 0, 255)])));
+        assert!(!shown.same_colours(&ColourSource::rainbow(0.0, 1.0)));
+        assert!(!shown.same_colours(&ColourSource::fixed(Rgb::new(255, 0, 0))));
+    }
 
     const KEYBOARD: Geometry = Geometry::new(9, 22);
     const MOUSE: Geometry = Geometry::new(1, 14);

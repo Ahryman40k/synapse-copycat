@@ -930,6 +930,14 @@ export const ApplicationStore = signalStore(
 				void this.getGroups();
 			});
 
+			// A rotation recoloured the groups that follow the show. Their
+			// colours are re-read, or the next change made to one of them —
+			// a wave, a brightness — would send back the old colours, and be
+			// taken for choosing other colours.
+			await backendApi.listen('slideshow_changed', () => {
+				void this.getGroups();
+			});
+
 			await backendApi.listen('twinkly_devices_changed', (found) => {
 				if (!store.sources().twinkly) return;
 				patchState(store, { discovered: toStrips(found) });

@@ -10,6 +10,7 @@ import {
 	type Mock,
 	mockGroups,
 	mockSlideshow,
+	withShowFollowing,
 	mockTwinkly,
 	mockWallpapers,
 	provideBackendApi,
@@ -212,7 +213,11 @@ export function makeAppConfig(config: Config) {
 	return {
 		providers: [
 			...baseProviders,
-			mock ? provideBackendApi(withMock(mock)) : provideBackendApi(),
+			// The rule between the groups and the show — other colours end a
+			// group's following — kept by the mock as the backend keeps it.
+			mock
+				? provideBackendApi(withMock(withShowFollowing(mock)))
+				: provideBackendApi(),
 		],
 	} satisfies ApplicationConfig;
 }

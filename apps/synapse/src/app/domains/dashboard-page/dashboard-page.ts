@@ -29,6 +29,7 @@ import { NewGroupDialog } from '../../core/components/new-group-dialog/new-group
 import { GroupCard } from '../../core/components/group-card/group-card';
 import { ParticipantCard } from '../../core/components/participant-card/participant-card';
 import { ApplicationStore } from '../../core/stores/application-store';
+import { WallpapersStore } from '../../core/stores/wallpapers-store';
 
 /**
  * The dashboard, whose subject is the groups rather than the hardware.
@@ -59,6 +60,18 @@ import { ApplicationStore } from '../../core/stores/application-store';
 export class DashboardPage {
 	readonly #store = inject(ApplicationStore);
 	readonly #dialog = inject(Dialog);
+	readonly #wallpapers = inject(WallpapersStore);
+
+	/** The groups the backgrounds show feeds, for their cards to say so. */
+	protected readonly followers = computed(
+		() => this.#wallpapers.show().targets,
+	);
+
+	constructor() {
+		// Only who follows — the bank and its pictures are the backgrounds
+		// page's to read.
+		void this.#wallpapers.refreshFollowers();
+	}
 
 	protected devices = this.#store.devices;
 	protected groups = this.#store.groups;
@@ -140,6 +153,9 @@ export class DashboardPage {
 
 	protected async onAmbience(id: GroupId, ambience: Ambience): Promise<void> {
 		this.#report(await this.#store.setGroupAmbience(id, ambience));
+		// Other colours end a group's following the show — the backend's
+		// rule. Re-read who follows, so the card stops saying so.
+		await this.#wallpapers.refreshFollowers();
 	}
 
 	protected async onStarted(id: GroupId, started: boolean): Promise<void> {

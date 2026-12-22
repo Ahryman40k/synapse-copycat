@@ -53,6 +53,18 @@
     </button>
   </div>
 
+  @if (followsShow()) {
+    <!--
+      Seen from the group's side too. Other colours chosen below end it —
+      the show would otherwise undo them at its next picture.
+    -->
+    <p class="group-card__follows">
+      ▶ Takes its colours from
+      <a routerLink="/backgrounds">the show</a> — choosing other colours stops
+      that.
+    </p>
+  }
+
   <!--
     Two deliberate presses, not one. Removing a group throws away an
     arrangement and there is no undo, so the second press says what it costs —

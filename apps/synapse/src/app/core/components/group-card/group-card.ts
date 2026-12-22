@@ -11,6 +11,7 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type {
 	Ambience,
 	Cadence,
@@ -62,6 +63,7 @@ type Row = {
 	templateUrl: './group-card.html',
 	styleUrl: './group-card.scss',
 	imports: [
+		RouterLink,
 		AmbiencePanel,
 		AmbiencePreview,
 		CdkDrag,
@@ -88,6 +90,13 @@ export class GroupCard {
 
 	/** Picked up elsewhere and waiting for somewhere to land. */
 	readonly carrying = input<ParticipantId | undefined>(undefined);
+
+	/**
+	 * Whether the backgrounds show feeds this group — each change of picture
+	 * gives it the picture's colours. Said on the card so the link is seen
+	 * from both ends: other colours chosen here end it.
+	 */
+	readonly followsShow = input(false);
 
 	readonly ambienceChange = output<Ambience>();
 	readonly startedChange = output<boolean>();

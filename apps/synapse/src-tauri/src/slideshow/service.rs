@@ -168,6 +168,19 @@ impl Service {
         self.persist(&held);
     }
 
+    /// Stop feeding a group. Answers whether it was fed — when it was not,
+    /// nothing changed and nobody needs telling.
+    pub async fn release(&self, group: crate::razer::engine::group::GroupId) -> bool {
+        let mut held = self.show.lock().await;
+        let before = held.targets.len();
+        held.targets.retain(|each| *each != group);
+        let released = held.targets.len() != before;
+        if released {
+            self.persist(&held);
+        }
+        released
+    }
+
     fn persist(&self, show: &Slideshow) {
         let Some(path) = &self.path else { return };
         if let Err(error) = store::save(path, show) {
@@ -324,6 +337,24 @@ mod tests {
             )
         };
         (outcome, shown)
+    }
+
+    #[tokio::test]
+    async fn releasing_a_group_stops_feeding_it_and_says_whether_it_was_fed() {
+        // No path: nothing is written to the reader's configuration.
+        let mut held = show(&["/a.jpg"]);
+        held.targets = vec![1, 2];
+        let service = Service {
+            show: Arc::new(Mutex::new(held)),
+            path: None,
+        };
+
+        assert!(service.release(1).await);
+        assert_eq!(service.current().await.targets, vec![2]);
+        assert!(
+            !service.release(1).await,
+            "not fed any more: nothing to say"
+        );
     }
 
     #[test]

@@ -9,6 +9,7 @@ export * from './machine';
 export * from './group';
 export * from './mock';
 export * from './mock-defaults';
+export * from './mock-following';
 export * from './mock-groups';
 export * from './mock-wallpapers';
 export * from './mock-slideshow';

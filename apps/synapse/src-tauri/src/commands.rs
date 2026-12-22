@@ -222,8 +222,33 @@ pub async fn slideshow(
 pub async fn set_slideshow(
     show: crate::slideshow::state::Slideshow,
     service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    state: State<'_, RazerState>,
 ) -> Result<(), BackendError> {
+    let before = service.current().await.targets;
     service.set(show).await;
+
+    // A group that starts following takes the picture on the desktop now,
+    // rather than waiting up to a whole interval for the next one — a toggle
+    // that does nothing visible reads as a toggle that did not work.
+    let after = service.current().await;
+    let joined: Vec<GroupId> = after
+        .targets
+        .iter()
+        .copied()
+        .filter(|group| !before.contains(group))
+        .collect();
+    if let (Some(image), false) = (after.playing, joined.is_empty()) {
+        let path = image.display().to_string();
+        let colours = tokio::task::spawn_blocking(move || crate::wallpapers::palette_of(&path))
+            .await
+            .ok()
+            .and_then(Result::ok);
+        if let Some(colours) = colours {
+            for group in joined {
+                let _ = state.set_group_palette(group, &colours, &image).await;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -323,13 +348,39 @@ pub async fn set_group_members(
 }
 
 /// Changes what a group shows. Takes effect at once on a running group.
+///
+/// ⚠️ **Other colours end the group's following the show.** A palette, a
+/// rainbow or a fixed colour chosen for a group the show feeds would be
+/// overwritten at the next picture — the reader's choice undone behind their
+/// back. So choosing colours here is taken as choosing to stop following, and
+/// the window is told. Motion, brightness and how the palette drifts are not
+/// colours, and leave the following alone.
 #[tauri::command]
 pub async fn set_group_ambience(
     id: GroupId,
     ambience: Ambience,
     state: State<'_, RazerState>,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    app: tauri::AppHandle,
 ) -> Result<(), GroupError> {
-    state.set_group_ambience(id, ambience).await
+    let before = state.group_ambience(id).await;
+    let recoloured = before.is_some_and(|before| !before.colour.same_colours(&ambience.colour));
+
+    state.set_group_ambience(id, ambience).await?;
+
+    if recoloured && service.release(id).await {
+        announce(&app, &service).await;
+    }
+    Ok(())
+}
+
+/// Tell the window where the show stands — the same event a rotation sends.
+async fn announce(app: &tauri::AppHandle, service: &crate::slideshow::service::Service) {
+    use tauri::Emitter;
+    let event = crate::slideshow::service::SLIDESHOW_CHANGED;
+    if let Err(error) = app.emit(event, service.current().await) {
+        eprintln!("warn: could not emit {event} — {error}");
+    }
 }
 
 /// Changes a group's rate. Applies on the next start.

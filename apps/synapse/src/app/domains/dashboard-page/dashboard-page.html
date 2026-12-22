@@ -27,6 +27,7 @@
         [status]="status"
         [catalogue]="devices()"
         [carrying]="carried()"
+        [followsShow]="followers().includes(status.group.id)"
         (ambienceChange)="onAmbience(status.group.id, $event)"
         (startedChange)="onStarted(status.group.id, $event)"
         (renamed)="onRenamed(status.group.id, $event)"

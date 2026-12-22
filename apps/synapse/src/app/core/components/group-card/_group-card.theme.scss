@@ -99,4 +99,13 @@
     background-color: var(--syn-error);
     color: var(--syn-on-error);
   }
+
+  // The show feeding this group: quiet, with the link in the theme's colour.
+  group-card .group-card__follows {
+    color: var(--syn-on-surface-variant);
+
+    a {
+      color: var(--syn-primary);
+    }
+  }
 }

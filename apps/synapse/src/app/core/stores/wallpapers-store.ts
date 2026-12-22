@@ -453,6 +453,28 @@ export const WallpapersStore = signalStore(
 				}
 			},
 
+			/**
+			 * Re-read who follows the show. A group given other colours stops
+			 * following — the backend's rule — and the window has to see it in
+			 * both modes, event or not.
+			 */
+			async refreshFollowers(): Promise<void> {
+				try {
+					const held = parsedValue(
+						SlideshowSchema,
+						await backendApi.invoke('slideshow', {}),
+						'slideshow',
+					);
+					if (held) {
+						patchState(store, (state) => ({
+							show: { ...state.show, targets: held.targets },
+						}));
+					}
+				} catch (error) {
+					console.warn('[synapse] could not re-read the show', error);
+				}
+			},
+
 			async clearCache(): Promise<void> {
 				await backendApi.invoke('clear_wallpaper_cache', {});
 				patchState(store, { cache: { bytes: 0, files: 0 }, thumbnails: {} });
@@ -478,6 +500,9 @@ export const WallpapersStore = signalStore(
 						...state.show,
 						playing: parsed.playing,
 						lastWallpaper: parsed.lastWallpaper,
+						// Who follows is the backend's to change too: a group
+						// given other colours stops following.
+						targets: parsed.targets,
 					},
 				}));
 			});

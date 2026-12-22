@@ -4,7 +4,11 @@ import type {
 	GroupStatus,
 } from '@synapse-copycat/backend-api';
 import { rainbowColour, still } from '@synapse-copycat/backend-api';
-import { componentWrapperDecorator } from '@storybook/angular';
+import {
+	applicationConfig,
+	componentWrapperDecorator,
+} from '@storybook/angular';
+import { provideRouter } from '@angular/router';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { Component, signal } from '@angular/core';
 import { moduleMetadata } from '@storybook/angular';
@@ -140,6 +144,26 @@ export const Running: Story = {
  * invents no measurements on purpose. Both must read as "here is who is in it",
  * not as a list of devices that failed.
  */
+/**
+ * Fed by the backgrounds show. Said on the card, with the way back to the show,
+ * because other colours chosen here end it.
+ */
+export const FollowsTheShow: Story = {
+	name: 'Following the show',
+	args: { status: desk, catalogue: CATALOGUE, followsShow: true },
+	// The link to the show needs a router.
+	decorators: [applicationConfig({ providers: [provideRouter([])] })],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByText(/Takes its colours from/)).toBeVisible();
+		// Storybook serves the story under its own base, so only the end of the
+		// address is the router's.
+		await expect(
+			canvas.getByRole('link', { name: 'the show' }).getAttribute('href'),
+		).toMatch(/backgrounds$/);
+	},
+};
+
 export const Stopped: Story = {
 	name: 'At rest',
 	args: {
