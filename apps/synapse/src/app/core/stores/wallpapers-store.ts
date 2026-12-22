@@ -138,6 +138,15 @@ export const WallpapersStore = signalStore(
 	withComputed((store) => ({
 		/** The playlist, saying which entries are still in the bank. */
 		entries: computed(() => entriesOf(store.show().playlist, store.bank())),
+		/**
+		 * The picture on the desktop now — the one whose colours the show's
+		 * groups are playing. `undefined` before the first rotation, or when
+		 * it has since been taken out of the playlist.
+		 */
+		playing: computed(() => {
+			const { playing, playlist } = store.show();
+			return playing && playlist.includes(playing) ? playing : undefined;
+		}),
 		/** Everything in the bank the playlist has not taken. */
 		available: computed(() => unplayed(store.show().playlist, store.bank())),
 	})),
@@ -413,7 +422,19 @@ export const WallpapersStore = signalStore(
 	// colours are fetched. `untracked` because the fetch patches the store,
 	// and a load must not re-run itself.
 	withHooks({
-		onInit(store) {
+		onInit(store, backendApi = inject(BackendApi)) {
+			// The rotation runs in the backend with no window needed; this is
+			// how the window hears where it got to. Only the position is taken:
+			// the arrangement is the window's to edit, and an edit on its way
+			// must not be overwritten by the backend's older copy.
+			void backendApi.listen('slideshow_changed', (show) => {
+				const parsed = parsedValue(SlideshowSchema, show, 'slideshow_changed');
+				if (!parsed) return;
+				patchState(store, (state) => ({
+					show: { ...state.show, playing: parsed.playing },
+				}));
+			});
+
 			// Every picture of the show, each row showing its colours — not just
 			// the head's. In order and one at a time, like the thumbnails: a
 			// decode each, and the head (the one the panel is about) first.

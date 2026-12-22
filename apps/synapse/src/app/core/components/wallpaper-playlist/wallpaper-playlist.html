@@ -9,7 +9,12 @@
     (cdkDropListDropped)="reorder($event)"
   >
     @for (entry of entries(); track entry.path; let i = $index) {
-      <li class="wallpaper-playlist__entry" cdkDrag>
+      <li
+        class="wallpaper-playlist__entry"
+        [class.wallpaper-playlist__entry--playing]="entry.path === playing()"
+        [attr.aria-current]="entry.path === playing() ? 'true' : null"
+        cdkDrag
+      >
         <header class="wallpaper-playlist__head">
           <!--
             ⚠️ The grip is a real button, not a decoration. Neither the CDK nor
@@ -64,6 +69,13 @@
             lost is dimmed — seen before it is cut, not after.
           -->
           <div class="wallpaper-playlist__preview">
+            <!--
+              Over the picture rather than above it: a line of its own would
+              make this card taller than the others.
+            -->
+            @if (entry.path === playing()) {
+              <span class="wallpaper-playlist__now">{{ nowLabel() }}</span>
+            }
             @if (thumbnails()[entry.path]; as uri) {
               @let shown = framings()[entry.path];
               <img

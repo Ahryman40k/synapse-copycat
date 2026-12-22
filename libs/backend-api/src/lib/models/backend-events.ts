@@ -25,4 +25,12 @@ export type BackendEvents = {
 	 * differs from the last one announced.
 	 */
 	twinkly_devices_changed: BackendCommands['twinkly_devices']['returnType'];
+
+	/**
+	 * The show rotated: the whole arrangement, as `slideshow` answers it, read
+	 * for where it now is (`playing`). Fires after every rotation that moved,
+	 * skipped pictures included — Tauri mode only, nothing rotates in a
+	 * browser.
+	 */
+	slideshow_changed: BackendCommands['slideshow']['returnType'];
 };

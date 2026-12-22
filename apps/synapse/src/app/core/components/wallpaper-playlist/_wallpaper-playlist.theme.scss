@@ -35,6 +35,17 @@
 
   // The kept part outlined, the lost part dimmed — not hidden: what is cut is
   // worth seeing before it is cut.
+  // The one playing: the full primary, where the others have it faded.
+  wallpaper-playlist .wallpaper-playlist__entry--playing {
+    border-color: var(--syn-primary);
+    outline-color: var(--syn-primary);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__now {
+    background-color: var(--syn-primary);
+    color: var(--syn-on-primary);
+  }
+
   wallpaper-playlist .wallpaper-playlist__frame {
     border-color: var(--syn-primary);
     box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);

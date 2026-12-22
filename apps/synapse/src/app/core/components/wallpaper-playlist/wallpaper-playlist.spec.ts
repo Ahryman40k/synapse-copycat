@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import {
+	BackendApi,
+	emptySlideshow,
 	mockSlideshow,
 	mockWallpapers,
 	provideBackendApi,
@@ -18,14 +20,14 @@ const PINE = `${FOLDER}/pine-slope.jpg`;
  * The playlist on its own, the way a floating panel would hold it: no page
  * around it, and the store loaded by the host — here, by the test.
  */
-const setup = async (playlist: string[]) => {
+const setup = async (playlist: string[], enabled = true) => {
 	const rendered = await render(WallpaperPlaylist, {
 		providers: [
 			provideBackendApi(
 				withMock({
 					...unusedCommands(),
 					...mockWallpapers(),
-					...mockSlideshow({ directories: [FOLDER], playlist }),
+					...mockSlideshow({ directories: [FOLDER], playlist, enabled }),
 				}),
 			),
 		],
@@ -145,5 +147,70 @@ describe('WallpaperPlaylist', () => {
 		expect(screen.getByText('gone.jpg')).toBeVisible();
 		expect(screen.getByText('Not there right now')).toBeVisible();
 		expect(screen.queryByRole('img', { name: /colours/ })).toBeNull();
+	});
+
+	describe('the picture on the desktop', () => {
+		/** What the backend tells the window after a rotation. */
+		const rotateTo = (playing: string, playlist = [HARBOUR, PINE]) =>
+			TestBed.inject(BackendApi).emit('slideshow_changed', {
+				...emptySlideshow(),
+				enabled: true,
+				directories: [FOLDER],
+				playlist,
+				playing,
+			});
+
+		const card = (name: string) =>
+			screen
+				.getAllByRole('listitem')
+				.find((row) => row.textContent?.includes(name));
+
+		it('marks nothing before the first rotation', async () => {
+			await setup([HARBOUR, PINE]);
+
+			expect(screen.queryByText(/Now showing/)).toBeNull();
+			expect(document.querySelector('[aria-current]')).toBeNull();
+		});
+
+		it('follows the rotation as the backend announces it', async () => {
+			const { fixture } = await setup([HARBOUR, PINE]);
+
+			rotateTo(PINE);
+			fixture.detectChanges();
+
+			expect(card('Pine slope')?.getAttribute('aria-current')).toBe('true');
+			expect(card('Pine slope')?.textContent).toContain('Now showing');
+			expect(card('Harbour at dusk')?.hasAttribute('aria-current')).toBe(false);
+
+			rotateTo(HARBOUR);
+			fixture.detectChanges();
+			expect(card('Harbour at dusk')?.getAttribute('aria-current')).toBe(
+				'true',
+			);
+		});
+
+		it('takes only the position — an edit on its way is not overwritten', async () => {
+			const { fixture, library } = await setup([HARBOUR, PINE]);
+
+			// The reader has reordered; the backend's announcement still
+			// carries the old order.
+			await library.reorder(1, 0);
+			rotateTo(HARBOUR, [HARBOUR, PINE]);
+			fixture.detectChanges();
+
+			expect(names()).toEqual(['Pine slope', 'Harbour at dusk']);
+			expect(card('Harbour at dusk')?.getAttribute('aria-current')).toBe(
+				'true',
+			);
+		});
+
+		it('says "last shown" when the show is switched off', async () => {
+			const { fixture } = await setup([HARBOUR, PINE], false);
+
+			rotateTo(PINE);
+			fixture.detectChanges();
+
+			expect(card('Pine slope')?.textContent).toContain('Last shown');
+		});
 	});
 });

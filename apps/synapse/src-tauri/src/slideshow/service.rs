@@ -91,6 +91,16 @@ pub fn advance(show: &mut Slideshow, world: &mut World<'_>) -> Tick {
     Tick::Showed(next)
 }
 
+/// The arrangement sent, with the position the rotation holds.
+fn keep_position(mut sent: Slideshow, held: &Slideshow) -> Slideshow {
+    sent.playing = held.playing.clone();
+    sent
+}
+
+/// Told to the window after every rotation that moved: the whole show, as the
+/// `slideshow` command answers it, so one parser reads both.
+pub const SLIDESHOW_CHANGED: &str = "slideshow_changed";
+
 /// The running slideshow: its state, and the task that ticks it.
 pub struct Service {
     pub show: Arc<Mutex<Slideshow>>,
@@ -128,9 +138,15 @@ impl Service {
     }
 
     /// Replace the arrangement and write it down.
+    ///
+    /// ⚠️ **Except where the show is.** `playing` belongs to the rotation, not
+    /// to the interface: the window sends back the whole show on every edit,
+    /// carrying whatever `playing` it last heard of — and a tick may have
+    /// moved on since. Taking the window's copy rewound the show at every
+    /// reorder.
     pub async fn set(&self, show: Slideshow) {
         let mut held = self.show.lock().await;
-        *held = show;
+        *held = keep_position(show, &held);
         self.persist(&held);
     }
 
@@ -225,15 +241,26 @@ pub fn run(app: tauri::AppHandle) {
             }
 
             waited = std::time::Duration::ZERO;
-            match service.tick(&app.state::<RazerState>()).await {
-                Tick::Idle | Tick::HeldOnBattery => {}
+            let moved = match service.tick(&app.state::<RazerState>()).await {
+                Tick::Idle | Tick::HeldOnBattery => false,
                 Tick::Skipped(image) => {
                     eprintln!("warn: skipped {}", image.display());
+                    true
                 }
                 Tick::Showed(_) | Tick::ShowedAndStoppedEngine(_) => {
                     // A sweep's worth of thumbnails may have been written since
                     // the last one; this is the moment to drop the coldest.
                     crate::wallpapers::cache::evict();
+                    true
+                }
+            };
+
+            // Without this the window never learns where the show is: it
+            // reads the arrangement once, when the page opens.
+            if moved {
+                use tauri::Emitter;
+                if let Err(error) = app.emit(SLIDESHOW_CHANGED, service.current().await) {
+                    eprintln!("warn: could not emit {SLIDESHOW_CHANGED} — {error}");
                 }
             }
         }
@@ -280,6 +307,24 @@ mod tests {
             )
         };
         (outcome, shown)
+    }
+
+    #[test]
+    fn saving_the_arrangement_does_not_rewind_the_show() {
+        // The window last heard the show was on /a.jpg; a tick has since
+        // moved it to /b.jpg; then the window saves a reorder.
+        let mut held = show(&["/a.jpg", "/b.jpg", "/c.jpg"]);
+        held.playing = Some(PathBuf::from("/b.jpg"));
+        let mut sent = show(&["/c.jpg", "/a.jpg", "/b.jpg"]);
+        sent.playing = Some(PathBuf::from("/a.jpg"));
+
+        let kept = keep_position(sent, &held);
+        assert_eq!(kept.playing, Some(PathBuf::from("/b.jpg")));
+        assert_eq!(
+            kept.playlist[0],
+            PathBuf::from("/c.jpg"),
+            "the reorder is taken"
+        );
     }
 
     #[test]

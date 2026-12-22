@@ -21,8 +21,10 @@ export function mockSlideshow(
 
 	return {
 		slideshow: () => held,
+		// Where the show is stays the mock's, as it stays the backend's: the
+		// window's copy of `playing` can be older than the rotation.
 		set_slideshow: ({ show }) => {
-			held = show;
+			held = { ...show, playing: held.playing };
 			return null;
 		},
 	};

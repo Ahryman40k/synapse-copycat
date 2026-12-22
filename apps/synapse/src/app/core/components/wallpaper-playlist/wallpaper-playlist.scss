@@ -121,3 +121,22 @@ p {
   --syn-swatch-width: 100%;
   --syn-swatch-height: 0.75rem;
 }
+
+// The picture on the desktop: a tag in the preview's corner.
+.wallpaper-playlist__now {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  z-index: 1;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// An outline, not a thicker border: it takes no room, so this card stays the
+// size of the others.
+.wallpaper-playlist__entry--playing {
+  outline: 2px solid;
+  outline-offset: -1px;
+}

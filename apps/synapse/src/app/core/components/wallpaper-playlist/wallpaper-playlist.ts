@@ -56,6 +56,17 @@ export class WallpaperPlaylist {
 	protected readonly palettes = this.#library.palettes;
 
 	/**
+	 * The picture on the desktop — the one whose colours the show's groups
+	 * are playing. Its card is marked, for the eye and for `aria-current`.
+	 */
+	protected readonly playing = this.#library.playing;
+
+	/** A show switched off has stopped on its picture, not left it. */
+	protected readonly nowLabel = computed(() =>
+		this.#library.show().enabled ? '▶ Now showing' : 'Last shown',
+	);
+
+	/**
 	 * The screen's shape, width over height. Measured from the screen the
 	 * window is on unless given — a story shows a 32:9 one on any monitor.
 	 *

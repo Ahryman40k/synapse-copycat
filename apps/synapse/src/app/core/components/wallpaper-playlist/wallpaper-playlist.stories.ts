@@ -153,3 +153,22 @@ export const ASameShapeScreen: Story = {
 		template: '<wallpaper-playlist-story-host [screenRatio]="16 / 9" />',
 	}),
 };
+
+/**
+ * The show running, on its second picture: that card is marked, and its
+ * colours are the ones the show's groups are playing.
+ */
+export const NowShowing: Story = {
+	decorators: [
+		withShow({
+			playlist: SHOW,
+			enabled: true,
+			playing: path('Harbour at dusk'),
+		}),
+	],
+	play: async ({ canvasElement }) => {
+		const tag = await within(canvasElement).findByText('▶ Now showing');
+		await expect(tag.closest('li')).toHaveAttribute('aria-current', 'true');
+		await expect(tag.closest('li')).toHaveTextContent('Harbour at dusk');
+	},
+};
