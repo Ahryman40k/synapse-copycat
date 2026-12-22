@@ -77,10 +77,27 @@ pub fn spawn_razer(app: AppHandle) {
     });
 }
 
-/// The Twinkly poller's handle, so the watch can be turned off again.
+/// The Twinkly poller's handle, so the watch can be turned off again, and
+/// what it last announced, so a newcomer can be told.
 #[derive(Default)]
 pub struct TwinklyWatch {
     task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    /// The poller only speaks on a change. An interface that reloads — a
+    /// webview refresh, the dev server's live reload — comes back empty, and
+    /// the strips have not changed, so without this it waits forever.
+    last: std::sync::Mutex<Option<Vec<TwinklyDevice>>>,
+}
+
+impl TwinklyWatch {
+    fn last(&self) -> Option<Vec<TwinklyDevice>> {
+        self.last.lock().map(|last| last.clone()).unwrap_or_default()
+    }
+
+    fn remember(&self, found: Option<Vec<TwinklyDevice>>) {
+        if let Ok(mut last) = self.last.lock() {
+            *last = found;
+        }
+    }
 }
 
 /// Start or stop the Twinkly poller — the backend half of the sources switch.
@@ -91,17 +108,27 @@ pub async fn set_twinkly_watch(app: AppHandle, watch: &TwinklyWatch, enabled: bo
         if let Some(task) = task.take() {
             task.abort();
         }
+        // Stale the moment the sweeps stop; the next watch starts from nothing.
+        watch.remember(None);
         return;
     }
     if task.is_some() {
-        // Already watching. Idempotent, because the frontend re-asserts its
-        // preference at startup without knowing whether it is the first to.
+        // Already watching — no second poller, because the frontend re-asserts
+        // its preference at startup without knowing whether it is the first
+        // to. But that frontend may be a reloaded one holding nothing, so it
+        // is told what the running poller already knows.
+        if let Some(found) = watch.last() {
+            if let Err(error) = app.emit(TWINKLY_DEVICES_CHANGED, &found) {
+                eprintln!("warn: could not emit {TWINKLY_DEVICES_CHANGED} — {error}");
+            }
+        }
         return;
     }
 
     let handle = app.clone();
     *task = Some(tauri::async_runtime::spawn(async move {
         let state = handle.state::<RazerState>();
+        let watch = handle.state::<TwinklyWatch>();
         // What was last announced. `None` makes the first sweep always emit —
         // the interface may be holding a list from before this watch started.
         let mut known: Option<Vec<TwinklyDevice>> = None;
@@ -127,6 +154,7 @@ pub async fn set_twinkly_watch(app: AppHandle, watch: &TwinklyWatch, enabled: bo
                         if let Err(error) = handle.emit(TWINKLY_DEVICES_CHANGED, &found) {
                             eprintln!("warn: could not emit {TWINKLY_DEVICES_CHANGED} — {error}");
                         }
+                        watch.remember(Some(found.clone()));
                         known = Some(found);
                     }
                 }
