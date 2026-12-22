@@ -151,6 +151,7 @@
 			"executor": "@nx/web:file-server",
 			"options": {
 				"staticFilePath": "dist/storybook/synapse",
+				"host": "127.0.0.1",
 				"port": 6006,
 				"spa": true,
 				"watch": false
