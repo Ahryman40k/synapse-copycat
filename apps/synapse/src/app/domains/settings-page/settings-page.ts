@@ -58,6 +58,7 @@ export class SettingsPage {
 	protected readonly sources = this.#store.sources;
 	protected readonly machine = this.#store.machine;
 	protected readonly displays = this.#store.displays;
+	protected readonly inputStatus = this.#store.inputStatus;
 	protected readonly compositor = this.#store.compositor;
 
 	/** What discovery already holds — Twinkly is built in, nothing to ask. */

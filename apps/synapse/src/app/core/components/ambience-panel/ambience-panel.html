@@ -184,6 +184,125 @@
     }
   </div>
 
+  <!-- ── reaction ───────────────────────────────────────────────────────── -->
+  <!--
+    The fourth channel, laid over the other three: what a press does. Off, the
+    ambience is what it always was. The keys are read from Razer devices only,
+    and only while a group that reacts is running.
+  -->
+  <div class="ambience-panel__channel">
+    <syn-switch
+      labelPosition="before"
+      [checked]="!!reaction()"
+      [disabled]="disabled()"
+      (checkedChange)="onReacts($event)"
+    >
+      React to presses
+    </syn-switch>
+
+    @if (reaction(); as reaction) {
+      <div class="ambience-panel__settings">
+        <syn-select
+          ariaLabel="Reaction colour"
+          [options]="reactionColours"
+          [value]="reaction.colour.kind"
+          [disabled]="disabled()"
+          (valueChange)="onReactionColourKind($event)"
+        >
+          Colour
+        </syn-select>
+        @if (reaction.colour.kind === 'fixed') {
+          <syn-color-picker
+            ariaLabel="Reaction colour value"
+            [value]="reaction.colour.rgb"
+            [disabled]="disabled()"
+            (valueChange)="onReactionColour($event)"
+          ></syn-color-picker>
+        }
+        <syn-slider
+          ariaLabel="Key fade"
+          [min]="1"
+          [max]="30"
+          [value]="tenths(reaction.key)"
+          [disabled]="disabled()"
+          (valueChange)="onReactionTime('key', $event)"
+        ></syn-slider>
+      </div>
+
+      <div class="ambience-panel__settings">
+        <syn-select
+          ariaLabel="Spread"
+          [options]="spreads"
+          [value]="reaction.spread.type"
+          [disabled]="disabled()"
+          (valueChange)="onSpreadKind($event)"
+        >
+          Around it
+        </syn-select>
+        @if (travelling(); as spread) {
+          <syn-slider
+            ariaLabel="Spread speed"
+            [min]="10"
+            [max]="300"
+            [value]="percent(spread.speed)"
+            [disabled]="disabled()"
+            (valueChange)="onSpread('speed', $event)"
+          ></syn-slider>
+          <syn-slider
+            ariaLabel="Spread width"
+            [min]="1"
+            [max]="50"
+            [value]="percent(spread.width)"
+            [disabled]="disabled()"
+            (valueChange)="onSpread('width', $event)"
+          ></syn-slider>
+        }
+        @if (reaction.spread.type !== 'none') {
+          <syn-slider
+            ariaLabel="Spread fade"
+            [min]="1"
+            [max]="30"
+            [value]="tenths(reaction.fade)"
+            [disabled]="disabled()"
+            (valueChange)="onReactionTime('fade', $event)"
+          ></syn-slider>
+        }
+      </div>
+
+      @if (reaction.spread.type !== 'none') {
+        <!--
+          The blast radius. Limited, the spread stops at that distance on the
+          struck device; unlimited, it goes everywhere — and the rest of the
+          group, which has no keys, flashes with it.
+        -->
+        <div class="ambience-panel__settings">
+          <syn-switch
+            labelPosition="before"
+            [checked]="reaction.reach !== null"
+            [disabled]="disabled()"
+            (checkedChange)="onLimited($event)"
+          >
+            Limit the reach
+          </syn-switch>
+          @if (reaction.reach !== null) {
+            <syn-slider
+              ariaLabel="Reach"
+              [min]="1"
+              [max]="100"
+              [value]="percent(reaction.reach)"
+              [disabled]="disabled()"
+              (valueChange)="onReach($event)"
+            ></syn-slider>
+          } @else {
+            <span class="ambience-panel__note"
+              >Everywhere — the rest of the group flashes too.</span
+            >
+          }
+        </div>
+      }
+    }
+  </div>
+
   <!-- ── brightness ─────────────────────────────────────────────────────── -->
   <div class="ambience-panel__channel">
     <syn-select

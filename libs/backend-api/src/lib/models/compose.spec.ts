@@ -1,7 +1,14 @@
 import { safeParse } from 'valibot';
-import { MotionSource, rainbowColour, still } from './ambience';
-import type { Ambience, Direction } from './ambience';
-import { at, composeMatrix, composeStrip, hash, hueToRgb } from './compose';
+import { Ambience, MotionSource, rainbowColour, still } from './ambience';
+import type { Direction, Reaction, Spread } from './ambience';
+import {
+	at,
+	composeMatrix,
+	composeStrip,
+	hash,
+	hueToRgb,
+	type Press,
+} from './compose';
 
 /**
  * The same properties the Rust compositor is tested on.
@@ -391,5 +398,115 @@ describe('composeMatrix', () => {
 		// The same figures are asserted in `ambience.rs`.
 		expect(hash(0)).toBe(0);
 		expect(hash(1)).toBe(1_753_845_952);
+	});
+});
+
+/**
+ * The reaction channel, on a dark base so what lights is the reaction alone.
+ * The same cases as `razer::engine::reaction`'s tests, under the same names.
+ */
+describe('reaction', () => {
+	const WHITE = '#ffffff';
+
+	const reacting = (spread: Spread, reach: number | null = null): Ambience => {
+		const reaction: Reaction = {
+			colour: { kind: 'fixed', rgb: WHITE },
+			key: 1000,
+			spread,
+			fade: 1000,
+			reach,
+		};
+		return { ...still(RED), motion: { type: 'reactive' }, reaction };
+	};
+
+	const struck = (row: number, column: number, age: number): Press => ({
+		struck: { kind: 'key', row, column },
+		age,
+	});
+
+	/** One pixel of a 6×22 keyboard. */
+	const pixel = (
+		ambience: Ambience,
+		presses: Press[],
+		row: number,
+		column: number,
+	) => composeMatrix(ambience, 6, 22, at(0), presses)[row][column];
+
+	/** How lit a pixel is, 0 to 1, read off the white it was tinted with. */
+	const lit = (...args: Parameters<typeof pixel>) =>
+		Number.parseInt(pixel(...args).slice(1, 3), 16) / 255;
+
+	it('is dark until something is pressed', () => {
+		const frame = composeMatrix(reacting({ type: 'none' }), 6, 22, at(0));
+		expect(new Set(frame.flat())).toEqual(new Set([BLACK]));
+	});
+
+	it('the struck key lights and fades', () => {
+		const only = reacting({ type: 'none' });
+		expect(pixel(only, [struck(3, 5, 0)], 3, 5)).toBe(WHITE);
+		expect(lit(only, [struck(3, 5, 0.5)], 3, 5)).toBeCloseTo(0.5, 1);
+		expect(pixel(only, [struck(3, 5, 1.5)], 3, 5)).toBe(BLACK);
+		expect(pixel(only, [struck(3, 5, 0)], 3, 6)).toBe(BLACK);
+	});
+
+	it('a ripple opens out from the key', () => {
+		const ripple = reacting({ type: 'ripple', speed: 1, width: 0.05 });
+		const press = [struck(3, 10, 5 / 22)];
+		expect(lit(ripple, press, 3, 15)).toBeGreaterThan(0.5);
+		expect(lit(ripple, press, 3, 5)).toBeGreaterThan(0.5);
+		expect(pixel(ripple, press, 3, 12)).toBe(BLACK);
+	});
+
+	it('a wave runs along the row whatever the row', () => {
+		const wave = reacting({ type: 'wave', speed: 1, width: 0.05 });
+		const press = [struck(3, 10, 5 / 22)];
+		expect(lit(wave, press, 0, 15)).toBeGreaterThan(0.5);
+		expect(lit(wave, press, 5, 15)).toBeGreaterThan(0.5);
+	});
+
+	it('a radius stops the spread and keeps the group out', () => {
+		const near = reacting({ type: 'flash' }, 3 / 22);
+		const press = [struck(3, 10, 0)];
+		expect(lit(near, press, 3, 12)).toBeGreaterThan(0);
+		expect(pixel(near, press, 3, 15)).toBe(BLACK);
+
+		const elsewhere: Press[] = [{ struck: { kind: 'elsewhere' }, age: 0 }];
+		expect(pixel(near, elsewhere, 0, 0)).toBe(BLACK);
+		expect(pixel(reacting({ type: 'flash' }), elsewhere, 0, 0)).toBe(WHITE);
+	});
+
+	it('a click lights the whole device', () => {
+		const only = reacting({ type: 'none' });
+		const click: Press[] = [{ struck: { kind: 'whole' }, age: 0 }];
+		expect(composeMatrix(only, 1, 1, at(0), click)[0][0]).toBe(WHITE);
+	});
+
+	it("takes the ambience's own colour when asked to", () => {
+		const own: Ambience = {
+			...reacting({ type: 'none' }),
+			reaction: {
+				colour: { kind: 'ambience' },
+				key: 1000,
+				spread: { type: 'none' },
+				fade: 1000,
+				reach: null,
+			},
+		};
+		expect(pixel(own, [struck(3, 5, 0)], 3, 5)).toBe(RED);
+	});
+
+	it('crosses the boundary in milliseconds, and absent is none', () => {
+		const wire = {
+			...still(RED),
+			reaction: {
+				colour: { kind: 'fixed', rgb: WHITE },
+				key: 800,
+				spread: { type: 'ripple', speed: 1.5, width: 0.1 },
+				fade: 1200,
+				reach: null,
+			},
+		};
+		expect(safeParse(Ambience, wire).success).toBe(true);
+		expect(safeParse(Ambience, still(RED)).success).toBe(true);
 	});
 });

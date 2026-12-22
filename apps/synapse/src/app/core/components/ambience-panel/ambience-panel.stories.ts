@@ -339,3 +339,56 @@ export const Starlight: Story = {
 		).toHaveValue('15');
 	},
 };
+
+/**
+ * "Reactive" in the motion menu: dark until pressed. Choosing it turns the
+ * fourth channel on, since dark with nothing to light it would be a group
+ * switched off by another name; the reaction can then be tuned, and its reach
+ * limited to a blast radius.
+ */
+export const Reactive: Story = {
+	name: 'Reacting to presses',
+	decorators: [moduleMetadata({ imports: [AmbiencePanelStoryHost] })],
+	render: () => ({ template: '<ambience-panel-story-host />' }),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const bound = () =>
+			canvasElement.querySelector('[data-testid="bound"]')?.textContent ?? '';
+
+		const motion = canvas.getByRole('combobox', {
+			name: 'Motion source',
+		}) as HTMLSelectElement;
+		motion.value = 'reactive';
+		motion.dispatchEvent(new Event('change'));
+
+		await waitFor(() => expect(bound()).toContain('"reactive"'));
+		await waitFor(() => expect(bound()).toContain('"ripple"'));
+		await expect(
+			canvas.getByRole('switch', { name: 'React to presses' }),
+		).toBeChecked();
+
+		const spread = canvas.getByRole('combobox', {
+			name: 'Spread',
+		}) as HTMLSelectElement;
+		spread.value = 'flash';
+		spread.dispatchEvent(new Event('change'));
+		await waitFor(() => expect(bound()).toContain('"flash"'));
+		await expect(
+			canvas.queryByRole('slider', { name: 'Spread speed' }),
+		).not.toBeInTheDocument();
+
+		await userEvent.click(
+			canvas.getByRole('switch', { name: 'Limit the reach' }),
+		);
+		await waitFor(() => expect(bound()).toContain('"reach": 0.2'));
+		await expect(canvas.getByRole('slider', { name: 'Reach' })).toHaveValue(
+			'20',
+		);
+
+		await userEvent.click(
+			canvas.getByRole('switch', { name: 'React to presses' }),
+		);
+		await waitFor(() => expect(bound()).not.toContain('"ripple"'));
+		await waitFor(() => expect(bound()).not.toContain('"flash"'));
+	},
+};

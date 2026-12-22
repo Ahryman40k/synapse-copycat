@@ -149,6 +149,9 @@ export function makeAppConfig(config: Config) {
 				// The bench's screens: a 32:9 Samsung on, the laptop panel off —
 				// the switched-off one is what the list is for. A compositor
 				// chosen in the settings is honoured, as the backend does.
+				// No input nodes in a browser: the previews hear this window's
+				// keys instead, which is what the row in the settings says.
+				input_access: { state: 'unsupported', devices: [] },
 				displays: ({ compositor }) => ({
 					state: 'listed',
 					compositor:

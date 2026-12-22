@@ -638,3 +638,10 @@ mod machine_tests {
         );
     }
 }
+
+/// What the reaction channel can hear: whether presses are being read, from
+/// which devices, or why not.
+#[tauri::command]
+pub async fn input_access() -> Result<crate::input::InputStatus, BackendError> {
+    Ok(crate::input::status())
+}

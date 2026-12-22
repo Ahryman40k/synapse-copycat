@@ -85,3 +85,9 @@ h2 {
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+// A line of explanation beside a control — what "unlimited" reaches.
+.ambience-panel__note {
+  align-self: center;
+  font-size: 0.8125rem;
+}

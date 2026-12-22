@@ -41,6 +41,7 @@ pub mod cadence;
 pub mod frame;
 pub mod group;
 pub mod painter;
+pub mod reaction;
 pub mod runner;
 
 use std::sync::Arc;
@@ -124,6 +125,7 @@ impl Engine {
         let (sender, receiver) = watch::channel(ambience);
         let mut attached = Vec::new();
         let mut skipped = Vec::new();
+        let group: Arc<[String]> = Arc::from(serials);
 
         for serial in serials {
             match Runner::attach(backend.clone(), strips, serial.clone()).await {
@@ -139,6 +141,7 @@ impl Engine {
                         every: 1,
                     });
 
+                    let runner = runner.in_group(Arc::clone(&group));
                     let task = tokio::spawn(runner.run(receiver.clone(), cadence, Some(report)));
                     attached.push(Attached {
                         serial: serial.clone(),

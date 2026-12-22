@@ -6,6 +6,7 @@ import {
 	maxValue,
 	minLength,
 	minValue,
+	nullable,
 	number,
 	object,
 	optional,
@@ -172,7 +173,18 @@ export const Starlight = object({
 	twinkle: pipe(number(), minValue(50)),
 });
 
-export const MotionSource = variant('type', [NoMotion, Wave, Pulse, Starlight]);
+/**
+ * Dark until something is pressed: the reaction channel alone lights it.
+ */
+export const Reactive = object({ type: literal('reactive') });
+
+export const MotionSource = variant('type', [
+	NoMotion,
+	Wave,
+	Pulse,
+	Starlight,
+	Reactive,
+]);
 export type MotionSource = InferOutput<typeof MotionSource>;
 
 // ── brightness ───────────────────────────────────────────────────────────────
@@ -191,12 +203,53 @@ export const Circadian = object({
 export const BrightnessSource = variant('type', [FixedBrightness, Circadian]);
 export type BrightnessSource = InferOutput<typeof BrightnessSource>;
 
-// ── the three together ───────────────────────────────────────────────────────
+// ── reaction ─────────────────────────────────────────────────────────────────
+
+/** The reaction's colour: the ambience's own at that place, or one chosen. */
+export const ReactionColour = variant('kind', [
+	object({ kind: literal('ambience') }),
+	object({ kind: literal('fixed'), rgb: HexColor }),
+]);
+export type ReactionColour = InferOutput<typeof ReactionColour>;
+
+/**
+ * How a press reaches the keys around it. Speeds and widths are in device
+ * widths (per second), so a ring is round on a keyboard.
+ */
+export const Spread = variant('type', [
+	object({ type: literal('none') }),
+	object({ type: literal('ripple'), speed: number(), width: number() }),
+	object({ type: literal('wave'), speed: number(), width: number() }),
+	object({ type: literal('flash') }),
+]);
+export type Spread = InferOutput<typeof Spread>;
+
+/**
+ * What a press does, laid over the ambience: the struck key lights and fades
+ * over `key` ms; the spread fades over `fade` ms and goes as far as `reach`
+ * device widths — `null` is everywhere, the rest of the group included.
+ */
+export const Reaction = object({
+	colour: ReactionColour,
+	key: pipe(number(), minValue(0)),
+	spread: Spread,
+	fade: pipe(number(), minValue(0)),
+	reach: nullable(number()),
+});
+export type Reaction = InferOutput<typeof Reaction>;
+
+// ── the four together ────────────────────────────────────────────────────────
 
 export const Ambience = object({
 	colour: ColourSource,
 	motion: MotionSource,
 	brightness: BrightnessSource,
+	/**
+	 * Absent, or `null`, when the ambience does not react — every group saved
+	 * before there was one, and most literals in this codebase. Rust reads both
+	 * as `None`.
+	 */
+	reaction: optional(nullable(Reaction)),
 });
 export type Ambience = InferOutput<typeof Ambience>;
 

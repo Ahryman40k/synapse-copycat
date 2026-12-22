@@ -1,6 +1,7 @@
 pub mod capability;
 mod commands;
 mod discovery;
+mod input;
 mod lifecycle;
 mod mcp;
 pub mod razer;
@@ -44,6 +45,8 @@ pub fn run() {
             // the tab is left, and a slideshow that stops when you look away
             // is not one.
             slideshow::service::run(app.handle().clone());
+            // Opens nothing until a running group reacts.
+            input::start();
 
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -73,6 +76,7 @@ pub fn run() {
             commands::slideshow,
             commands::set_slideshow,
             commands::step_slideshow,
+            commands::input_access,
             commands::wallpaper_fits,
             commands::wallpaper_setters,
             commands::machine,

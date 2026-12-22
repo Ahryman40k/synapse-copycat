@@ -11,6 +11,8 @@ import type {
 	ColourSource,
 	Direction,
 	MotionSource,
+	Reaction,
+	Spread,
 } from '@synapse-copycat/backend-api';
 import {
 	type SelectOption,
@@ -19,6 +21,7 @@ import {
 	Panel,
 	Select,
 	SliderComponent,
+	SwitchComponent,
 } from '@synapse-copycat/ui';
 
 /**
@@ -66,7 +69,37 @@ const MOTION_SOURCES: readonly SelectOption[] = [
 	{ value: 'wave', label: 'Wave' },
 	{ value: 'pulse', label: 'Pulse' },
 	{ value: 'starlight', label: 'Starlight' },
+	// Dark until a press: the reaction alone lights it.
+	{ value: 'reactive', label: 'Reactive' },
 ];
+
+const REACTION_COLOURS: readonly SelectOption[] = [
+	{ value: 'ambience', label: "The ambience's colour" },
+	{ value: 'fixed', label: 'One colour' },
+];
+
+const SPREADS: readonly SelectOption[] = [
+	{ value: 'none', label: 'The key only' },
+	{ value: 'ripple', label: 'A ripple' },
+	{ value: 'wave', label: 'A wave along the row' },
+	{ value: 'flash', label: 'A flash' },
+];
+
+/** What a reaction starts as: a ripple a width a second, everywhere. */
+const REACTION_DEFAULT: Reaction = {
+	colour: { kind: 'ambience' },
+	key: 800,
+	spread: { type: 'ripple', speed: 1, width: 0.08 },
+	fade: 1000,
+	reach: null,
+};
+
+const SPREAD_DEFAULTS: Record<Spread['type'], Spread> = {
+	none: { type: 'none' },
+	ripple: { type: 'ripple', speed: 1, width: 0.08 },
+	wave: { type: 'wave', speed: 1, width: 0.08 },
+	flash: { type: 'flash' },
+};
 
 const BRIGHTNESS_SOURCES: readonly SelectOption[] = [
 	{ value: 'fixed', label: 'One level' },
@@ -95,6 +128,7 @@ const DEFAULTS = {
 		// A third of the LEDs, each rising and fading over a second and a half:
 		// a sky, not a strobe.
 		starlight: { type: 'starlight', density: 0.3, twinkle: 1500 },
+		reactive: { type: 'reactive' },
 	},
 	brightness: {
 		fixed: { type: 'fixed', level: 1 },
@@ -106,7 +140,14 @@ const DEFAULTS = {
 	selector: 'ambience-panel',
 	templateUrl: './ambience-panel.html',
 	styleUrl: './ambience-panel.scss',
-	imports: [Panel, Select, SliderComponent, ColorPicker, DirectionPicker],
+	imports: [
+		Panel,
+		Select,
+		SliderComponent,
+		SwitchComponent,
+		ColorPicker,
+		DirectionPicker,
+	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AmbiencePanel {
@@ -182,6 +223,17 @@ export class AmbiencePanel {
 		const motion = this.motion();
 		return motion.type === 'starlight' ? motion : undefined;
 	});
+	protected readonly reactionColours = REACTION_COLOURS;
+	protected readonly spreads = SPREADS;
+	protected readonly reaction = computed(
+		() => this.ambience().reaction ?? undefined,
+	);
+	protected readonly travelling = computed(() => {
+		const spread = this.reaction()?.spread;
+		return spread?.type === 'ripple' || spread?.type === 'wave'
+			? spread
+			: undefined;
+	});
 	protected readonly fixedLevel = computed(() => {
 		const brightness = this.brightness();
 		return brightness.type === 'fixed' ? brightness : undefined;
@@ -208,7 +260,70 @@ export class AmbiencePanel {
 		this.#patch({
 			motion: (this.#remembered.motion.get(kind as MotionKind) ??
 				DEFAULTS.motion[kind as MotionKind]) as MotionSource,
+			// Dark with nothing to light it would be a group switched off by
+			// another name: choosing "reactive" turns the reaction on.
+			...(kind === 'reactive' && !this.reaction()
+				? { reaction: REACTION_DEFAULT }
+				: {}),
 		});
+	}
+
+	// ── the reaction ──────────────────────────────────────────────────────────
+
+	protected onReacts(reacts: boolean): void {
+		this.#patch({
+			reaction: reacts ? REACTION_DEFAULT : null,
+			// The other way round from choosing "reactive": dark with nothing to
+			// light it any more goes back to still.
+			...(!reacts && this.motion().type === 'reactive'
+				? { motion: DEFAULTS.motion.none }
+				: {}),
+		});
+	}
+
+	protected onReactionColourKind(kind: string | undefined): void {
+		const reaction = this.reaction();
+		if (!reaction || !kind) return;
+		this.#patchReaction({
+			colour:
+				kind === 'fixed'
+					? { kind: 'fixed', rgb: '#ffffff' }
+					: { kind: 'ambience' },
+		});
+	}
+
+	protected onReactionColour(rgb: string | undefined): void {
+		if (rgb) this.#patchReaction({ colour: { kind: 'fixed', rgb } });
+	}
+
+	/** Tenths of a second on the slider, milliseconds on the wire. */
+	protected onReactionTime(field: 'key' | 'fade', tenths: number): void {
+		this.#patchReaction({ [field]: Math.max(100, tenths * 100) });
+	}
+
+	protected onSpreadKind(kind: string | undefined): void {
+		if (!kind) return;
+		this.#patchReaction({ spread: SPREAD_DEFAULTS[kind as Spread['type']] });
+	}
+
+	/** Percent of a device width on the slider. */
+	protected onSpread(field: 'speed' | 'width', value: number): void {
+		const spread = this.travelling();
+		if (!spread) return;
+		this.#patchReaction({ spread: { ...spread, [field]: value / 100 } });
+	}
+
+	protected onLimited(limited: boolean): void {
+		this.#patchReaction({ reach: limited ? 0.2 : null });
+	}
+
+	protected onReach(value: number): void {
+		this.#patchReaction({ reach: value / 100 });
+	}
+
+	#patchReaction(part: Partial<Reaction>): void {
+		const reaction = this.reaction();
+		if (reaction) this.#patch({ reaction: { ...reaction, ...part } });
 	}
 
 	protected onBrightnessKind(kind: string | undefined): void {

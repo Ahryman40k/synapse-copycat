@@ -8,7 +8,15 @@ import {
 	input,
 	signal,
 } from '@angular/core';
-import { type Ambience, at, composeMatrix } from '@synapse-copycat/backend-api';
+import {
+	type Ambience,
+	at,
+	composeMatrix,
+	lasts,
+	type Press,
+	type Struck,
+} from '@synapse-copycat/backend-api';
+import { keyPosition } from '../../models/key-matrix';
 
 /**
  * What an ambience looks like, drawn here rather than on a device.
@@ -33,6 +41,8 @@ import { type Ambience, at, composeMatrix } from '@synapse-copycat/backend-api';
 		'[attr.aria-label]': 'ariaLabel()',
 		'[class.ambience-preview--grid]': 'rows() > 1',
 		'[style.grid-template-columns]': "'repeat(' + columns() + ', 1fr)'",
+		'(window:keydown)': 'onKey($event)',
+		'(click)': 'onClick()',
 	},
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -57,14 +67,56 @@ export class AmbiencePreview {
 
 	private readonly seconds = signal(0);
 
-	protected readonly cells = computed(() =>
-		composeMatrix(
-			this.ambience(),
+	/** Presses heard, and when — in the preview's own seconds. */
+	readonly #presses = signal<readonly { struck: Struck; at: number }[]>([]);
+
+	protected readonly cells = computed(() => {
+		const ambience = this.ambience();
+		const now = this.seconds();
+		const reaction = ambience.reaction;
+		const presses: Press[] = reaction
+			? this.#presses()
+					.map(({ struck, at: when }) => ({ struck, age: now - when }))
+					.filter(({ age }) => age >= 0 && age <= lasts(reaction))
+			: [];
+		return composeMatrix(
+			ambience,
 			this.rows(),
 			this.columns(),
-			at(this.seconds()),
-		).flat(),
-	);
+			at(now),
+			presses,
+		).flat();
+	});
+
+	/**
+	 * The browser's keys stand in for the keyboard's, so a reaction can be
+	 * tried with no device and no daemon — the mock path, which is the first
+	 * one. On a grid tall enough to be a keyboard the key lights where it sits;
+	 * on a strip, the whole strip answers.
+	 */
+	protected onKey(event: KeyboardEvent): void {
+		if (!this.ambience().reaction || event.repeat) return;
+		const place = this.rows() >= 6 ? keyPosition(event.code) : undefined;
+		this.#press(
+			place
+				? { kind: 'key', row: place[0], column: place[1] }
+				: { kind: 'whole' },
+		);
+	}
+
+	/** A click on the preview is a click on a mouse: the whole device. */
+	protected onClick(): void {
+		if (this.ambience().reaction) this.#press({ kind: 'whole' });
+	}
+
+	#press(struck: Struck): void {
+		const now = this.seconds();
+		this.#presses.update((presses) => [
+			// Older than any reaction lasts: forgotten.
+			...presses.filter(({ at: when }) => now - when < 10),
+			{ struck, at: now },
+		]);
+	}
 
 	constructor() {
 		const destroyRef = inject(DestroyRef);

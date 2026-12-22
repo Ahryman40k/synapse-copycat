@@ -44,6 +44,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::frame::{Frame, Geometry, Rgb};
+use super::reaction::{Press, Reaction};
 
 /// The instant a frame is being composed for.
 ///
@@ -267,6 +268,11 @@ pub enum MotionSource {
         #[serde(with = "millis")]
         period: Duration,
     },
+    /// Dark until something is pressed: everything off, and the reaction
+    /// channel alone lights it. What "reactive" means as a motion — the
+    /// ambience's colour still decides what a press shows, when the reaction
+    /// takes its colour from it.
+    Reactive,
     /// Stars: LEDs lighting up and fading out at random, here and there.
     ///
     /// ⚠️ **Random, and still a pure function of the instant.** Each LED's
@@ -306,12 +312,17 @@ pub struct Ambience {
     pub colour: ColourSource,
     pub motion: MotionSource,
     pub brightness: BrightnessSource,
+    /// What a press does, laid over the other three. Absent from an ambience
+    /// that does not react — and from every group saved before there was one.
+    #[serde(default)]
+    pub reaction: Option<Reaction>,
 }
 
 impl Ambience {
     /// What "static, one colour" means in this model: no movement, no curve.
     pub fn still(colour: Rgb) -> Self {
         Self {
+            reaction: None,
             colour: ColourSource::fixed(colour),
             motion: MotionSource::None,
             brightness: BrightnessSource::Fixed { level: 1.0 },
@@ -319,6 +330,12 @@ impl Ambience {
     }
 
     pub fn compose(&self, geometry: Geometry, tick: Tick) -> Frame {
+        self.compose_with(geometry, tick, &[])
+    }
+
+    /// The frame, with the presses the reaction channel answers. Still pure:
+    /// the presses are an argument, as the instant is.
+    pub fn compose_with(&self, geometry: Geometry, tick: Tick, presses: &[Press]) -> Frame {
         let mut frame = Frame::black(geometry);
         let level = self.brightness.level(tick);
 
@@ -336,7 +353,16 @@ impl Ambience {
         for row in 0..geometry.rows {
             for (column, hue) in hues.iter().enumerate() {
                 let intensity = self.motion.at(row, column as u8, geometry, tick);
-                frame.set(row, column as u8, hue.scaled(intensity * level));
+                let mut pixel = hue.scaled(intensity * level);
+                // Over the ambience, at the brighter of the two in each channel:
+                // a wave keeps running under the presses.
+                if let (Some(reaction), false) = (&self.reaction, presses.is_empty()) {
+                    let strength = reaction.at(row, column as u8, geometry, presses);
+                    if strength > 0.0 {
+                        pixel = pixel.lighter(reaction.colour(*hue).scaled(strength * level));
+                    }
+                }
+                frame.set(row, column as u8, pixel);
             }
         }
         frame
@@ -414,6 +440,7 @@ impl MotionSource {
     fn at(self, row: u8, column: u8, geometry: Geometry, tick: Tick) -> f32 {
         match self {
             Self::None => 1.0,
+            Self::Reactive => 0.0,
 
             Self::Wave {
                 laps_per_second,
@@ -596,6 +623,7 @@ mod tests {
     #[test]
     fn an_ambience_crosses_the_boundary_as_tagged_objects() {
         let ambience = Ambience {
+            reaction: None,
             colour: ColourSource::rainbow(0.2, 1.0),
             motion: MotionSource::Wave {
                 laps_per_second: 0.5,
@@ -613,7 +641,7 @@ mod tests {
             json,
             r##"{"colour":{"type":"palette","colours":["#ff0000","#ffff00","#00ff00","#00ffff","#0000ff","#ff00ff"],"turnsPerSecond":0.2,"repeats":1.0,"origin":{"kind":"rainbow"}},"##.to_owned()
                 + r#""motion":{"type":"wave","lapsPerSecond":0.5,"width":0.2,"direction":"right"},"#
-                + r#""brightness":{"type":"circadian","day":1.0,"night":0.2}}"#
+                + r#""brightness":{"type":"circadian","day":1.0,"night":0.2},"reaction":null}"#
         );
         assert_eq!(serde_json::from_str::<Ambience>(&json).unwrap(), ambience);
     }
@@ -999,6 +1027,7 @@ mod tests {
         // The point of the whole model: hue from one source, movement from a
         // second, level from a third, all at once.
         let ambience = Ambience {
+            reaction: None,
             colour: ColourSource::rainbow(0.2, 1.0),
             motion: MotionSource::Wave {
                 laps_per_second: 0.5,
@@ -1044,6 +1073,7 @@ mod tests {
 
     fn palette(colours: &[Rgb]) -> Ambience {
         Ambience {
+            reaction: None,
             colour: ColourSource::Palette {
                 colours: colours.to_vec(),
                 turns_per_second: 0.0,
@@ -1242,6 +1272,7 @@ mod tests {
         // The point of the source: it is a colour, so every motion and every
         // brightness still applies to it.
         let ambience = Ambience {
+            reaction: None,
             colour: ColourSource::Palette {
                 colours: vec![RED, BLUE],
                 turns_per_second: 0.0,

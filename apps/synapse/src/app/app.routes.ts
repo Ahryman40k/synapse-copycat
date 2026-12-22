@@ -51,6 +51,8 @@ export const machineResolver: ResolveFn<Machine | undefined> = () => {
 	// The displays too: a screen switched on or off since is just as much
 	// what someone opening the page is checking.
 	store.getDisplays();
+	// And whether presses are heard: a group that reacts may have started.
+	store.getInputAccess();
 	return store.machine();
 };
 

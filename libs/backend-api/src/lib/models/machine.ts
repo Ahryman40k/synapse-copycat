@@ -1,4 +1,5 @@
 import {
+	array,
 	type InferOutput,
 	integer,
 	literal,
@@ -6,6 +7,7 @@ import {
 	nullable,
 	number,
 	object,
+	picklist,
 	pipe,
 	string,
 	variant,
@@ -40,3 +42,14 @@ export const Machine = object({
 	openrazer: DaemonStatus,
 });
 export type Machine = InferOutput<typeof Machine>;
+
+/**
+ * What the reaction channel can hear — `input/mod.rs::InputStatus`. Presses
+ * are read only while a running group reacts, so `idle` is the usual answer.
+ */
+export const InputStatus = object({
+	state: picklist(['idle', 'reading', 'denied', 'noDevice', 'unsupported']),
+	/** The participants whose presses are being read. */
+	devices: array(string()),
+});
+export type InputStatus = InferOutput<typeof InputStatus>;

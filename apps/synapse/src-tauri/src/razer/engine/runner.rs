@@ -101,6 +101,9 @@ pub struct Runner {
     backend: Option<Arc<dyn DeviceBackend>>,
     serial: String,
     surface: Surface,
+    /// Everyone drawing the same ambience, this device included: a press on
+    /// any of them is one this device may answer.
+    group: Arc<[String]>,
 }
 
 impl Runner {
@@ -138,6 +141,7 @@ impl Runner {
                 backend,
                 serial,
                 surface,
+                group: Arc::from([]),
             });
         }
 
@@ -166,7 +170,14 @@ impl Runner {
             backend,
             serial,
             surface,
+            group: Arc::from([]),
         })
+    }
+
+    /// Who else draws this ambience — whose presses this device answers.
+    pub fn in_group(mut self, group: Arc<[String]>) -> Self {
+        self.group = group;
+        self
     }
 
     pub fn geometry(&self) -> Geometry {
@@ -265,9 +276,19 @@ impl Runner {
             day_fraction: day_fraction(),
         };
 
+        // Only an ambience that reacts asks for presses — and asking is what
+        // keeps the input nodes open at all (see `crate::input`).
+        let presses = match &ambience.reaction {
+            Some(reaction) => {
+                crate::input::want();
+                crate::input::recent(&self.serial, &self.group, reaction.lasts())
+            }
+            None => Vec::new(),
+        };
+
         match &mut self.surface {
             Surface::Painted(painter) => {
-                let frame = ambience.compose(painter.geometry(), tick);
+                let frame = ambience.compose_with(painter.geometry(), tick, &presses);
                 // A painted surface only exists where a backend did.
                 let backend = self.backend.as_deref().ok_or_else(|| {
                     BackendError::DaemonUnavailable("the daemon went away".into())
@@ -275,7 +296,7 @@ impl Runner {
                 painter.draw(backend, &frame).await?;
             }
             Surface::Approximated { showing } => {
-                let colour = ambience.compose(SINGLE, tick).average();
+                let colour = ambience.compose_with(SINGLE, tick, &presses).average();
                 // Same idea as the dirty rows: an unchanged colour is a round
                 // trip that would tell the device what it already shows.
                 if *showing != Some(colour) {
@@ -289,7 +310,7 @@ impl Runner {
                 }
             }
             Surface::Streamed(strip) => {
-                let frame = ambience.compose(strip.geometry, tick);
+                let frame = ambience.compose_with(strip.geometry, tick, &presses);
 
                 // HTTP only every few seconds; the frames themselves are UDP.
                 if strip.asserted.map_or(true, |at| at.elapsed() > REASSERT_RT) {

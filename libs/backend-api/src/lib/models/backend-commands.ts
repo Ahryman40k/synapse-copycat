@@ -1,5 +1,6 @@
 import type { Ambience } from './ambience';
 import type { Displays } from './displays';
+import type { InputStatus } from './machine';
 import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
@@ -192,6 +193,16 @@ export type BackendCommands = {
 		args: { compositor: string | null };
 		options: Record<string, never>;
 		returnType: Displays;
+	};
+
+	/**
+	 * What the reaction channel can hear: whether presses are being read, from
+	 * which devices, or why not — the `input` group missing, most often.
+	 */
+	input_access: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: InputStatus;
 	};
 
 	/**

@@ -76,6 +76,15 @@ impl Rgb {
         let clamp = |c: u8| (f32::from(c) * factor.clamp(0.0, 1.0)).round() as u8;
         Self::new(clamp(self.r), clamp(self.g), clamp(self.b))
     }
+
+    /// The brighter of two, channel by channel — light laid over light.
+    pub fn lighter(self, other: Self) -> Self {
+        Self::new(
+            self.r.max(other.r),
+            self.g.max(other.g),
+            self.b.max(other.b),
+        )
+    }
 }
 
 /// How many LEDs a device has, and how they are arranged.

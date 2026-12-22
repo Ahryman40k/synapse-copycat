@@ -4,6 +4,7 @@ import type {
 	ColourSource,
 	Direction,
 	MotionSource,
+	Reaction,
 } from './ambience';
 
 /**
@@ -210,6 +211,9 @@ function motionAt(
 		case 'none':
 			return 1;
 
+		case 'reactive':
+			return 0;
+
 		case 'wave': {
 			const position = along(source.direction, row, column, rows, columns);
 			const head = (((tick.seconds * source.lapsPerSecond) % 1) + 1) % 1;
@@ -252,6 +256,85 @@ function brightnessAt(source: BrightnessSource, tick: Tick): number {
 }
 
 /**
+ * Where a press landed, as seen from the device being drawn: on a key of it,
+ * on it without a position (a mouse button), or elsewhere in its group.
+ */
+export type Struck =
+	| { kind: 'key'; row: number; column: number }
+	| { kind: 'whole' }
+	| { kind: 'elsewhere' };
+
+/** One press, and how long ago it was, in seconds. */
+export type Press = { struck: Struck; age: number };
+
+/** 1 when it has just happened, 0 once `overMs` has passed, straight between. */
+const fading = (age: number, overMs: number) =>
+	clampUnit(1 - age / Math.max(overMs / 1000, Number.EPSILON));
+
+/** How long a press matters for, in seconds. */
+export const lasts = (reaction: Reaction): number =>
+	Math.max(reaction.key, reaction.fade) / 1000 + 0.05;
+
+/** The twin of `Reaction::one` in Rust — see `reaction.rs` for the reasoning. */
+function reactionTo(
+	reaction: Reaction,
+	row: number,
+	column: number,
+	columns: number,
+	press: Press,
+): number {
+	const key = fading(press.age, reaction.key);
+	const spread = fading(press.age, reaction.fade);
+	const { struck } = press;
+
+	if (struck.kind === 'whole') return Math.max(key, spread);
+	if (struck.kind === 'elsewhere') {
+		return reaction.reach === null && reaction.spread.type !== 'none'
+			? spread
+			: 0;
+	}
+	if (row === struck.row && column === struck.column) {
+		return Math.max(key, spread);
+	}
+
+	const width = Math.max(1, columns);
+	const across = (column - struck.column) / width;
+	const down = (row - struck.row) / width;
+	const distance =
+		reaction.spread.type === 'wave'
+			? Math.abs(across)
+			: Math.sqrt(across * across + down * down);
+	if (reaction.reach !== null && distance > reaction.reach) return 0;
+
+	const shape = (() => {
+		switch (reaction.spread.type) {
+			case 'none':
+				return 0;
+			case 'ripple':
+			case 'wave': {
+				const front = press.age * reaction.spread.speed;
+				return clampUnit(
+					1 -
+						Math.abs(distance - front) /
+							Math.max(reaction.spread.width, Number.EPSILON),
+				);
+			}
+			case 'flash':
+				return reaction.reach === null
+					? 1
+					: clampUnit(1 - distance / Math.max(reaction.reach, Number.EPSILON));
+		}
+	})();
+	return shape * spread;
+}
+
+const lighter = (a: Rgb, b: Rgb): Rgb => ({
+	r: Math.max(a.r, b.r),
+	g: Math.max(a.g, b.g),
+	b: Math.max(a.b, b.b),
+});
+
+/**
  * The ambience over a grid, as `#rrggbb` per pixel, row by row.
  *
  * Colour varies along the columns only; motion per pixel, since a wave can go
@@ -262,21 +345,38 @@ export function composeMatrix(
 	rows: number,
 	columns: number,
 	tick: Tick,
+	presses: readonly Press[] = [],
 ): string[][] {
 	const level = brightnessAt(ambience.brightness, tick);
 	const hues = Array.from({ length: columns }, (_, column) =>
 		colourAt(ambience.colour, column, columns, tick),
 	);
 
+	const reaction = ambience.reaction;
+
 	return Array.from({ length: rows }, (_, row) =>
-		hues.map((hue, column) =>
-			toHex(
-				scaled(
-					hue,
-					motionAt(ambience.motion, row, column, rows, columns, tick) * level,
-				),
-			),
-		),
+		hues.map((hue, column) => {
+			let pixel = scaled(
+				hue,
+				motionAt(ambience.motion, row, column, rows, columns, tick) * level,
+			);
+			// Over the ambience, at the brighter of the two in each channel.
+			if (reaction && presses.length > 0) {
+				const strength = presses.reduce(
+					(most, press) =>
+						Math.max(most, reactionTo(reaction, row, column, columns, press)),
+					0,
+				);
+				if (strength > 0) {
+					const tint =
+						reaction.colour.kind === 'fixed'
+							? fromHex(reaction.colour.rgb)
+							: hue;
+					pixel = lighter(pixel, scaled(tint, strength * level));
+				}
+			}
+			return toHex(pixel);
+		}),
 	);
 }
 

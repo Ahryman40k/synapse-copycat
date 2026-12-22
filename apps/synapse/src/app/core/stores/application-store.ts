@@ -20,6 +20,7 @@ import {
 	attempt,
 	GroupStatus,
 	Displays,
+	InputStatus,
 	Machine,
 	ParticipantId as ParticipantIdSchema,
 	parsedList,
@@ -277,6 +278,9 @@ export type ApplicationState = {
 	 */
 	machine: Machine | undefined;
 
+	/** What the reaction channel can hear; `undefined` until asked. */
+	inputStatus: InputStatus | undefined;
+
 	/**
 	 * The displays, switched-off ones included, as the compositor listed them.
 	 * `undefined` until asked, or when the answer was unreadable.
@@ -311,6 +315,7 @@ export const INITIAL_STATE: ApplicationState = {
 	activeSection: {},
 	language: LANGUAGE_DEFAULT,
 	machine: undefined,
+	inputStatus: undefined,
 	displays: undefined,
 	compositor: readCompositor(
 		typeof localStorage === 'undefined' ? undefined : localStorage,
@@ -438,6 +443,20 @@ export const ApplicationStore = signalStore(
 				if (machine) patchState(store, { machine });
 			} catch (error) {
 				console.warn('[synapse] could not read the machine', error);
+			}
+		},
+
+		/** Ask whether presses can be read, and from what. */
+		async getInputAccess(): Promise<void> {
+			try {
+				const inputStatus = parsedValue(
+					InputStatus,
+					await backendApi.invoke('input_access', {}),
+					'input_access',
+				);
+				if (inputStatus) patchState(store, { inputStatus });
+			} catch (error) {
+				console.warn('[synapse] could not ask about presses', error);
 			}
 		},
 

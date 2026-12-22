@@ -10,6 +10,7 @@ import {
 	COMPOSITORS,
 	type Display,
 	type Displays,
+	type InputStatus,
 	type Machine,
 } from '@synapse-copycat/backend-api';
 import { Panel, Select, type SelectOption } from '@synapse-copycat/ui';
@@ -51,6 +52,9 @@ export class MachinePanel {
 
 	/** The displays as the compositor listed them; `undefined` until asked. */
 	readonly displays = input<Displays | undefined>(undefined);
+
+	/** What the reaction channel can hear; `undefined` until asked. */
+	readonly input = input<InputStatus | undefined>(undefined);
 
 	/** Which compositor is asked — `null` when it is detected. */
 	readonly compositor = input<CompositorChoice>(null);
@@ -136,6 +140,10 @@ export class MachinePanel {
 				...this.#openrazer(machine),
 			},
 			{
+				what: 'Key presses',
+				...this.#presses(this.input()),
+			},
+			{
 				what: 'Twinkly',
 				// Built in, so it is never missing — only switched off.
 				state: twinkly.enabled
@@ -145,6 +153,44 @@ export class MachinePanel {
 			},
 		];
 	});
+
+	/**
+	 * Whether the reaction channel hears anything. Read only while a group that
+	 * reacts is running — so "not read" is the usual, healthy answer.
+	 */
+	#presses(status: InputStatus | undefined): Omit<Row, 'what'> {
+		if (!status) return { state: 'Not known yet', ok: false };
+		const count = status.devices.length;
+		switch (status.state) {
+			case 'reading':
+				return {
+					state: `Read from ${count} Razer ${count === 1 ? 'device' : 'devices'}, for the groups that react`,
+					ok: true,
+				};
+			case 'idle':
+				return {
+					state: 'Not read — only while a group that reacts is running',
+					ok: true,
+				};
+			case 'denied':
+				return {
+					state:
+						'Cannot be read — join the input group (sudo usermod -aG input $USER), then log in again',
+					ok: false,
+				};
+			case 'noDevice':
+				return {
+					state: 'A group reacts, and no Razer keyboard or mouse was found',
+					ok: false,
+				};
+			case 'unsupported':
+				return {
+					state:
+						"Only the desktop application reads them — here, the previews answer this window's keys",
+					ok: false,
+				};
+		}
+	}
 
 	#desktop(machine: Machine | undefined): Omit<Row, 'what'> {
 		if (!machine) return { state: 'Not known yet', ok: false };

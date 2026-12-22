@@ -192,19 +192,23 @@ export class GroupCard {
 	 * nowhere else to come from, because one tag decided both what was drawn
 	 * and what was written. Now it has.
 	 */
-	/** The three channels in words, in the order the panel presents them. */
+	/** The channels in words, in the order the panel presents them. */
 	protected readonly summary = computed(() => {
-		const { colour, motion, brightness } = this.ambience();
+		const { colour, motion, brightness, reaction } = this.ambience();
 		return [
 			describeColour(colour),
 			motion.type === 'wave'
 				? `Wave ${ARROWS[motion.direction]}`
-				: { none: 'Still', pulse: 'Pulse', starlight: 'Starlight' }[
-						motion.type
-					],
+				: {
+						none: 'Still',
+						pulse: 'Pulse',
+						starlight: 'Starlight',
+						reactive: 'Dark until pressed',
+					}[motion.type],
 			brightness.type === 'fixed'
 				? `${Math.round(brightness.level * 100)}%`
 				: 'Follows the hour',
+			...(reaction ? ['Reacts to presses'] : []),
 		].join(' · ');
 	});
 

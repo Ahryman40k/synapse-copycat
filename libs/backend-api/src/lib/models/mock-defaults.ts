@@ -48,6 +48,8 @@ export function unusedCommands(): Mock {
 		},
 		// Nothing to ask in a browser either: no session, so no compositor.
 		displays: { state: 'unknown', desktop: null },
+		// No input nodes in a browser: the preview hears the page's keys instead.
+		input_access: { state: 'unsupported', devices: [] },
 		...mockGroups([]),
 		...mockTwinkly([]),
 	};

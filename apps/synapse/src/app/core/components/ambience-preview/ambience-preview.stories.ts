@@ -5,7 +5,7 @@ import {
 	type Ambience,
 	still,
 } from '@synapse-copycat/backend-api';
-import { expect } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { AmbiencePreview } from './ambience-preview';
 
 const meta: Meta<AmbiencePreview> = {
@@ -178,5 +178,60 @@ export const Starlight: Story = {
 		);
 		await expect(dark.length).toBeGreaterThan(0);
 		await expect(dark.length).toBeLessThan(6 * 22);
+	},
+};
+
+const reactive: Ambience = {
+	...still('#ff2200'),
+	motion: { type: 'reactive' },
+	reaction: {
+		colour: { kind: 'fixed', rgb: '#ffffff' },
+		key: 1000,
+		spread: { type: 'none' },
+		fade: 1000,
+		reach: null,
+	},
+};
+
+/**
+ * Dark until a key is pressed — the browser's keys stand in for the
+ * keyboard's, so a reaction can be tried with nothing plugged in. Frozen, so
+ * the press stays as bright as the moment it landed.
+ */
+export const Reactive: Story = {
+	name: 'Reacting to the keys, on a keyboard',
+	args: { ambience: reactive, rows: 6, columns: 22, frozenAt: 1 },
+	play: async ({ canvasElement }) => {
+		const all = () => cells(canvasElement);
+		await expect(
+			all().every((cell) => cell.style.backgroundColor === 'rgb(0, 0, 0)'),
+		).toBe(true);
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' }));
+
+		// A sits on row 3, column 2.
+		await waitFor(() =>
+			expect(all()[3 * 22 + 2].style.backgroundColor).toBe(
+				'rgb(255, 255, 255)',
+			),
+		);
+		await expect(all()[3 * 22 + 3].style.backgroundColor).toBe('rgb(0, 0, 0)');
+	},
+};
+
+/** On a strip — a mouse, a mat — a press lights the whole of it. */
+export const ReactiveStrip: Story = {
+	name: 'Reacting to a click, on a strip',
+	args: { ambience: reactive, columns: 14, frozenAt: 1 },
+	play: async ({ canvasElement }) => {
+		// A cell is inside the preview; the click reaches the host from there.
+		await userEvent.click(cells(canvasElement)[0]);
+		await waitFor(() =>
+			expect(
+				cells(canvasElement).every(
+					(cell) => cell.style.backgroundColor === 'rgb(255, 255, 255)',
+				),
+			).toBe(true),
+		);
 	},
 };

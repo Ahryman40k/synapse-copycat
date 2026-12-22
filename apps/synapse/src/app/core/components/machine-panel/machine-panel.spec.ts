@@ -36,6 +36,33 @@ const stateOf = (term: string) =>
 		?.textContent?.trim();
 
 describe('MachinePanel', () => {
+	it('says presses are read only while a group reacts', async () => {
+		await setup({ input: { state: 'idle', devices: [] } });
+
+		expect(stateOf('Key presses')).toBe(
+			'Not read — only while a group that reacts is running',
+		);
+	});
+
+	it('counts the devices whose presses are read', async () => {
+		await setup({
+			input: {
+				state: 'reading',
+				devices: ['PM1942F07305053', '352006H13252288'],
+			},
+		});
+
+		expect(stateOf('Key presses')).toBe(
+			'Read from 2 Razer devices, for the groups that react',
+		);
+	});
+
+	it('gives the command when the input group is missing', async () => {
+		await setup({ input: { state: 'denied', devices: [] } });
+
+		expect(stateOf('Key presses')).toContain('sudo usermod -aG input $USER');
+	});
+
 	it('says which desktop is running, and on what', async () => {
 		await setup();
 
