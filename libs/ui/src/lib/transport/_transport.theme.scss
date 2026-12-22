@@ -1,0 +1,14 @@
+// Colour only — every dimension lives in transport.scss.
+//
+// The transport is `syn-button`s, which theme themselves; the play button is
+// the primary one and the moves are ghosts. Nothing is left to paint but the
+// group's own text colour, which the drawn glyphs inherit.
+
+/// $theme is accepted for compatibility with `ui.scss`, which still passes the
+/// legacy map to the components that have not migrated yet. Unused here.
+@mixin apply($theme: null) {
+  syn-transport,
+  div[syn-transport] {
+    color: var(--syn-on-surface);
+  }
+}

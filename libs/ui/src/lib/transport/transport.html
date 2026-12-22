@@ -1,0 +1,69 @@
+<!--
+  Drawn, not typed: the media glyphs (⏮ ⏭) render as emoji on some systems and
+  as nothing on others. Each path sits on a 16-unit grid.
+-->
+<button
+  syn-button
+  variant="ghost"
+  type="button"
+  aria-label="First"
+  [disabled]="disabled()"
+  (click)="step.emit('first')"
+>
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M3 3h2v10H3zM14 3v10L6 8z" />
+  </svg>
+</button>
+<button
+  syn-button
+  variant="ghost"
+  type="button"
+  aria-label="Previous"
+  [disabled]="disabled()"
+  (click)="step.emit('previous')"
+>
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M8 3v10L1 8zM15 3v10L8 8z" />
+  </svg>
+</button>
+<button
+  syn-button
+  class="syn-transport__play"
+  type="button"
+  aria-label="Play"
+  [attr.aria-pressed]="playing()"
+  [disabled]="disabled()"
+  (click)="toggle()"
+>
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    @if (playing()) {
+      <path d="M4 3h3v10H4zM9 3h3v10H9z" />
+    } @else {
+      <path d="M4 2v12l10-6z" />
+    }
+  </svg>
+</button>
+<button
+  syn-button
+  variant="ghost"
+  type="button"
+  aria-label="Next"
+  [disabled]="disabled()"
+  (click)="step.emit('next')"
+>
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M1 3v10l7-5zM8 3v10l7-5z" />
+  </svg>
+</button>
+<button
+  syn-button
+  variant="ghost"
+  type="button"
+  aria-label="Last"
+  [disabled]="disabled()"
+  (click)="step.emit('last')"
+>
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M2 3v10l8-5zM11 3h2v10h-2z" />
+  </svg>
+</button>

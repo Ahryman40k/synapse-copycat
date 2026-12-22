@@ -1,0 +1,37 @@
+{/* transport.mdx */}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './transport.stories.ts';
+
+<Meta of={stories} />
+
+# Transport
+
+A player's buttons — first, previous, play or pause, next, last.
+
+```html
+<syn-transport
+  [(playing)]="playing"
+  [disabled]="!items.length"
+  ariaLabel="The show"
+  (step)="go($event)"
+/>
+```
+
+<Canvas of={stories.Default} />
+
+## It plays nothing
+
+Like the paginator, the transport never sees what it plays. `playing` is
+two-way; every move is a `step` event — `'first' | 'previous' | 'next' |
+'last'` — that the consumer acts on. What "next" means in a shuffle is the
+consumer's to decide.
+
+## One button for play and pause
+
+As on every player. It is a toggle (`aria-pressed`) whose name stays "Play",
+so a screen reader hears "Play, toggle button, pressed" rather than a name
+that changes under it. The moves stay enabled while paused; `disabled` turns
+everything off when there is nothing to play.
+
+<Canvas of={stories.Disabled} />

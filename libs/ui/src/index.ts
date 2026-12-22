@@ -14,6 +14,7 @@ export * from './lib/temperature-slider/temperature-slider';
 export * from './lib/swatches/swatches';
 export * from './lib/switch/switch';
 export * from './lib/text-field/text-field';
+export * from './lib/transport/transport';
 export * from './lib/theming/oklch';
 export * from './lib/theming/palette';
 export * from './lib/theming/theme';
