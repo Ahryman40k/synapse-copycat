@@ -69,6 +69,19 @@ function patchLighting(
 }
 
 /**
+ * Products that are the same hardware under another id, mapped to the one
+ * whose picture is in `assets/devices/`.
+ *
+ * A wireless device changes product id with its link: a Basilisk Ultimate is
+ * 0x0088 through its receiver and 0x0086 on the cable. Unplugged and plugged
+ * back on the cable, it kept its serial — so its tile — and lost its picture.
+ * Keyed `vendor-product` in decimal, as the file names are.
+ */
+const SAME_PICTURE: Record<string, number> = {
+	'5426-134': 136, // Basilisk Ultimate, wired → through the receiver
+};
+
+/**
  * One enumerated Razer device, off the wire and into the domain.
  *
  * Module-level because two paths produce the same list — the `devices` fetch
@@ -80,7 +93,11 @@ function patchLighting(
  */
 function toDevice(wire: WireDevice): Device {
 	const vendorId = wire.vendor_id.toString().padStart(4, '0');
-	const productId = wire.product_id.toString().padStart(4, '0');
+	const productId = (
+		SAME_PICTURE[`${vendorId}-${wire.product_id}`] ?? wire.product_id
+	)
+		.toString()
+		.padStart(4, '0');
 
 	return {
 		__type: 'device',

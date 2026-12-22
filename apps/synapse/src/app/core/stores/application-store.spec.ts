@@ -58,6 +58,34 @@ describe('ApplicationStore', () => {
 		},
 	));
 
+	it('shows a device on its cable with the picture of its wireless self', async () => {
+		TestBed.resetTestingModule();
+		TestBed.configureTestingModule({
+			providers: [
+				provideBackendApi(
+					withMock({
+						...unusedCommands(),
+						devices: [
+							{
+								serial: '352006H13252288',
+								vendor_id: 5426,
+								product_id: 134,
+								kind: 'mouse',
+								name: 'Razer Basilisk Ultimate (Wired)',
+							},
+						],
+					}),
+				),
+			],
+		});
+		const store = TestBed.inject(ApplicationStore);
+
+		await store.getDevices();
+
+		// 0x0086 on the cable has no picture of its own; 0x0088 does.
+		expect(store.devices()[0].visual).toBe('assets/devices/5426-0136.png');
+	});
+
 	it('selects a device by its id', inject(
 		[ApplicationStore],
 		async (store: ApplicationStore) => {
