@@ -98,6 +98,15 @@ export class GroupCard {
 	 */
 	readonly followsShow = input(false);
 
+	/** Whether the interface takes its colour from this group. */
+	readonly colorsInterface = input(false);
+
+	/**
+	 * Asked to colour the interface. No "stop": one group always does, so the
+	 * way to stop is to choose another — a radio, drawn as a toggle.
+	 */
+	readonly colorsInterfaceChosen = output<void>();
+
 	readonly ambienceChange = output<Ambience>();
 	readonly startedChange = output<boolean>();
 	readonly renamed = output<string>();

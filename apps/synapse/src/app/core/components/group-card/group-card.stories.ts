@@ -164,6 +164,21 @@ export const FollowsTheShow: Story = {
 	},
 };
 
+/**
+ * The group the interface takes its colour from. One always is, so pressing
+ * it again does nothing; choosing another card is how it moves.
+ */
+export const ColoursTheInterface: Story = {
+	name: 'Colouring the interface',
+	args: { status: desk, catalogue: CATALOGUE, colorsInterface: true },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Colour the interface with Desk' }),
+		).toHaveAttribute('aria-pressed', 'true');
+	},
+};
+
 export const Stopped: Story = {
 	name: 'At rest',
 	args: {

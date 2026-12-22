@@ -79,6 +79,26 @@
     }
   }
 
+  // Which group colours the interface. Off, as quiet as the bin beside it;
+  // on, in the colour it is giving — the theme's own primary.
+  group-card .group-card__theme {
+    color: var(--syn-on-surface-variant);
+
+    &:hover {
+      background-color: var(--syn-surface-variant);
+      color: var(--syn-on-surface);
+    }
+
+    &.group-card__theme--on {
+      color: var(--syn-primary);
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+  }
+
   group-card .group-card__confirm {
     border-color: var(--syn-error);
     background-color: var(--syn-surface-variant);

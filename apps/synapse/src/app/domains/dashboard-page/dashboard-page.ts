@@ -74,6 +74,9 @@ export class DashboardPage {
 	}
 
 	protected devices = this.#store.devices;
+
+	/** The group the interface takes its colour from. */
+	protected readonly themeSource = this.#store.themeSource;
 	protected groups = this.#store.groups;
 
 	/**
@@ -156,6 +159,10 @@ export class DashboardPage {
 		// Other colours end a group's following the show — the backend's
 		// rule. Re-read who follows, so the card stops saying so.
 		await this.#wallpapers.refreshFollowers();
+	}
+
+	protected onThemeGroup(id: GroupId): void {
+		this.#store.setThemeGroup(id);
 	}
 
 	protected async onStarted(id: GroupId, started: boolean): Promise<void> {

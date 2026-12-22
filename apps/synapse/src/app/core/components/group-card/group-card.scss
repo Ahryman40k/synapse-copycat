@@ -127,7 +127,8 @@ h3 {
 // In the header, beside the switch. Small and unlabelled: it is one of three
 // things on that row and the only destructive one, so it earns an icon rather
 // than words that would compete with the name.
-.group-card__remove {
+.group-card__remove,
+.group-card__theme {
   flex: none;
   display: flex;
   align-items: center;

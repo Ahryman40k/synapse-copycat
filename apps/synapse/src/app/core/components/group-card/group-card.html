@@ -34,6 +34,32 @@
     ></syn-switch>
 
     <!--
+      The third control on the line: which group the interface takes its
+      colour from. One always does, so it cannot be switched off here —
+      choosing another group moves it.
+    -->
+    <button
+      type="button"
+      class="group-card__theme"
+      [class.group-card__theme--on]="colorsInterface()"
+      [attr.aria-label]="'Colour the interface with ' + group().name"
+      [attr.aria-pressed]="colorsInterface()"
+      [title]="
+        colorsInterface()
+          ? 'The interface takes its colour from this group'
+          : 'Give the interface this group\'s colour'
+      "
+      (click)="colorsInterface() || colorsInterfaceChosen.emit()"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14">
+        <path
+          fill="currentColor"
+          d="M8 1a7 7 0 1 0 0 14c1 0 1.5-.6 1.5-1.3 0-.4-.2-.7-.4-1-.2-.3-.4-.6-.4-1 0-.8.6-1.4 1.4-1.4H12a3 3 0 0 0 3-3C15 3.8 11.9 1 8 1zM4 8.5a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm2-3.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm4 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm2.2 3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4z"
+        />
+      </svg>
+    </button>
+
+    <!--
       Where someone would look for it. This lived at the bottom of the closed
       disclosure, under the whole ambience panel — quiet enough to be
       unfindable, which is a different thing from quiet.

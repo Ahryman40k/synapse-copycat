@@ -40,12 +40,15 @@ export function themeSourceOf(ambience: Ambience | undefined): string {
 }
 
 /**
- * Ties the interface's colour to what the first group is showing.
+ * Ties the interface's colour to what one group is showing.
  *
- * ⚠️ The **first** group, which is a placeholder. Several groups can be running
- * different ambiences at once and only one of them can drive the palette; which
- * one is a product question nobody has answered yet. Ordering is the backend's,
- * so this is at least stable across a restart.
+ * Several groups can be running different ambiences at once and only one can
+ * drive the palette: **the reader chooses which, on the group's card**; until
+ * they do — or once the chosen group is removed — it is the first, in the
+ * backend's order, so it is at least stable across a restart.
+ *
+ * A group following the backgrounds show takes each picture's colours, so
+ * choosing it makes the interface follow the show too.
  *
  * It follows a stopped group too: the ambience is a choice the user made, and
  * it does not stop being their choice while the group is idle.
@@ -60,8 +63,8 @@ export class AmbienceTheme {
 
 	constructor() {
 		effect(() => {
-			const first = this.#store.groups()[0]?.group.ambience;
-			this.#theme.setSource(themeSourceOf(first));
+			const source = this.#store.themeSource()?.ambience;
+			this.#theme.setSource(themeSourceOf(source));
 		});
 	}
 }

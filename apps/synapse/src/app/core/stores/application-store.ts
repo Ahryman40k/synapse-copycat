@@ -37,6 +37,11 @@ import {
 } from '../models/compositor-choice';
 import { type Language, LANGUAGE_DEFAULT } from '../models/language';
 import {
+	readThemeGroup,
+	type ThemeGroup,
+	writeThemeGroup,
+} from '../models/theme-group';
+import {
 	STRIP_LIGHTING_DEFAULT,
 	StripLighting,
 } from '../models/strip-lighting';
@@ -283,6 +288,9 @@ export type ApplicationState = {
 
 	/** Which protocols are looked for at all. */
 	sources: Sources;
+
+	/** Which group's colour the interface takes — `null` for the first. Saved. */
+	themeGroup: ThemeGroup;
 };
 
 /**
@@ -313,6 +321,9 @@ export const INITIAL_STATE: ApplicationState = {
 	sources: readSources(
 		typeof localStorage === 'undefined' ? undefined : localStorage,
 	),
+	themeGroup: readThemeGroup(
+		typeof localStorage === 'undefined' ? undefined : localStorage,
+	),
 };
 
 export const ApplicationStore = signalStore(
@@ -321,6 +332,17 @@ export const ApplicationStore = signalStore(
 	withState<ApplicationState>(INITIAL_STATE),
 
 	withComputed((store) => ({
+		/**
+		 * The group whose colour the interface takes: the one chosen, or the
+		 * first when none was — or when the chosen one has since been removed.
+		 */
+		themeSource: computed(() => {
+			const groups = store.groups();
+			const chosen = store.themeGroup();
+			return (groups.find((status) => status.group.id === chosen) ?? groups[0])
+				?.group;
+		}),
+
 		/**
 		 * Every device, whatever it arrived over.
 		 *
@@ -436,6 +458,18 @@ export const ApplicationStore = signalStore(
 			} catch (error) {
 				console.warn('[synapse] could not list the displays', error);
 			}
+		},
+
+		/**
+		 * Choose the group whose colour the interface takes. Saved at once: a
+		 * colour that reverts at every launch was not chosen.
+		 */
+		setThemeGroup(themeGroup: ThemeGroup): void {
+			patchState(store, { themeGroup });
+			writeThemeGroup(
+				typeof localStorage === 'undefined' ? undefined : localStorage,
+				themeGroup,
+			);
 		},
 
 		/** Choose the compositor to ask — `null` to detect — and ask it. */

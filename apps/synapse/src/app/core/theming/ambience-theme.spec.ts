@@ -128,6 +128,24 @@ describe('AmbienceTheme', () => {
 		expect(theme.source()).toBe('#ff2200');
 	});
 
+	it('takes the group the reader chose, and the first again once it is gone', async () => {
+		localStorage.clear();
+		const { store, theme } = setup(['aaa']);
+		TestBed.inject(AmbienceTheme);
+		await store.getGroups();
+		await store.createGroup('Shelf', [], still('#ff2200'));
+		const shelf = store.groups()[1].group.id;
+
+		store.setThemeGroup(shelf);
+		TestBed.tick();
+		expect(theme.source()).toBe('#ff2200');
+
+		await store.removeGroup(shelf);
+		TestBed.tick();
+		expect(theme.source()).toBe('#3355ff');
+		localStorage.clear();
+	});
+
 	it('keeps the default while there is no group', () => {
 		const { theme } = setup([]);
 		TestBed.inject(AmbienceTheme);
