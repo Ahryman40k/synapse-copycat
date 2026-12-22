@@ -39,13 +39,12 @@ order asked for:
    which photo is currently lighting a group), and a route that can't find
    its groups on a direct load. Proposes one combined action in place of
    two disconnected ones.
-2. **[Effect studio, redesigned](/design/studio-flow)** — checked what
-   `ColourSource` can actually hold before designing anything: a closed,
-   three-variant enum with no persistence anywhere. Reframes the page from
-   "author new colour math" (not buildable without a backend change nobody
-   asked for) to "name and save a palette so it appears as a fourth choice
-   everywhere a colour source is picked" — the thing the page's own copy
-   already promises.
+2. **[Effect studio](/design/studio-flow)** — rewritten 2026-12-22 from the
+   maintainer's answers: no longer "colour only", but an editor of layers,
+   each stacking effects (today's ambiences) over LEDs chosen one by one on
+   the device's own picture, kept per device shape; compositions saved in a
+   library and given to a group as a copy; finer rhythm with a shared tempo.
+   Built in five steps, model and engine first.
 
 Both supersede the shallower coverage of the same two flows below.
 

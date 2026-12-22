@@ -1,125 +1,139 @@
-# Redesign: the effect studio
+# The effect studio
 
-Supersedes the earlier, description-only pass on this page in
-[flows.md](/design/flows#authoring-an-ambience). Same instruction as
-[background management](/design/backgrounds-flow): drive it, then design
-against what it actually needs to become, not what it currently shows.
+Rewritten 2026-12-22, from the maintainer's answers. The earlier pass limited
+the studio to **colour only** — a library of named palettes — because an
+ambience then had three channels and nothing could hold more. Since then an
+ambience gained eight-way waves, starlight and a fourth channel, the
+**reaction**, and the maintainer asked for the studio to become what the name
+says: an editor of **layers**, each over **chosen LEDs**, as in Razer
+Synapse's or Polychromatic's editor. Requirements: STU-1 to STU-9.
 
-## What a "colour source" is allowed to be, exactly
-
-Before designing an authoring experience, checked what the model on the
-other end can hold — `apps/synapse/src-tauri/src/razer/engine/ambience.rs`.
-`ColourSource` is a closed, three-variant enum: `Fixed { rgb }`, `Rainbow {
-turns_per_second, spread }`, `Palette { colours, turns_per_second }`.
-**There is no fourth variant, and no way to hand it arbitrary logic** — no
-expression, no keyframes, no plugin slot. Confirmed there is no persistence
-for one either: nothing in the Rust or TypeScript trees saves a named
-colour source anywhere; a group's `Ambience` holds one live value and
-nothing else.
-
-This settles the scope question the maintainer's own framing raised
-("colour, not motion — read the model before designing the authoring
-experience"). **An authoring tool that produces genuinely new colour math
-is not buildable today without a backend change nobody has asked for.**
-What _is_ buildable, entirely within the existing model, is the thing the
-studio's own text already promises and nothing currently delivers: _"what
-is built here becomes another choice on any group card."_
-
-## The reframe: this is a naming and saving problem, not a colour-math one
-
-Two of the three variants have nothing worth "authoring" — `Fixed` is one
-control, `Rainbow` is two sliders, both already fully exposed in the
-ambience panel every group card has. **`Palette` is the one variant with
-enough shape to feel like a composition**: an ordered list of colours,
-blended and wrapped, with its own drift. The background manager already
-builds one of these from a photograph. The studio, today, lets someone
-build one by hand — pick each swatch, add or remove one, set the drift —
-using the exact same `ambience-panel` component the group cards use. **The
-authoring surface already exists.** What is missing is the one verb the
-page's own copy promises and never implements: **save, and give it a
-name.**
-
-That is the entire redesign: turn the studio from a bench that forgets on
-navigation into the first half of a small **source library** — named
-palettes (hand-built here, or lifted from a photo in the background
-manager — see below) that show up as an extra option everywhere a colour
-source is chosen, alongside "One colour" and "Rainbow."
-
-## The redesign
-
-### Name it, save it, see it in the list
+## The model
 
 ```
-┌ COLOUR ───────────────────────────────────────────────────┐
-│ [ A palette ▾ ]   ⬛× ⬛× ⬛×  [+]     drift ──●──── 0        │
-├───────────────────────────────────────────────────────────┤
-│ Name this source                                            │
-│ [ Sunset over the harbour            ]   [ Save as a source ]│
-└───────────────────────────────────────────────────────────┘
+Composition            named, saved in the library, given to a group as a copy
+└─ layers[]            bottom → top
+   Layer (calque)      name · visible · blend onto what is beneath · opacity
+   ├─ selection        which devices and which LEDs — per device shape
+   └─ effects[]        stacked inside the layer, bottom → top
+      Effect           today's Ambience: colour × motion × brightness + reaction
 ```
 
-Saving needs one new small thing on the backend side that does not exist
-yet: somewhere to keep a short list of `{ name, source: ColourSource }`,
-independent of any one group, the same shape `groups.json`-style
-persistence already gives the groups themselves. Once saved, every
-`ambience-panel`'s colour `Select` grows one more option per saved source,
-listed after the three built-ins:
+- **An effect is the ambience that already exists.** Nothing is thrown away:
+  every colour source, motion, brightness and reaction — and the panel that
+  edits them — is an effect, unchanged.
+- **A layer is where the selection lives.** Its effects light only the LEDs
+  the layer covers; outside them, the layer is transparent.
+- **A group's ambience is a composition of one layer, one effect, covering
+  everything.** That keeps the dashboard as it is: a card still edits its
+  ambience in place. A group given a richer composition says so on its card
+  ("Effect «Night desk», 3 layers") and opens it in the studio.
+- **Given as a copy.** Editing the saved composition later does not change
+  the groups that took it — the same rule as choosing "Rainbow" today.
+
+### Selection, per device shape
+
+A group mixes shapes: a 6×22 keyboard, a 1×14 mouse, a 1×1 mat, a Twinkly
+strip. A selection is therefore kept **per shape**:
 
 ```
-Colour   [ One colour ▾ ]
-         [ Rainbow     ]
-         [ A palette   ]
-         ────────────────
-         [ Sunset over the harbour ]   ← what was just saved
-         [ Pine slope               ]
+selection: {
+  "6x22": { cells: [[2,3],[2,4],[3,2],[3,3],[3,4]] },   // Z Q S D on a keyboard
+  "1x14": "all",
+  otherwise: "none"            // or "all" — per layer
+}
 ```
 
-Choosing one copies its `ColourSource` value onto the group the way picking
-"Rainbow" does today — a starting point the group can still tune
-afterwards, not a link back to the source that stays live. (Whether it
-_should_ stay live — editing "Sunset over the harbour" later and having
-every group using it update together — is a real follow-on question, and
-deliberately not decided here: it changes what "saving" means from "copy a
-value" to "reference a shared one," which is a bigger commitment than this
-redesign needs to make on a page that does not yet save anything at all.)
+- Made on the device's own picture in the studio: click a key, drag across
+  several, or take a whole row or the whole device.
+- Any device of the same shape takes the same selection, so a composition
+  made on one Huntsman works on another — and on any 6×22 keyboard, though a
+  different board may put a different key in a cell.
+- A shape the layer says nothing about is covered entirely or not at all,
+  chosen per layer: a "WASD glow" layer covers nothing on the mouse; a
+  "breathing base" layer covers everything everywhere.
 
-### One library, two authoring paths
+### Composing
 
-The background manager extracts a palette from a photograph; the studio
-lets someone build one by hand. **These are the same underlying thing** —
-a named `Palette` — reached two different ways. Worth designing as one
-library rather than two disconnected features: a wallpaper's palette,
-already extracted, should be **savable into the same named-source list**
-with one click from the background manager (_"Save this palette as a
-source"_, next to today's "Give to «group»"), so a photo's colours become
-as reusable and as findable as anything built by hand in the studio. This
-also gives the studio a second, easier on-ramp for someone who has no idea
-how to hand-pick a pleasing set of swatches but already has a photo they
-like.
+Per LED, layers are composed bottom to top, and inside a layer its effects
+bottom to top:
 
-### What stays exactly as it is
+```
+pixel = black
+for layer in layers (visible, covering this LED):
+    colour = black
+    for effect in layer.effects:
+        colour = blend(colour, effect.at(row, column, tick, presses), effect.blend)
+    pixel = mix(pixel, blend(pixel, colour, layer.blend), layer.opacity)
+```
 
-The "Colour only" framing, the honesty about scope, and the preview at a
-size where a wave can actually be judged are all right and none of them
-change. **Nothing here proposes letting someone author motion or
-brightness from this page** — that would be, in the existing docstring's
-own words, "a fourth kind of thing that only works on its own," and this
-redesign does not touch that boundary.
+Blend modes, to start: **over** (the layer replaces what is beneath, where it
+is lit), **lighter** (the brighter of the two per channel — what the reaction
+uses today), **add**, **multiply** (darkens: a mask, a vignette). Pure, in
+Rust (`razer/engine`) and its TypeScript twin, tested on the same cases — the
+rule every channel has followed so far.
 
-## What this deliberately does not solve
+### Rhythm
 
-A true expression- or keyframe-based authoring tool — the thing "effect
-studio" sounds like it should eventually be — is out of scope for this
-pass, on purpose: it needs a fourth `ColourSource` variant, a way to
-evaluate whatever gets authored safely and fast enough for a live device,
-and a much larger design conversation about what such a language should
-even look like. Naming that gap plainly, the same way the page's own "Not
-yet" panel already does, is more honest than either building it now or
-letting the smaller, real, buildable version below get lost waiting on the
-bigger one.
+Today's speeds are sliders over a range. Two additions:
 
----
+- **Exact figures**: each speed shows its value and takes a typed one (a wave
+  in seconds per crossing, a pulse in seconds per breath, a twinkle in
+  milliseconds), with a finer step than the slider's.
+- **A tempo for the composition** (beats per minute): any speed can be set
+  in beats instead of seconds — "one crossing every 2 beats" — so layers keep
+  time with each other, and changing the tempo moves them all together.
 
-_Sent to `po` and `frontend`. See [wireframes.md](/design/wireframes#studio)
-for the as-built page — still accurate; everything above is additive to
-it, not a correction of what it already says._
+## The page
+
+```
+┌ Effect studio ───────────────────────────────────────────────────────────┐
+│ [ Night desk ▾ ]  [ Save ]  [ Save as… ]  [ Give to «Desk» ▾ ]   ♩ 96 bpm │
+├──────────────────────┬───────────────────────────────────────────────────┤
+│ LAYERS               │  PREVIEW   [ Keyboard 6×22 ▾ ]                    │
+│ ⠿ 👁 WASD glow  ⚙    │  ┌───────────────────────────────────────────┐   │
+│ ⠿ 👁 Stars           │  │ the device, drawn key by key; the layer's │   │
+│ ⠿ 👁 Base breathing  │  │ selection outlined; click / drag to select │   │
+│ [ + Layer ]          │  └───────────────────────────────────────────┘   │
+│                      │  [ Select ] [ Whole row ] [ All ] [ None ]       │
+│ EFFECTS of WASD glow │                                                   │
+│ ⠿ Solid red   ⚙      │  ┌ the chosen effect: ambience panel ─────────┐  │
+│ ⠿ Reaction    ⚙      │  │ colour · motion · brightness · reaction     │  │
+│ [ + Effect ]         │  └─────────────────────────────────────────────┘  │
+└──────────────────────┴───────────────────────────────────────────────────┘
+```
+
+- **Layers** and **effects** reorder by drag and, without a pointer, by a
+  grip that takes ↑ and ↓ — the same pattern as the show's cards.
+- **The preview is the selection editor**: the shape chosen above it is
+  drawn LED by LED (keys at their real place on a keyboard), the selected
+  layer's cells outlined; clicking and dragging selects. Keyboard access:
+  arrow keys move a cursor over the cells, Space toggles.
+- The preview reacts to the browser's keys, as the ambience preview does, so
+  a reaction can be tried with nothing plugged in.
+
+## Building it — in steps
+
+Each step is a commit of its own, usable, and working in the browser/mock
+path first.
+
+1. **The model and the engine** (STU-1, STU-9): `Composition`, `Layer`,
+   `Selection`, blend modes, in Rust and TypeScript; a group holds a
+   composition, an old saved group's ambience read as a one-layer one.
+   Tested on both sides. No interface change.
+2. **The library** (STU-6): `compositions.json`, commands to list, save,
+   remove and give to a group; the mock.
+3. **The studio, layers and effects** (STU-4, STU-5, STU-7): the page above
+   without the selection — every layer covers everything. The group card
+   names a richer composition.
+4. **The selection** (STU-2, STU-3): the device drawn LED by LED, click and
+   drag, keyboard cursor, per-shape storage.
+5. **Rhythm** (STU-8): exact figures, then the tempo.
+
+## Open, to decide on the way
+
+- Whether a layer's selection could also follow **what was pressed** — a
+  layer covering "the keys struck in the last second" — which would make the
+  reaction a kind of selection rather than a channel.
+- Whether a single device's picture should come from OpenRazer's own layout
+  data, when it has one, instead of a layout written here.
