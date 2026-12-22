@@ -22,7 +22,7 @@ import {
 	unplayed,
 	WallpaperSetter,
 } from '@synapse-copycat/backend-api';
-import { safeParse, string } from 'valibot';
+import { string } from 'valibot';
 
 /**
  * The wallpaper library: a bank of images, a playlist drawn from it, and the
@@ -74,20 +74,18 @@ type WallpapersState = {
 	 * Each image's colours, once asked for. A cache rather than one palette:
 	 * reordering the show back and forth must not re-decode the same picture.
 	 *
-	 * ⚠️ There is no "chosen" image held here any more. The panel's subject is
-	 * the head of the show — see the `chosen` selector — so it is derived, and
-	 * a stored choice could only ever disagree with the playlist.
+	 * ⚠️ There is no "chosen" image held here. Picking a picture is playing
+	 * it (`play`), so the one in hand is always the one the show is on.
 	 */
 	palettes: Record<string, string[]>;
 
 	/**
 	 * Where the reader is in the bank. Here rather than in the page so walking
 	 * to another tab and back lands on the same page — the reason
-	 * `activeSection` lives in `ApplicationStore`. `undefined` size means the
-	 * paginator's first option.
+	 * `activeSection` lives in `ApplicationStore`. The size is not kept: it
+	 * follows the width — see `wallpaper-bank`.
 	 */
 	bankPageIndex: number;
-	bankPageSize: number | undefined;
 
 	/**
 	 * Whether the page's configuration panels are open. Closed by default:
@@ -113,9 +111,6 @@ type WallpapersState = {
 
 	/** What the thumbnail cache is holding, so it can be shown and emptied. */
 	cache: CacheSize;
-
-	/** What the last attempt to set a wallpaper said. Cleared by the next. */
-	lastSet: { setter?: string; problem?: string } | undefined;
 };
 
 const initial = (): WallpapersState => ({
@@ -125,12 +120,10 @@ const initial = (): WallpapersState => ({
 	reading: false,
 	palettes: {},
 	bankPageIndex: 0,
-	bankPageSize: undefined,
 	optionsOpen: false,
 	setters: [],
 	fits: [],
 	cache: { bytes: 0, files: 0 },
-	lastSet: undefined,
 });
 
 export const WallpapersStore = signalStore(
@@ -140,19 +133,6 @@ export const WallpapersStore = signalStore(
 	withComputed((store) => ({
 		/** The playlist, saying which entries are still in the bank. */
 		entries: computed(() => entriesOf(store.show().playlist, store.bank())),
-		/**
-		 * What will set the wallpaper, as the show's choice comes to here —
-		 * `undefined` when nothing can. The backend resolves the same choice
-		 * the same way.
-		 */
-		setterName: computed(() => {
-			const choice = store.show().setter;
-			if (choice.kind === 'command') {
-				return choice.command.trim() ? 'your command' : undefined;
-			}
-			if (choice.kind === 'named') return choice.name;
-			return store.setters().find((setter) => setter.found)?.name;
-		}),
 		/**
 		 * The picture on the desktop now — the one whose colours the show's
 		 * groups are playing. `undefined` before the first rotation, or when
@@ -165,25 +145,6 @@ export const WallpapersStore = signalStore(
 		/** Everything in the bank the playlist has not taken. */
 		available: computed(() => unplayed(store.show().playlist, store.bank())),
 	})),
-
-	withComputed((store) => {
-		/**
-		 * The picture the panel is about: the first of the show that is still
-		 * there. A missing entry is skipped rather than shown — a palette
-		 * cannot be read from a drive that is unplugged.
-		 */
-		const chosen = computed(
-			() => store.entries().find((entry) => entry.state === 'present')?.path,
-		);
-		return {
-			chosen,
-			/** Its colours, or none until they arrive. */
-			chosenPalette: computed(() => {
-				const path = chosen();
-				return path ? (store.palettes()[path] ?? []) : [];
-			}),
-		};
-	}),
 
 	withMethods((store, backendApi = inject(BackendApi)) => {
 		/** Send the arrangement and keep what was sent. */
@@ -361,10 +322,6 @@ export const WallpapersStore = signalStore(
 				patchState(store, { bankPageIndex: index });
 			},
 
-			setBankPageSize(size: number | undefined): void {
-				patchState(store, { bankPageSize: size });
-			},
-
 			toggleOptions(): void {
 				patchState(store, { optionsOpen: !store.optionsOpen() });
 			},
@@ -395,34 +352,6 @@ export const WallpapersStore = signalStore(
 				if (moved === undefined) return;
 				playlist.splice(to, 0, moved);
 				await save({ ...store.show(), playlist });
-			},
-
-			/** Put the chosen image on the desktop now, without waiting. */
-			async showNow(): Promise<void> {
-				const path = store.chosen();
-				if (!path) return;
-
-				patchState(store, { lastSet: undefined });
-				try {
-					const answer = await backendApi.invoke('set_wallpaper', {
-						path,
-						fit: store.show().fit,
-					});
-					// ⚠️ Parsed, like anything crossing the boundary (§6). The
-					// command resolving means the wallpaper *was* set; only the
-					// name of what did it can be unreadable, and saying nothing
-					// happened would then be the one wrong answer.
-					const named = safeParse(string(), answer);
-					patchState(store, {
-						lastSet: {
-							setter: named.success ? named.output : 'an unnamed setter',
-						},
-					});
-				} catch (error) {
-					patchState(store, {
-						lastSet: { problem: (error as Error)?.message ?? String(error) },
-					});
-				}
 			},
 
 			/**
@@ -460,6 +389,14 @@ export const WallpapersStore = signalStore(
 			 * Only the position: as with a rotation, the arrangement is the
 			 * window's, and an edit on its way must not be overwritten.
 			 */
+			/**
+			 * Play this picture of the show now — a click on its card. The same
+			 * move as the transport's, to a picture rather than a direction.
+			 */
+			play(path: string): Promise<void> {
+				return this.step({ to: path });
+			},
+
 			async step(step: SlideshowStep): Promise<void> {
 				try {
 					const held = parsedValue(

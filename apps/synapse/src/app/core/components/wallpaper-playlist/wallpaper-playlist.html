@@ -68,7 +68,17 @@
             will draw it; when that crops, the part kept is framed and the part
             lost is dimmed — seen before it is cut, not after.
           -->
-          <div class="wallpaper-playlist__preview">
+          <!--
+            The picture is the way to play it: a click goes straight to it, as
+            the transport's buttons go by steps — desktop and followers
+            included. A real button, so the keyboard has it too.
+          -->
+          <button
+            type="button"
+            class="wallpaper-playlist__preview wallpaper-playlist__play"
+            [attr.aria-label]="'Play ' + title(entry)"
+            (click)="play(entry.path)"
+          >
             <!--
               Over the picture rather than above it: a line of its own would
               make this card taller than the others.
@@ -98,7 +108,7 @@
                 aria-hidden="true"
               ></span>
             }
-          </div>
+          </button>
           <!--
             The colours this picture gives the groups, so the show reads as a
             sequence of moods. Hidden until decoded rather than an empty strip.

@@ -13,6 +13,7 @@ import {
 	picklist,
 	pipe,
 	string,
+	union,
 	variant,
 } from 'valibot';
 import { GroupId } from './group';
@@ -45,10 +46,15 @@ export const FIT_LABELS: Record<Fit, string> = {
 };
 
 /**
- * A press of the show's transport. First, previous and last go by the list;
- * next is the rotation's own next — the timer, early.
+ * A press of the show's transport, or a click on a picture of the playlist.
+ * First, previous and last go by the list; next is the rotation's own next —
+ * the timer, early; `{ to }` is that picture, by path, so a list rearranged in
+ * between cannot turn the click into another picture.
  */
-export const SlideshowStep = picklist(['first', 'previous', 'next', 'last']);
+export const SlideshowStep = union([
+	picklist(['first', 'previous', 'next', 'last']),
+	object({ to: string() }),
+]);
 export type SlideshowStep = InferOutput<typeof SlideshowStep>;
 
 export const Order = picklist(['listed', 'shuffle']);

@@ -32,14 +32,22 @@ pub enum Order {
     Shuffle,
 }
 
-/// A move asked for by hand — the show's transport buttons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// A move asked for by hand — the show's transport buttons, or a click on a
+/// picture of the playlist.
+///
+/// On the wire: `"first"`, `"previous"`, `"next"`, `"last"`, or
+/// `{"to": "/path/of/the/picture.jpg"}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Step {
     First,
     Previous,
     Next,
     Last,
+    /// Straight to this picture. By path rather than by position: the list
+    /// can be rearranged between the click and its arrival, and a position
+    /// would then land on another picture.
+    To(PathBuf),
 }
 
 /// What to stop when the machine is running on its battery.
@@ -197,6 +205,9 @@ impl Slideshow {
             Step::Last => count - 1,
             Step::Previous => current.map_or(count - 1, |index| (index + count - 1) % count),
             Step::Next => return self.next(self.playing.as_deref(), shuffle),
+            // Only a picture of the show: one taken out meanwhile is not
+            // played behind the reader's back.
+            Step::To(path) => return self.playlist.iter().find(|p| **p == path).cloned(),
         };
         self.playlist.get(index).cloned()
     }

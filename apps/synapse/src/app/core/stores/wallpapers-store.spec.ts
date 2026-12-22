@@ -56,7 +56,7 @@ describe('WallpapersStore', () => {
 
 		expect(store.show().directories).toEqual([]);
 		expect(store.bank()).toEqual([]);
-		expect(store.chosen()).toBeUndefined();
+		expect(store.playing()).toBeUndefined();
 	});
 
 	it('survives an arrangement the contract refuses', async () => {
@@ -161,55 +161,32 @@ describe('WallpapersStore', () => {
 		expect(store.bank()).toEqual([]);
 	});
 
-	it('is about the first picture of the show, and nothing before there is one', async () => {
-		const store = setup();
-		await store.load();
-		await store.addFolder();
-		expect(store.chosen()).toBeUndefined();
-
-		await store.addToPlaylist(HARBOUR);
-
-		expect(store.chosen()).toBe(HARBOUR);
-		// The palette arrives through the hook, a moment after the head moves.
-		await vi.waitFor(() =>
-			expect(store.chosenPalette().length).toBeGreaterThan(1),
-		);
-	});
-
-	it('follows the head when the show is reordered', async () => {
+	it('plays a picture of the show when asked, by its path', async () => {
 		const store = setup();
 		await store.load();
 		await store.addFolder();
 		await store.addToPlaylist(HARBOUR);
 		const second = store.available()[0]?.path ?? '';
 		await store.addToPlaylist(second);
-		await vi.waitFor(() =>
-			expect(store.chosenPalette().length).toBeGreaterThan(1),
-		);
-		const harbourColours = store.chosenPalette();
 
-		await store.reorder(1, 0);
+		await store.play(second);
+		expect(store.playing()).toBe(second);
 
-		expect(store.chosen()).toBe(second);
-		await vi.waitFor(() =>
-			expect(store.chosenPalette()).not.toEqual(harbourColours),
-		);
+		// One no longer in the show is refused, as the backend refuses it.
+		await store.play(`${FOLDER}/gone.jpg`);
+		expect(store.playing()).toBe(second);
 	});
 
-	it('skips a first entry that is missing from the bank', async () => {
-		// A picture on an unplugged drive cannot be decoded, so the panel is
-		// about the first entry that can.
-		const store = setup(
-			backend({
-				...mockSlideshow({
-					directories: [FOLDER],
-					playlist: [`${FOLDER}/gone.jpg`, HARBOUR],
-				}),
-			}),
-		);
+	it('reads the colours of every picture of the show', async () => {
+		const store = setup();
 		await store.load();
+		await store.addFolder();
+		await store.addToPlaylist(HARBOUR);
 
-		expect(store.chosen()).toBe(HARBOUR);
+		// The palette arrives through the hook, a moment after the show moves.
+		await vi.waitFor(() =>
+			expect(store.palettes()[HARBOUR]?.length).toBeGreaterThan(1),
+		);
 	});
 
 	it('keeps the bank and the playlist as different things', async () => {
@@ -318,36 +295,6 @@ describe('WallpapersStore, against a backend that answers badly', () => {
 
 	afterEach(() => warn.mockRestore());
 
-	it('reports a setter it cannot name rather than showing nothing happened', async () => {
-		// The command resolved, so the wallpaper *was* set — only the name of
-		// what did it is unreadable.
-		const store = setup(backend({ set_wallpaper: 42 as never }));
-		await store.load();
-		await store.addFolder();
-		await store.addToPlaylist(HARBOUR);
-
-		await store.showNow();
-
-		expect(store.lastSet()).toEqual({ setter: 'an unnamed setter' });
-	});
-
-	it('says what went wrong rather than looking like nothing was clicked', async () => {
-		const store = setup(
-			backend({
-				set_wallpaper: () => {
-					throw new Error('no wallpaper setter found');
-				},
-			}),
-		);
-		await store.load();
-		await store.addFolder();
-		await store.addToPlaylist(HARBOUR);
-
-		await store.showNow();
-
-		expect(store.lastSet()?.problem).toContain('no wallpaper setter found');
-	});
-
 	it('keeps the grid when one picture has no thumbnail', async () => {
 		// One unreadable image must not empty the grid. The tile shows its name
 		// and no picture, which is the truth.
@@ -398,18 +345,6 @@ describe('WallpapersStore, against a backend that answers badly', () => {
 			)) as Slideshow;
 			expect(saved.playlist).toEqual([HARBOUR]);
 			expect(saved.setter).toEqual({ kind: 'named', name: 'sway' });
-		});
-
-		it('names what will set it, as the choice comes to here', async () => {
-			const store = setup();
-			await store.load();
-
-			// The mock's first found setter.
-			expect(store.setterName()).toBe('swww');
-			await store.setSetter({ kind: 'command', command: 'mytool {path}' });
-			expect(store.setterName()).toBe('your command');
-			await store.setSetter({ kind: 'command', command: '   ' });
-			expect(store.setterName()).toBeUndefined();
 		});
 
 		it("hears what the rotation's wallpaper came to", async () => {

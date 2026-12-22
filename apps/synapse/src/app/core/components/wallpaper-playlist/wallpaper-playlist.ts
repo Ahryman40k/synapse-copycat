@@ -5,6 +5,7 @@ import {
 	CdkDropList,
 } from '@angular/cdk/drag-drop';
 import {
+	afterRenderEffect,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
@@ -50,6 +51,7 @@ const DEFAULT_SCREEN_RATIO = 16 / 9;
 export class WallpaperPlaylist {
 	readonly #library = inject(WallpapersStore);
 	readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+	readonly #document = inject(DOCUMENT);
 
 	protected readonly entries = this.#library.entries;
 	protected readonly thumbnails = this.#library.thumbnails;
@@ -123,6 +125,27 @@ export class WallpaperPlaylist {
 				.map((entry) => entry.path);
 			untracked(() => void this.#library.warm(paths));
 		});
+
+		// The card playing stays in sight. A move of the transport, a rotation
+		// or a click can land on a card scrolled out of the row; the row then
+		// scrolls to it — only as far as needed, and never the page up or down.
+		// After the render, so the card is marked and placed before it is
+		// looked for.
+		afterRenderEffect(() => {
+			if (!this.playing()) return;
+			const card = this.#host.nativeElement.querySelector<HTMLElement>(
+				'.wallpaper-playlist__entry--playing',
+			);
+			const still = this.#document.defaultView?.matchMedia?.(
+				'(prefers-reduced-motion: reduce)',
+			).matches;
+			// Absent where nothing is laid out — jsdom.
+			card?.scrollIntoView?.({
+				block: 'nearest',
+				inline: 'nearest',
+				behavior: still ? 'auto' : 'smooth',
+			});
+		});
 	}
 
 	/** What a card is called: its name, or the file a missing one points at. */
@@ -162,6 +185,11 @@ export class WallpaperPlaylist {
 				.find((grip) => grip.dataset['path'] === path)
 				?.focus(),
 		);
+	}
+
+	/** Play this picture now — the transport's move, to a picture. */
+	protected play(path: string): Promise<void> {
+		return this.#library.play(path);
 	}
 
 	protected drop(path: string): Promise<void> {

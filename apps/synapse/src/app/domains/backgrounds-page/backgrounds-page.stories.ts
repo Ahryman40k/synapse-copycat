@@ -170,7 +170,7 @@ export const AddToTheShow: Story = {
 		await canvas.findByText(FOLDER);
 
 		const add = await canvas.findAllByRole('button', {
-			name: 'Add to the show',
+			name: /^Add .+ to the show$/,
 		});
 		await userEvent.click(add[0] as HTMLElement);
 
@@ -181,7 +181,7 @@ export const AddToTheShow: Story = {
 		// nothing is left saying "In the show".
 		await waitFor(async () => {
 			await expect(
-				canvas.getAllByRole('button', { name: 'Add to the show' }),
+				canvas.getAllByRole('button', { name: /^Add .+ to the show$/ }),
 			).toHaveLength(3);
 		});
 		await expect(

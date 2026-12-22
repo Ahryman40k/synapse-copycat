@@ -445,7 +445,7 @@ mod tests {
         ];
         for (to, from, expected) in cases {
             let mut held = at(from);
-            let (outcome, shown) = press(&mut held, to, Power::Mains);
+            let (outcome, shown) = press(&mut held, to.clone(), Power::Mains);
             assert_eq!(
                 outcome,
                 Tick::Showed(PathBuf::from(expected)),
@@ -484,6 +484,33 @@ mod tests {
             .0,
             Tick::Showed(PathBuf::from("/b.jpg"))
         );
+    }
+
+    #[test]
+    fn a_click_on_a_picture_plays_that_picture() {
+        let mut held = at("/a.jpg");
+        let (outcome, shown) = press(&mut held, Step::To("/c.jpg".into()), Power::Mains);
+        assert_eq!(outcome, Tick::Showed(PathBuf::from("/c.jpg")));
+        assert_eq!(shown, vec![PathBuf::from("/c.jpg")], "the desktop follows");
+        assert_eq!(held.playing, Some(PathBuf::from("/c.jpg")));
+    }
+
+    #[test]
+    fn a_picture_no_longer_in_the_show_is_not_played() {
+        let mut held = at("/a.jpg");
+        assert_eq!(
+            press(&mut held, Step::To("/gone.jpg".into()), Power::Mains).0,
+            Tick::Idle
+        );
+        assert_eq!(held.playing, Some(PathBuf::from("/a.jpg")));
+    }
+
+    #[test]
+    fn a_step_reads_as_a_word_or_as_a_path() {
+        let next: Step = serde_json::from_str(r#""next""#).unwrap();
+        assert_eq!(next, Step::Next);
+        let to: Step = serde_json::from_str(r#"{"to":"/c.jpg"}"#).unwrap();
+        assert_eq!(to, Step::To("/c.jpg".into()));
     }
 
     #[test]

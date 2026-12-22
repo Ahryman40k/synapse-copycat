@@ -172,3 +172,45 @@ export const NowShowing: Story = {
 		await expect(tag.closest('li')).toHaveTextContent('Harbour at dusk');
 	},
 };
+
+/**
+ * A row too narrow for the show, playing its last picture: the row scrolls to
+ * that card by itself, and comes to rest on a card's start, never halfway
+ * through one — with a sliver of the card before still showing.
+ */
+export const PlayingOutOfSight: Story = {
+	name: 'The card playing, scrolled into sight',
+	decorators: [
+		withShow({
+			playlist: [...SHOW, path('Salt flat')],
+			enabled: true,
+			playing: path('Salt flat'),
+		}),
+	],
+	render: () => ({
+		template:
+			'<div style="width: 22rem"><wallpaper-playlist-story-host /></div>',
+	}),
+	play: async ({ canvasElement }) => {
+		const tag = await within(canvasElement).findByText('▶ Now showing');
+		const card = tag.closest('li') as HTMLElement;
+		const row = card.closest('ol') as HTMLElement;
+
+		await expect(getComputedStyle(row).scrollSnapType).toContain('x');
+		await waitFor(() => {
+			const seen = row.getBoundingClientRect();
+			const at = card.getBoundingClientRect();
+			expect(row.scrollLeft).toBeGreaterThan(0);
+			expect(at.left).toBeGreaterThanOrEqual(seen.left - 1);
+			expect(at.right).toBeLessThanOrEqual(seen.right + 1);
+		});
+
+		// A sliver of the card before stays in sight: this is not the first.
+		const before = card.previousElementSibling as HTMLElement;
+		await waitFor(() =>
+			expect(before.getBoundingClientRect().right).toBeGreaterThan(
+				row.getBoundingClientRect().left + 8,
+			),
+		);
+	},
+};

@@ -39,11 +39,11 @@
   computed, nothing is moved.
 -->
 @if (available().length) {
-  <section class="wallpaper-bank__grid">
+  <section #grid class="wallpaper-bank__grid">
     @for (listed of shelf(); track listed.path) {
       <div class="wallpaper-bank__image">
         <!--
-          A picture, not a control. Its one action is the button underneath.
+          A picture, not a control. Its one action is the round + over it.
         -->
         <div class="wallpaper-bank__tile">
           <!--
@@ -56,36 +56,39 @@
             <span class="wallpaper-bank__placeholder" aria-hidden="true"></span>
           }
           <span class="wallpaper-bank__name">{{ listed.name }}</span>
-        </div>
 
-        <!--
-          Never disabled, never "In the show": a playlisted picture is not on
-          this shelf at all, so the button has exactly one thing to say.
-        -->
-        <button
-          syn-button
-          variant="secondary"
-          type="button"
-          (click)="add(listed)"
-        >
-          Add to the show
-        </button>
+          <!--
+            Over the picture, in its corner: the action sits on what it acts
+            on. Never disabled, never "In the show" — a playlisted picture is
+            not on this shelf at all, so it has exactly one thing to say. Named
+            with the picture, since "+" alone says nothing to a screen reader
+            and twenty identical names would not say which.
+          -->
+          <button
+            type="button"
+            class="wallpaper-bank__add"
+            [attr.aria-label]="'Add ' + listed.name + ' to the show'"
+            [title]="'Add ' + listed.name + ' to the show'"
+            (click)="add(listed)"
+          >
+            <span aria-hidden="true">+</span>
+          </button>
+        </div>
       </div>
     }
   </section>
 
   <!--
-    Only once there is more than one page's worth at the smallest size — a
-    paginator over twelve pictures would be furniture.
+    Only once there is more than one page — a paginator over one page would be
+    furniture. One size only, three full rows at the grid's width now, so it
+    offers no size choice.
   -->
-  @if (available().length > pageSizes[0]) {
+  @if (available().length > pageSize()) {
     <syn-paginator
       [length]="available().length"
-      [pageSizeOptions]="pageSizes"
+      [pageSizeOptions]="pageSizes()"
       [pageIndex]="pageIndex()"
       (pageIndexChange)="onPage($event)"
-      [pageSize]="pageSize()"
-      (pageSizeChange)="onPageSize($event)"
       ariaLabel="Bank pages"
     />
   }

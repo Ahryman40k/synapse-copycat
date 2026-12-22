@@ -36,6 +36,12 @@ export function mockSlideshow(
 		step_slideshow: ({ step }) => {
 			const list = held.playlist;
 			if (list.length === 0) return held;
+			if (typeof step === 'object') {
+				// Only a picture of the show, as the backend refuses one taken
+				// out meanwhile.
+				if (list.includes(step.to)) held = { ...held, playing: step.to };
+				return held;
+			}
 			const now = held.playing ? list.indexOf(held.playing) : -1;
 			const index = {
 				first: 0,

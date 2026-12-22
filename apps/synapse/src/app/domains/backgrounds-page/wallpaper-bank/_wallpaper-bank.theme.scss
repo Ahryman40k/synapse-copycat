@@ -23,4 +23,17 @@
   wallpaper-bank .wallpaper-bank__placeholder {
     background-color: var(--syn-surface-variant);
   }
+
+  // The theme's colour, lifted off any picture by a shadow — a dark photo and
+  // a pale one must both leave it readable.
+  wallpaper-bank .wallpaper-bank__add {
+    background-color: var(--syn-primary);
+    color: var(--syn-on-primary);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-on-surface);
+      outline-offset: 2px;
+    }
+  }
 }

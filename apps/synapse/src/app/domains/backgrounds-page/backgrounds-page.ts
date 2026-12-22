@@ -21,7 +21,6 @@ import {
 	Transport,
 	type TransportStep,
 } from '@synapse-copycat/ui';
-import { AmbiencePreview } from '../../core/components/ambience-preview/ambience-preview';
 import { WallpaperPlaylist } from '../../core/components/wallpaper-playlist/wallpaper-playlist';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
@@ -55,7 +54,6 @@ import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 	templateUrl: './backgrounds-page.html',
 	styleUrl: './backgrounds-page.scss',
 	imports: [
-		AmbiencePreview,
 		Button,
 		Panel,
 		RouterLink,
@@ -76,19 +74,16 @@ export class BackgroundsPage {
 	protected readonly bank = this.#library.bank;
 	protected readonly optionsOpen = this.#library.optionsOpen;
 
-	protected readonly chosen = this.#library.chosen;
 	protected readonly setters = this.#library.setters;
 	/** Only the ones usable here — the list holds every known one. */
 	protected readonly foundSetters = computed(() =>
 		this.#library.setters().filter((setter) => setter.found),
 	);
-	protected readonly setterName = this.#library.setterName;
 	/** What the last rotation's wallpaper came to. */
 	protected readonly lastWallpaper = computed(
 		() => this.#library.show().lastWallpaper,
 	);
 	protected readonly cache = this.#library.cache;
-	protected readonly lastSet = this.#library.lastSet;
 	protected readonly groups = this.#store.groups;
 
 	protected readonly minutes = EVERY_MINUTES;
@@ -112,38 +107,6 @@ export class BackgroundsPage {
 		// own thumbnails.
 		void this.#library.load();
 	}
-
-	/** What the chosen picture's palette would look like on a device. */
-	protected readonly preview = computed(() => {
-		const path = this.chosen();
-		const colours = this.#library.chosenPalette();
-		if (!path || colours.length === 0) return undefined;
-
-		return {
-			colour: {
-				type: 'palette' as const,
-				colours,
-				// Held still: this palette is about the picture, and drifting
-				// loses the mapping.
-				turnsPerSecond: 0,
-				// Once across the device: the picture's colours in the picture's
-				// order, which is the whole point of extracting them.
-				repeats: 1,
-				// So a group card can name the photograph instead of counting
-				// hex values — and never call it a rainbow.
-				origin: { kind: 'wallpaper' as const, path },
-			},
-			motion: { type: 'none' as const },
-			brightness: { type: 'fixed' as const, level: 1 },
-		};
-	});
-
-	/** The chosen picture's file name, for a heading. */
-	protected readonly chosenName = computed(() => {
-		const path = this.chosen();
-		if (!path) return undefined;
-		return this.bank().find((listed) => listed.path === path)?.name ?? path;
-	});
 
 	/** Whether a group is fed by this show. */
 	protected feeds(id: GroupId): boolean {
@@ -212,10 +175,6 @@ export class BackgroundsPage {
 
 	// ── acting now ────────────────────────────────────────────────────────────
 
-	protected showNow(): Promise<void> {
-		return this.#library.showNow();
-	}
-
 	protected clearCache(): Promise<void> {
 		return this.#library.clearCache();
 	}
@@ -227,19 +186,4 @@ export class BackgroundsPage {
 		const mb = bytes / (1024 * 1024);
 		return `${files} thumbnail${files === 1 ? '' : 's'}, ${mb.toFixed(1)} MB`;
 	});
-
-	/**
-	 * Hand the chosen picture's colours to a group, now.
-	 *
-	 * ⚠️ The lighting only — the desktop is not changed. Setting a wallpaper is
-	 * a separate button, because on a machine where nothing can set one the
-	 * colours still work, and doing half of it silently would be worse than
-	 * doing half of it out loud.
-	 */
-	protected async apply(group: GroupId): Promise<void> {
-		const ambience = this.preview();
-		if (!ambience) return;
-
-		await this.#store.setGroupAmbience(group, ambience);
-	}
 }

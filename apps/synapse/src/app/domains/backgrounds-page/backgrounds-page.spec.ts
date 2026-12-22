@@ -249,7 +249,7 @@ describe('BackgroundsPage', () => {
 		const { fixture, library } = await setup();
 		await bankShown(fixture);
 
-		screen.getAllByRole('button', { name: 'Add to the show' })[0]?.click();
+		screen.getAllByRole('button', { name: /^Add .+ to the show$/ })[0]?.click();
 
 		await waitFor(() => {
 			fixture.detectChanges();
@@ -258,7 +258,7 @@ describe('BackgroundsPage', () => {
 		// The picture now lives in the show, not on the shelf: no tile offers
 		// it again, and nothing stays behind greyed out to say why.
 		expect(
-			screen.getAllByRole('button', { name: 'Add to the show' }),
+			screen.getAllByRole('button', { name: /^Add .+ to the show$/ }),
 		).toHaveLength(3);
 		expect(screen.queryByRole('button', { name: 'In the show' })).toBeNull();
 	});
@@ -269,7 +269,7 @@ describe('BackgroundsPage', () => {
 		const { fixture, library } = await setup({ show: { playlist: [PINE] } });
 		await bankShown(fixture);
 		expect(
-			screen.getAllByRole('button', { name: 'Add to the show' }),
+			screen.getAllByRole('button', { name: /^Add .+ to the show$/ }),
 		).toHaveLength(3);
 
 		screen.getByRole('button', { name: /out of the show$/ }).click();
@@ -278,7 +278,7 @@ describe('BackgroundsPage', () => {
 			fixture.detectChanges();
 			expect(library.show().playlist).toEqual([]);
 			expect(
-				screen.getAllByRole('button', { name: 'Add to the show' }),
+				screen.getAllByRole('button', { name: /^Add .+ to the show$/ }),
 			).toHaveLength(4);
 		});
 	});
@@ -290,12 +290,14 @@ describe('BackgroundsPage', () => {
 			expect(screen.getByText('Picture 1')).toBeVisible();
 		});
 
-		// Twenty tiles, not forty-five, and the paginator says where we are.
+		// Three rows, not forty-five tiles, and the paginator says where we are.
+		// Nothing is laid out here, so the grid counts its typical four columns;
+		// the measured case is the story `ThreeFullRows`.
 		expect(
-			screen.getAllByRole('button', { name: 'Add to the show' }),
-		).toHaveLength(20);
-		expect(screen.getByText('1–20 of 45')).toBeVisible();
-		expect(screen.queryByText('Picture 21')).toBeNull();
+			screen.getAllByRole('button', { name: /^Add .+ to the show$/ }),
+		).toHaveLength(12);
+		expect(screen.getByText('1–12 of 45')).toBeVisible();
+		expect(screen.queryByText('Picture 13')).toBeNull();
 
 		screen.getByRole('button', { name: 'Last page' }).click();
 
@@ -304,8 +306,8 @@ describe('BackgroundsPage', () => {
 			expect(screen.getByText('Picture 45')).toBeVisible();
 		});
 		expect(
-			screen.getAllByRole('button', { name: 'Add to the show' }),
-		).toHaveLength(5);
+			screen.getAllByRole('button', { name: /^Add .+ to the show$/ }),
+		).toHaveLength(9);
 	});
 
 	it('does not show a paginator over a single page', async () => {
@@ -433,68 +435,32 @@ describe('BackgroundsPage', () => {
 		expect(screen.queryByText(/Stop below/)).not.toBeInTheDocument();
 	});
 
-	it('previews the first picture of the show as an ambience', async () => {
-		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
-		await bankShown(fixture);
-
-		await waitFor(() => {
-			fixture.detectChanges();
-			expect(
-				screen.getByRole('img', { name: 'Harbour at dusk as an ambience' }),
-			).toBeVisible();
-		});
-	});
-
-	it('moves the panel to the new first picture when the show is reordered', async () => {
-		// The panel is about the head of the show, not a picture clicked once:
-		// putting another picture first is what changes it.
-		const { fixture } = await setup({ show: { playlist: [HARBOUR, PINE] } });
-		await bankShown(fixture);
-		await waitFor(() => {
-			fixture.detectChanges();
-			expect(
-				screen.getByRole('img', { name: 'Harbour at dusk as an ambience' }),
-			).toBeVisible();
-		});
-
-		fireEvent.keyDown(
-			screen.getByRole('button', { name: /^Move Harbour at dusk/ }),
-			{ key: 'ArrowRight' },
-		);
-
-		await waitFor(() => {
-			fixture.detectChanges();
-			expect(
-				screen.getByRole('img', { name: 'Pine slope as an ambience' }),
-			).toBeVisible();
-		});
-	});
-
-	it('says which setter put it on the desktop', async () => {
-		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
-		await bankShown(fixture);
-		fixture.detectChanges();
-
-		screen.getByRole('button', { name: 'Put it on the desktop now' }).click();
-
-		await waitFor(() => {
-			fixture.detectChanges();
-			expect(screen.getByText(/Set with swww/)).toBeVisible();
-		});
-	});
-
-	it('says so when nothing here can set a wallpaper', async () => {
-		// ⚠️ A real situation, not a failure to look — a desktop none of the
-		// adapters know. A control that silently does nothing would be the one
-		// thing this page exists not to be.
+	it('plays a picture of the show when its card is clicked', async () => {
+		// The card is the way to a picture, as the transport is the way to the
+		// next one: no separate panel about "the chosen picture".
 		const { fixture } = await setup({
-			setters: [],
-			show: { playlist: [HARBOUR] },
+			show: { playlist: [HARBOUR, PINE], playing: HARBOUR },
 		});
+		const current = () =>
+			document.querySelector('[aria-current="true"]')?.textContent ?? '';
+		await waitFor(() => expect(current()).toMatch(/Harbour/i));
+
+		fireEvent.click(screen.getByRole('button', { name: 'Play Pine slope' }));
+
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(current()).toMatch(/Pine/i);
+		});
+	});
+
+	it('has no panel about a chosen picture any more', async () => {
+		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
 		await bankShown(fixture);
 		fixture.detectChanges();
 
-		expect(screen.getByText(/Nothing here can set a wallpaper/)).toBeVisible();
+		expect(
+			screen.queryByRole('img', { name: / as an ambience$/ }),
+		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole('button', { name: 'Put it on the desktop now' }),
 		).not.toBeInTheDocument();
