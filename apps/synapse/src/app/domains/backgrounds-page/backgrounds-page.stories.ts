@@ -138,6 +138,19 @@ const withBackend = (show: Partial<Slideshow> = {}) =>
 	});
 
 /** A folder read, nothing arranged yet. */
+/**
+ * The show's options sit behind the gear on the show's line, in a dialog —
+ * which the CDK renders outside the story's canvas, at the end of the body.
+ */
+const openOptions = async (canvasElement: HTMLElement) => {
+	await userEvent.click(
+		await within(canvasElement).findByRole('button', {
+			name: 'Options of the show',
+		}),
+	);
+	return within(await within(document.body).findByRole('dialog'));
+};
+
 export const Default: Story = {
 	decorators: [withBackend()],
 	play: async ({ canvasElement }) => {
@@ -304,22 +317,26 @@ export const TheArrangement: Story = {
 		}),
 	],
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		// The rotation's settings sit behind the page's own Options button.
-		await userEvent.click(
-			await canvas.findByRole('button', { name: 'Options' }),
-		);
+		const options = await openOptions(canvasElement);
 
 		await expect(
-			await canvas.findByText('Change every 45 minutes'),
+			await options.findByText('Change every 45 minutes'),
 		).toBeVisible();
-		await expect(canvas.getByRole('combobox', { name: 'Order' })).toHaveValue(
+		await expect(options.getByRole('combobox', { name: 'Order' })).toHaveValue(
 			'shuffle',
 		);
 		await expect(
-			canvas.getByRole('switch', { name: /Hold the rotation while unplugged/ }),
+			options.getByRole('switch', {
+				name: /Hold the rotation while unplugged/,
+			}),
 		).toBeChecked();
-		await expect(canvas.getByText('Stop below 20%')).toBeVisible();
+		await expect(options.getByText('Stop below 20%')).toBeVisible();
+
+		// Closed by its own button, and gone.
+		await userEvent.click(options.getByRole('button', { name: 'Close' }));
+		await waitFor(() =>
+			expect(within(document.body).queryByRole('dialog')).toBeNull(),
+		);
 	},
 };
 
@@ -348,16 +365,14 @@ export const NothingCanSetIt: Story = {
 		}),
 	],
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await userEvent.click(
-			await canvas.findByRole('button', { name: 'Options' }),
-		);
+		const options = await openOptions(canvasElement);
 
 		await expect(
-			await canvas.findByText(/no fit setting to give/),
+			await options.findByText(/no fit setting to give/),
 		).toBeVisible();
 		await expect(
-			canvas.getByText(/None of these was found here/),
+			options.getByText(/None of these was found here/),
 		).toBeVisible();
+		await userEvent.click(options.getByRole('button', { name: 'Close' }));
 	},
 };

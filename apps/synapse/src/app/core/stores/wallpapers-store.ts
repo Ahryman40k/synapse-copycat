@@ -88,13 +88,6 @@ type WallpapersState = {
 	bankPageIndex: number;
 
 	/**
-	 * Whether the page's configuration panels are open. Closed by default:
-	 * the page leads with the pictures, and the rotation's settings are
-	 * looked for rather than looked at.
-	 */
-	optionsOpen: boolean;
-
-	/**
 	 * What this machine can set a wallpaper with, most appropriate first.
 	 *
 	 * ⚠️ Empty is a real answer, not a failure to look — a desktop none of the
@@ -120,7 +113,6 @@ const initial = (): WallpapersState => ({
 	reading: false,
 	palettes: {},
 	bankPageIndex: 0,
-	optionsOpen: false,
 	setters: [],
 	fits: [],
 	cache: { bytes: 0, files: 0 },
@@ -320,10 +312,6 @@ export const WallpapersStore = signalStore(
 
 			setBankPage(index: number): void {
 				patchState(store, { bankPageIndex: index });
-			},
-
-			toggleOptions(): void {
-				patchState(store, { optionsOpen: !store.optionsOpen() });
 			},
 
 			/** Change part of the arrangement. */

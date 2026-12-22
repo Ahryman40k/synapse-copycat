@@ -1,0 +1,21 @@
+// Colour only — every dimension lives in show-options.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  show-options h2,
+  show-options h3 {
+    color: var(--syn-primary);
+  }
+
+  show-options p,
+  show-options dd,
+  show-options .show-options__quiet {
+    color: var(--syn-on-surface-variant);
+  }
+
+  // The links to the settings, in the theme's colour.
+  show-options a {
+    color: var(--syn-primary);
+  }
+}

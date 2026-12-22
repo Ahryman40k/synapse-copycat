@@ -1,0 +1,243 @@
+<!--
+  The show's options, in a dialog of their own: everything that configures the
+  rotation rather than what it shows. The page is the bank and the show; these
+  are looked for, not looked at.
+-->
+<header class="show-options__header">
+  <h2>Options of the show</h2>
+  <button syn-button variant="secondary" type="button" (click)="close()">
+    Close
+  </button>
+</header>
+
+<div class="show-options__sections">
+  <!--
+  ── When it plays ──────────────────────────────────────────────────────────
+  -->
+  <section class="show-options__section">
+    <h3>When it plays</h3>
+
+    <syn-switch
+      labelPosition="before"
+      [checked]="show().enabled"
+      (checkedChange)="onEnabled($event)"
+    >
+      Rotate the show
+    </syn-switch>
+
+    <p class="show-options__quiet">
+      Turning this off keeps the order and the folders — it only stops the
+      timer.
+    </p>
+
+    <!--
+    A div, not a label: syn-slider has no projected label to associate with, so
+    wrapping it in one would claim a relationship the markup does not have. The
+    name a screen reader hears is the slider's own ariaLabel; the line above is
+    the live value, which the range already announces on its own.
+  -->
+    <div class="show-options__field">
+      <span>Change every {{ show().everyMinutes }} minutes</span>
+      <syn-slider
+        [min]="minutes.least"
+        [max]="minutes.most"
+        [step]="1"
+        ariaLabel="Minutes between images"
+        minLabel="1 min"
+        maxLabel="24 h"
+        [value]="show().everyMinutes"
+        (valueChange)="onMinutes($event)"
+      ></syn-slider>
+    </div>
+
+    <!--
+    The words go inside: syn-select puts projected content in its own label,
+    beside its own native select, so that is where the association lives.
+  -->
+    <syn-select
+      class="show-options__field"
+      [options]="orderOptions"
+      [value]="show().order"
+      (valueChange)="onOrder($event)"
+    >
+      Order
+    </syn-select>
+
+    @if (fitOptions().length) {
+      <syn-select
+        class="show-options__field"
+        [options]="fitOptions()"
+        [value]="show().fit"
+        (valueChange)="onFit($event)"
+      >
+        Fit
+      </syn-select>
+    } @else {
+      <!--
+      Reported rather than offered. hyprpaper has no fit argument at all, and a
+      control the tool ignores is a silent no-op — the failure this application
+      keeps finding.
+    -->
+      <p class="show-options__quiet">
+        The tool here has no fit setting to give.
+      </p>
+    }
+  </section>
+
+  <!--
+  ── On battery ─────────────────────────────────────────────────────────────
+  Two thresholds, because they buy very different amounts.
+  -->
+  <section class="show-options__section">
+    <h3>On battery</h3>
+
+    <syn-switch
+      labelPosition="before"
+      [checked]="show().onBattery.pauseRotation"
+      (checkedChange)="onPauseOnBattery($event)"
+    >
+      Hold the rotation while unplugged
+    </syn-switch>
+
+    <syn-switch
+      labelPosition="before"
+      [checked]="show().onBattery.stopEngineBelow !== null"
+      (checkedChange)="onStopEngine($event)"
+    >
+      Stop the lighting when the charge gets low
+    </syn-switch>
+
+    @if (show().onBattery.stopEngineBelow; as below) {
+      <div class="show-options__field">
+        <span>Stop below {{ below }}%</span>
+        <syn-slider
+          [min]="1"
+          [max]="100"
+          [step]="1"
+          ariaLabel="Charge below which the lighting stops"
+          [value]="below"
+          (valueChange)="onStopEngineBelow($event)"
+        ></syn-slider>
+      </div>
+    }
+
+    <p class="show-options__quiet">
+      Holding the rotation saves one image decode every few minutes, which is
+      almost nothing. Stopping the lighting saves thirty frames a second across
+      every device — that is where the battery actually goes, and it darkens
+      them.
+    </p>
+  </section>
+
+  <!--
+  ── The cache ──────────────────────────────────────────────────────────────
+  -->
+  <section class="show-options__section">
+    <h3>Thumbnails kept</h3>
+
+    <div class="show-options__folder">
+      <span class="show-options__quiet">{{ cacheSize() }}</span>
+      <button
+        syn-button
+        variant="secondary"
+        type="button"
+        (click)="clearCache()"
+      >
+        Empty it
+      </button>
+    </div>
+
+    <p class="show-options__quiet">
+      Cut once and kept on disk, so a folder opened twice is opened quickly the
+      second time. Emptying it costs nothing but the next look.
+    </p>
+  </section>
+
+  <!--
+  The page states the problem rather than offering a control that works on some
+  machines. What makes this hard is not the interface.
+  -->
+  <section class="show-options__section">
+    <h3>What this machine has</h3>
+
+    <!--
+    Reported, not assumed. A desktop none of the adapters know is a real
+    situation, and the page has to be able to state it.
+  -->
+    @if (foundSetters().length) {
+      <p>
+        Found:
+        @for (setter of foundSetters(); track setter.name) {
+          <strong>{{ setter.name }}</strong>
+          @if (!$last) {
+            ,
+          }
+        }
+        — the first is used unless
+        <a routerLink="/settings">the settings</a> say otherwise.
+      </p>
+    } @else {
+      <p>
+        None of these was found here —
+        <a routerLink="/settings">name one, or give your own command</a>.
+      </p>
+    }
+
+    <p>
+      Setting a wallpaper on Linux means driving whatever your desktop uses, and
+      there is no common way in, so this is a set of adapters:
+    </p>
+
+    <dl>
+      <dt>GNOME</dt>
+      <dd>
+        GSettings — and the dark variant separately, or switching theme brings
+        the old one back.
+      </dd>
+
+      <dt>KDE Plasma</dt>
+      <dd>
+        No setting to write: it takes a Plasma script, evaluated by the shell
+        over DBus.
+      </dd>
+
+      <dt>XFCE</dt>
+      <dd>
+        <code>xfconf-query</code>, once per monitor and per workspace — the
+        property path contains both.
+      </dd>
+
+      <dt>Cinnamon, MATE</dt>
+      <dd>GSettings, each under its own schema — not GNOME's.</dd>
+
+      <dt>LXQt, sway</dt>
+      <dd><code>pcmanfm-qt</code>, and sway's own <code>output * bg</code>.</dd>
+
+      <dt>DankMaterialShell</dt>
+      <dd>
+        A shell that draws its own wallpaper over everything else, so it comes
+        first when it runs — through its IPC.
+      </dd>
+
+      <dt>awww (swww), hyprpaper, feh</dt>
+      <dd>
+        Their own client, each different — and the daemon has to be running, not
+        just installed.
+      </dd>
+
+      <dt>Anything else</dt>
+      <dd>
+        Your own command, in the settings: <code>{{ '{path}' }}</code> where the
+        picture goes.
+      </dd>
+    </dl>
+
+    <p>
+      ⚠️ Having the program is not enough for the first three.
+      <code>gsettings</code> ships with glib and is on machines that have never
+      run GNOME; writing GNOME's key there changes nothing anyone can see. So
+      the desktop has to be the one running, which is read from
+      <code>XDG_CURRENT_DESKTOP</code>.
+    </p>
+  </section>
+</div>

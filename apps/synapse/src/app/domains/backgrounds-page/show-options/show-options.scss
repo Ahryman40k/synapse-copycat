@@ -1,0 +1,92 @@
+// Structure only — the colour lives in _show-options.theme.scss.
+// The panel around it is the CDK's overlay, painted in styles.scss.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+
+  // Two columns of settings when there is room, and never taller than the
+  // window: the sections scroll, the header with its Close does not.
+  width: min(52rem, calc(100vw - 3rem));
+  max-height: calc(100vh - 4rem);
+}
+
+.show-options__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
+h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+p {
+  margin: 0;
+}
+
+// The settings, two by two. One column on a narrow window, where two would
+// squeeze a slider and a select into a third of a phone each.
+.show-options__sections {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 52rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Every section stacks its own contents, so nothing inside needs margins.
+.show-options__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+// A row of controls, wrapping when there is no room.
+.show-options__folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.show-options__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 24rem;
+  font-size: 0.8125rem;
+}
+
+// The desktops and what each needs, on one row each.
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.375rem 1rem;
+  margin: 0;
+}
+
+dt {
+  font-weight: 500;
+}
+
+dd {
+  margin: 0;
+}

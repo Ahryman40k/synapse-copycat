@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -5,25 +6,17 @@ import {
 	inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-	EVERY_MINUTES,
-	FIT_LABELS,
-	type Fit,
-	type GroupId,
-	type Order,
-} from '@synapse-copycat/backend-api';
+import type { GroupId } from '@synapse-copycat/backend-api';
 import {
 	Button,
 	Panel,
-	Select,
-	SliderComponent,
-	SwitchComponent,
 	Transport,
 	type TransportStep,
 } from '@synapse-copycat/ui';
 import { WallpaperPlaylist } from '../../core/components/wallpaper-playlist/wallpaper-playlist';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
+import { ShowOptions } from './show-options/show-options';
 import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 
 /**
@@ -57,9 +50,6 @@ import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 		Button,
 		Panel,
 		RouterLink,
-		Select,
-		SliderComponent,
-		SwitchComponent,
 		Transport,
 		WallpaperBank,
 		WallpaperPlaylist,
@@ -69,36 +59,14 @@ import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 export class BackgroundsPage {
 	readonly #store = inject(ApplicationStore);
 	readonly #library = inject(WallpapersStore);
+	readonly #dialog = inject(Dialog);
 
 	protected readonly show = this.#library.show;
-	protected readonly bank = this.#library.bank;
-	protected readonly optionsOpen = this.#library.optionsOpen;
-
-	protected readonly setters = this.#library.setters;
-	/** Only the ones usable here — the list holds every known one. */
-	protected readonly foundSetters = computed(() =>
-		this.#library.setters().filter((setter) => setter.found),
-	);
 	/** What the last rotation's wallpaper came to. */
 	protected readonly lastWallpaper = computed(
 		() => this.#library.show().lastWallpaper,
 	);
-	protected readonly cache = this.#library.cache;
 	protected readonly groups = this.#store.groups;
-
-	protected readonly minutes = EVERY_MINUTES;
-
-	/** The fit modes the tool here can honour, in words. */
-	protected readonly fitOptions = computed(() =>
-		this.#library
-			.fits()
-			.map((value) => ({ value, label: FIT_LABELS[value as Fit] ?? value })),
-	);
-
-	protected readonly orderOptions = [
-		{ value: 'listed', label: 'In the order arranged' },
-		{ value: 'shuffle', label: 'Shuffled' },
-	];
 
 	constructor() {
 		// Read once when the tab opens. Nothing in this call decodes an image —
@@ -113,28 +81,17 @@ export class BackgroundsPage {
 		return this.show().targets.includes(id);
 	}
 
-	protected toggleOptions(): void {
-		this.#library.toggleOptions();
+	/** The show's options, in a dialog — see `ShowOptions`. */
+	protected openOptions(): void {
+		this.#dialog.open(ShowOptions, {
+			panelClass: 'syn-dialog-panel',
+			ariaLabel: 'Options of the show',
+		});
 	}
 
-	// ── the arrangement ───────────────────────────────────────────────────────
-
+	/** Play is "Rotate the show": the same state, saved with the show. */
 	protected onEnabled(enabled: boolean): Promise<void> {
 		return this.#library.patch({ enabled });
-	}
-
-	protected onMinutes(everyMinutes: number): Promise<void> {
-		return this.#library.patch({ everyMinutes: Math.round(everyMinutes) });
-	}
-
-	protected onOrder(order: string | undefined): Promise<void> {
-		return order
-			? this.#library.patch({ order: order as Order })
-			: Promise.resolve();
-	}
-
-	protected onFit(fit: string | undefined): Promise<void> {
-		return fit ? this.#library.patch({ fit: fit as Fit }) : Promise.resolve();
 	}
 
 	/** A press of the transport. The backend moves the show; see the store. */
@@ -148,42 +105,4 @@ export class BackgroundsPage {
 			: [...this.show().targets, id];
 		return this.#library.patch({ targets });
 	}
-
-	protected onPauseOnBattery(pauseRotation: boolean): Promise<void> {
-		return this.#library.patch({
-			onBattery: { ...this.show().onBattery, pauseRotation },
-		});
-	}
-
-	protected onStopEngine(enabled: boolean): Promise<void> {
-		return this.#library.patch({
-			onBattery: {
-				...this.show().onBattery,
-				stopEngineBelow: enabled ? 20 : null,
-			},
-		});
-	}
-
-	protected onStopEngineBelow(percent: number): Promise<void> {
-		return this.#library.patch({
-			onBattery: {
-				...this.show().onBattery,
-				stopEngineBelow: Math.round(percent),
-			},
-		});
-	}
-
-	// ── acting now ────────────────────────────────────────────────────────────
-
-	protected clearCache(): Promise<void> {
-		return this.#library.clearCache();
-	}
-
-	/** How much the thumbnail cache is holding, in words. */
-	protected readonly cacheSize = computed(() => {
-		const { bytes, files } = this.cache();
-		if (files === 0) return 'nothing cached yet';
-		const mb = bytes / (1024 * 1024);
-		return `${files} thumbnail${files === 1 ? '' : 's'}, ${mb.toFixed(1)} MB`;
-	});
 }

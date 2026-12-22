@@ -96,16 +96,14 @@ const bankShown = async (fixture: { detectChanges: () => void }) => {
 };
 
 /**
- * The rotation's settings live behind the page's own Options button, closed
- * by default — opened here the way a reader would.
+ * The show's options live in a dialog behind the gear on the show's line —
+ * opened here the way a reader would.
  */
 const openOptions = async (fixture: { detectChanges: () => void }) => {
-	screen.getByRole('button', { name: 'Options' }).click();
+	screen.getByRole('button', { name: 'Options of the show' }).click();
 	await waitFor(() => {
 		fixture.detectChanges();
-		expect(
-			screen.getByRole('region', { name: 'Background options' }),
-		).toBeVisible();
+		expect(screen.getByRole('dialog')).toBeVisible();
 	});
 };
 
@@ -177,29 +175,26 @@ describe('BackgroundsPage', () => {
 		});
 	});
 
-	it('keeps the configuration behind its own Options button', async () => {
-		// Closed, the page is the bank, the show, the picture at its head and
-		// the groups it feeds — the settings are looked for, not looked at.
+	it("keeps the show's options in a dialog, behind the gear on its line", async () => {
+		// Closed, the page is the bank and the show — the settings are looked
+		// for, not looked at.
 		const { fixture } = await setup({ show: { playlist: [HARBOUR] } });
 		await bankShown(fixture);
 
-		const toggle = screen.getByRole('button', { name: 'Options' });
-		expect(toggle).toHaveAttribute('aria-expanded', 'false');
 		expect(screen.queryByRole('heading', { name: 'When it plays' })).toBeNull();
 		for (const kept of ['The bank', 'The show']) {
 			expect(screen.getByRole('heading', { name: kept })).toBeVisible();
 		}
 		// Who follows the show sits on the show's own line, not in a panel.
 		expect(screen.getByRole('group', { name: 'Lights follow' })).toBeVisible();
-		expect(
-			screen.queryByRole('heading', { name: /Which groups follow/ }),
-		).toBeNull();
+
+		const gear = screen.getByRole('button', { name: 'Options of the show' });
+		expect(gear).toHaveAttribute('aria-haspopup', 'dialog');
+		// On the show's line, not the page's.
+		expect(gear.closest('.backgrounds-page__show-head')).not.toBeNull();
 
 		await openOptions(fixture);
 
-		expect(
-			screen.getByRole('button', { name: 'Hide options' }),
-		).toHaveAttribute('aria-expanded', 'true');
 		for (const option of [
 			'When it plays',
 			'On battery',
@@ -208,6 +203,12 @@ describe('BackgroundsPage', () => {
 		]) {
 			expect(screen.getByRole('heading', { name: option })).toBeVisible();
 		}
+
+		screen.getByRole('button', { name: 'Close' }).click();
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(screen.queryByRole('dialog')).toBeNull();
+		});
 	});
 
 	it('is titled, and says why there is no picker in a browser', async () => {

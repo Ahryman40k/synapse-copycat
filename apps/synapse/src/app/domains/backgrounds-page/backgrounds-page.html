@@ -1,271 +1,10 @@
-<!--
-  The page's own options, apart from the application's settings: everything
-  that configures the rotation rather than what it shows. Closed, the page is
-  the bank, the show, the picture at its head and the groups it feeds.
--->
-<header class="backgrounds-page__header">
-  <h1>Background manager</h1>
-  <button
-    syn-button
-    variant="secondary"
-    type="button"
-    aria-controls="backgrounds-page-options"
-    [attr.aria-expanded]="optionsOpen()"
-    (click)="toggleOptions()"
-  >
-    @if (optionsOpen()) {
-      Hide options
-    } @else {
-      Options
-    }
-  </button>
-</header>
+<h1>Background manager</h1>
 
 <p class="backgrounds-page__lead">
   Folders of images, a show drawn from them, and the groups whose lighting
   follows along. The rotation runs in the background — this window does not have
   to stay open for it.
 </p>
-
-@if (optionsOpen()) {
-  <section
-    id="backgrounds-page-options"
-    class="backgrounds-page__options"
-    aria-label="Background options"
-  >
-    <!--
-  ── When it plays ──────────────────────────────────────────────────────────
--->
-    <syn-panel class="backgrounds-page__panel">
-      <h2>When it plays</h2>
-
-      <syn-switch
-        labelPosition="before"
-        [checked]="show().enabled"
-        (checkedChange)="onEnabled($event)"
-      >
-        Rotate the show
-      </syn-switch>
-
-      <p class="backgrounds-page__quiet">
-        Turning this off keeps the order and the folders — it only stops the
-        timer.
-      </p>
-
-      <!--
-    A div, not a label: syn-slider has no projected label to associate with, so
-    wrapping it in one would claim a relationship the markup does not have. The
-    name a screen reader hears is the slider's own ariaLabel; the line above is
-    the live value, which the range already announces on its own.
-  -->
-      <div class="backgrounds-page__field">
-        <span>Change every {{ show().everyMinutes }} minutes</span>
-        <syn-slider
-          [min]="minutes.least"
-          [max]="minutes.most"
-          [step]="1"
-          ariaLabel="Minutes between images"
-          minLabel="1 min"
-          maxLabel="24 h"
-          [value]="show().everyMinutes"
-          (valueChange)="onMinutes($event)"
-        ></syn-slider>
-      </div>
-
-      <!--
-    The words go inside: syn-select puts projected content in its own label,
-    beside its own native select, so that is where the association lives.
-  -->
-      <syn-select
-        class="backgrounds-page__field"
-        [options]="orderOptions"
-        [value]="show().order"
-        (valueChange)="onOrder($event)"
-      >
-        Order
-      </syn-select>
-
-      @if (fitOptions().length) {
-        <syn-select
-          class="backgrounds-page__field"
-          [options]="fitOptions()"
-          [value]="show().fit"
-          (valueChange)="onFit($event)"
-        >
-          Fit
-        </syn-select>
-      } @else {
-        <!--
-      Reported rather than offered. hyprpaper has no fit argument at all, and a
-      control the tool ignores is a silent no-op — the failure this application
-      keeps finding.
-    -->
-        <p class="backgrounds-page__quiet">
-          The tool here has no fit setting to give.
-        </p>
-      }
-    </syn-panel>
-
-    <!--
-  ── On battery ─────────────────────────────────────────────────────────────
-  Two thresholds, because they buy very different amounts.
--->
-    <syn-panel class="backgrounds-page__panel">
-      <h2>On battery</h2>
-
-      <syn-switch
-        labelPosition="before"
-        [checked]="show().onBattery.pauseRotation"
-        (checkedChange)="onPauseOnBattery($event)"
-      >
-        Hold the rotation while unplugged
-      </syn-switch>
-
-      <syn-switch
-        labelPosition="before"
-        [checked]="show().onBattery.stopEngineBelow !== null"
-        (checkedChange)="onStopEngine($event)"
-      >
-        Stop the lighting when the charge gets low
-      </syn-switch>
-
-      @if (show().onBattery.stopEngineBelow; as below) {
-        <div class="backgrounds-page__field">
-          <span>Stop below {{ below }}%</span>
-          <syn-slider
-            [min]="1"
-            [max]="100"
-            [step]="1"
-            ariaLabel="Charge below which the lighting stops"
-            [value]="below"
-            (valueChange)="onStopEngineBelow($event)"
-          ></syn-slider>
-        </div>
-      }
-
-      <p class="backgrounds-page__quiet">
-        Holding the rotation saves one image decode every few minutes, which is
-        almost nothing. Stopping the lighting saves thirty frames a second
-        across every device — that is where the battery actually goes, and it
-        darkens them.
-      </p>
-    </syn-panel>
-
-    <!--
-  ── The cache ──────────────────────────────────────────────────────────────
--->
-    <syn-panel class="backgrounds-page__panel">
-      <h2>Thumbnails kept</h2>
-
-      <div class="backgrounds-page__folder">
-        <span class="backgrounds-page__quiet">{{ cacheSize() }}</span>
-        <button
-          syn-button
-          variant="secondary"
-          type="button"
-          (click)="clearCache()"
-        >
-          Empty it
-        </button>
-      </div>
-
-      <p class="backgrounds-page__quiet">
-        Cut once and kept on disk, so a folder opened twice is opened quickly
-        the second time. Emptying it costs nothing but the next look.
-      </p>
-    </syn-panel>
-
-    <!--
-  The page states the problem rather than offering a control that works on some
-  machines. What makes this hard is not the interface.
--->
-    <syn-panel class="backgrounds-page__panel">
-      <h2>What this machine has</h2>
-
-      <!--
-    Reported, not assumed. A desktop none of the adapters know is a real
-    situation, and the page has to be able to state it.
-  -->
-      @if (foundSetters().length) {
-        <p>
-          Found:
-          @for (setter of foundSetters(); track setter.name) {
-            <strong>{{ setter.name }}</strong>
-            @if (!$last) {
-              ,
-            }
-          }
-          — the first is used unless
-          <a routerLink="/settings">the settings</a> say otherwise.
-        </p>
-      } @else {
-        <p>
-          None of these was found here —
-          <a routerLink="/settings">name one, or give your own command</a>.
-        </p>
-      }
-
-      <p>
-        Setting a wallpaper on Linux means driving whatever your desktop uses,
-        and there is no common way in, so this is a set of adapters:
-      </p>
-
-      <dl>
-        <dt>GNOME</dt>
-        <dd>
-          GSettings — and the dark variant separately, or switching theme brings
-          the old one back.
-        </dd>
-
-        <dt>KDE Plasma</dt>
-        <dd>
-          No setting to write: it takes a Plasma script, evaluated by the shell
-          over DBus.
-        </dd>
-
-        <dt>XFCE</dt>
-        <dd>
-          <code>xfconf-query</code>, once per monitor and per workspace — the
-          property path contains both.
-        </dd>
-
-        <dt>Cinnamon, MATE</dt>
-        <dd>GSettings, each under its own schema — not GNOME's.</dd>
-
-        <dt>LXQt, sway</dt>
-        <dd>
-          <code>pcmanfm-qt</code>, and sway's own <code>output * bg</code>.
-        </dd>
-
-        <dt>DankMaterialShell</dt>
-        <dd>
-          A shell that draws its own wallpaper over everything else, so it comes
-          first when it runs — through its IPC.
-        </dd>
-
-        <dt>awww (swww), hyprpaper, feh</dt>
-        <dd>
-          Their own client, each different — and the daemon has to be running,
-          not just installed.
-        </dd>
-
-        <dt>Anything else</dt>
-        <dd>
-          Your own command, in the settings: <code>{{ '{path}' }}</code> where
-          the picture goes.
-        </dd>
-      </dl>
-
-      <p>
-        ⚠️ Having the program is not enough for the first three.
-        <code>gsettings</code> ships with glib and is on machines that have
-        never run GNOME; writing GNOME's key there changes nothing anyone can
-        see. So the desktop has to be the one running, which is read from
-        <code>XDG_CURRENT_DESKTOP</code>.
-      </p>
-    </syn-panel>
-  </section>
-}
 
 <!--
   ── The bank ───────────────────────────────────────────────────────────────
@@ -303,6 +42,28 @@
         (playingChange)="onEnabled($event)"
         (step)="onStep($event)"
       />
+      <!--
+        The show's options — when it plays, on battery, the thumbnails, what
+        can set a wallpaper here — in a dialog: they configure the rotation,
+        they are not part of what it shows.
+      -->
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        class="backgrounds-page__options-button"
+        aria-haspopup="dialog"
+        aria-label="Options of the show"
+        title="Options of the show"
+        (click)="openOptions()"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16">
+          <path
+            fill="currentColor"
+            d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"
+          />
+        </svg>
+      </button>
     </div>
 
     @if (groups().length) {
