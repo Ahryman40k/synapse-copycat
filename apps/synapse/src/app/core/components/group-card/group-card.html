@@ -131,8 +131,10 @@
     </div>
   }
 
+  <!-- A keyboard's proportions: enough rows to see a wave go up or across. -->
   <ambience-preview
     [ambience]="ambience()"
+    [rows]="6"
     [ariaLabel]="group().name + ' preview'"
   ></ambience-preview>
 

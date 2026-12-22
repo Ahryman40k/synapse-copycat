@@ -8,7 +8,7 @@ import {
 	input,
 	signal,
 } from '@angular/core';
-import { type Ambience, at, composeStrip } from '@synapse-copycat/backend-api';
+import { type Ambience, at, composeMatrix } from '@synapse-copycat/backend-api';
 
 /**
  * What an ambience looks like, drawn here rather than on a device.
@@ -19,8 +19,10 @@ import { type Ambience, at, composeStrip } from '@synapse-copycat/backend-api';
  * no use to the first-run wizard — which has to show an ambience before
  * anything is plugged in.
  *
- * A strip rather than a grid: every source varies along the columns and not
- * across them, so a single row shows everything a matrix would.
+ * A strip by default, a grid when asked for `rows`. A strip is a one-row
+ * device, and shows it honestly: a vertical wave breathes on it. Where an
+ * ambience is being authored — a wave pointed up, stars scattered — the grid
+ * is what shows it.
  */
 @Component({
 	selector: 'ambience-preview',
@@ -29,6 +31,8 @@ import { type Ambience, at, composeStrip } from '@synapse-copycat/backend-api';
 	host: {
 		role: 'img',
 		'[attr.aria-label]': 'ariaLabel()',
+		'[class.ambience-preview--grid]': 'rows() > 1',
+		'[style.grid-template-columns]': "'repeat(' + columns() + ', 1fr)'",
 	},
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -37,6 +41,9 @@ export class AmbiencePreview {
 
 	/** How many cells to draw. Not a device's width — a legible one. */
 	readonly columns = input(24);
+
+	/** How many rows. One is a strip; more draws a grid, like a keyboard. */
+	readonly rows = input(1);
 
 	/**
 	 * Frozen at a chosen instant instead of running.
@@ -51,7 +58,12 @@ export class AmbiencePreview {
 	private readonly seconds = signal(0);
 
 	protected readonly cells = computed(() =>
-		composeStrip(this.ambience(), this.columns(), at(this.seconds())),
+		composeMatrix(
+			this.ambience(),
+			this.rows(),
+			this.columns(),
+			at(this.seconds()),
+		).flat(),
 	);
 
 	constructor() {

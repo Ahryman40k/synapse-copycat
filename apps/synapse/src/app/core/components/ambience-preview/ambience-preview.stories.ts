@@ -47,7 +47,7 @@ export const Still: Story = {
 
 const wave: Ambience = {
 	...still('#ff2200'),
-	motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.2 },
+	motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.2, direction: 'right' },
 };
 
 export const Wave: Story = {
@@ -93,7 +93,12 @@ export const Composed: Story = {
 	args: {
 		ambience: {
 			colour: rainbowColour(0.2, 1),
-			motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.25 },
+			motion: {
+				type: 'wave',
+				lapsPerSecond: 0.5,
+				width: 0.25,
+				direction: 'right',
+			},
 			brightness: { type: 'fixed', level: 0.6 },
 		},
 		frozenAt: 1.2,
@@ -130,5 +135,48 @@ export const Narrow: Story = {
 		// A Goliathus is one LED. The preview has to survive the same case the
 		// compositor does, rather than dividing by zero on the way.
 		await expect(cells(canvasElement)).toHaveLength(1);
+	},
+};
+
+/** A grid, so a wave can be seen going somewhere other than across. */
+export const DiagonalWave: Story = {
+	name: 'A wave going down and right, on a grid',
+	args: {
+		ambience: {
+			...still('#ff2200'),
+			motion: {
+				type: 'wave',
+				lapsPerSecond: 0.5,
+				width: 0.15,
+				direction: 'downRight',
+			},
+		},
+		rows: 6,
+		columns: 22,
+		frozenAt: 0.5,
+	},
+	play: async ({ canvasElement }) => {
+		await expect(cells(canvasElement)).toHaveLength(6 * 22);
+	},
+};
+
+/** Stars scattered over a grid — the same sky the device draws. */
+export const Starlight: Story = {
+	name: 'Starlight, on a grid',
+	args: {
+		ambience: {
+			...still('#9fd3ff'),
+			motion: { type: 'starlight', density: 0.35, twinkle: 1500 },
+		},
+		rows: 6,
+		columns: 22,
+		frozenAt: 2.3,
+	},
+	play: async ({ canvasElement }) => {
+		const dark = cells(canvasElement).filter(
+			(cell) => cell.style.backgroundColor === 'rgb(0, 0, 0)',
+		);
+		await expect(dark.length).toBeGreaterThan(0);
+		await expect(dark.length).toBeLessThan(6 * 22);
 	},
 };

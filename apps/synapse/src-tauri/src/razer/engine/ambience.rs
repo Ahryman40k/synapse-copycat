@@ -198,6 +198,42 @@ impl ColourSource {
     }
 }
 
+/// Which way a wave travels, on the device as it is seen.
+///
+/// Rows run top to bottom and columns left to right, as the matrix does — so
+/// `Up` moves from the last row towards the first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Direction {
+    /// What every wave did before there was a choice, and still the default:
+    /// a group saved then loads unchanged.
+    #[default]
+    Right,
+    Left,
+    Up,
+    Down,
+    UpRight,
+    UpLeft,
+    DownRight,
+    DownLeft,
+}
+
+impl Direction {
+    /// The step across the columns and down the rows, each -1, 0 or 1.
+    fn vector(self) -> (f32, f32) {
+        match self {
+            Self::Right => (1.0, 0.0),
+            Self::Left => (-1.0, 0.0),
+            Self::Up => (0.0, -1.0),
+            Self::Down => (0.0, 1.0),
+            Self::UpRight => (1.0, -1.0),
+            Self::UpLeft => (-1.0, -1.0),
+            Self::DownRight => (1.0, 1.0),
+            Self::DownLeft => (-1.0, 1.0),
+        }
+    }
+}
+
 /// Where the movement comes from: a 0..1 intensity per pixel per instant.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -218,6 +254,9 @@ pub enum MotionSource {
         laps_per_second: f32,
         /// Width of the lit band, as a fraction of the device.
         width: f32,
+        /// Absent from a wave saved before there was a choice: it went right.
+        #[serde(default)]
+        direction: Direction,
     },
     /// The whole matrix breathing together.
     ///
@@ -227,6 +266,21 @@ pub enum MotionSource {
     Pulse {
         #[serde(with = "millis")]
         period: Duration,
+    },
+    /// Stars: LEDs lighting up and fading out at random, here and there.
+    ///
+    /// ⚠️ **Random, and still a pure function of the instant.** Each LED's
+    /// fate in each of its cycles is a hash of where it is and which cycle it
+    /// is in — no state, no generator to carry between frames. The preview
+    /// draws the same sky as the device, and a frame can be asked for at any
+    /// instant, as every other source can.
+    #[serde(rename_all = "camelCase")]
+    Starlight {
+        /// The share of LEDs that are a star in any one cycle, 0..1.
+        density: f32,
+        /// How long one star takes to rise and fade.
+        #[serde(with = "millis")]
+        twinkle: Duration,
     },
 }
 
@@ -268,30 +322,21 @@ impl Ambience {
         let mut frame = Frame::black(geometry);
         let level = self.brightness.level(tick);
 
-        // Per column, then copied down the rows. Every source here varies along
-        // the columns and not across them, so computing per pixel repeated the
-        // same work once per row.
+        // The colour per column, the motion per pixel. Colour still varies
+        // along the columns only; the motion stopped doing so once a wave
+        // could go up or across and stars could land anywhere.
         //
-        // Worth saying that this was **not** measurable: composing a 9x22 frame
-        // is far below the noise beside the round trips that carry it. It is
-        // kept for being the honest shape of the calculation, not for a speed
-        // it did not deliver. Where the frame overhead actually goes is still
-        // open; `tests/frame_budget.rs` rules out the proxy, which was the
-        // obvious suspect.
-        //
-        // A source that ever varies by row — a ripple from a keypress, say —
-        // ends this shortcut, and should be obvious enough when it arrives.
-        let columns: Vec<Rgb> = (0..geometry.columns)
-            .map(|column| {
-                let hue = self.colour.at(column, geometry, tick);
-                let intensity = self.motion.at(column, geometry, tick);
-                hue.scaled(intensity * level)
-            })
+        // Computing every pixel was the shortcut's cost, and the shortcut was
+        // never measurable: a 9x22 frame is far below the noise beside the
+        // round trips that carry it (`tests/frame_budget.rs`).
+        let hues: Vec<Rgb> = (0..geometry.columns)
+            .map(|column| self.colour.at(column, geometry, tick))
             .collect();
 
         for row in 0..geometry.rows {
-            for (column, colour) in columns.iter().enumerate() {
-                frame.set(row, column as u8, *colour);
+            for (column, hue) in hues.iter().enumerate() {
+                let intensity = self.motion.at(row, column as u8, geometry, tick);
+                frame.set(row, column as u8, hue.scaled(intensity * level));
             }
         }
         frame
@@ -366,24 +411,19 @@ fn blend(from: Rgb, to: Rgb, amount: f32) -> Rgb {
 }
 
 impl MotionSource {
-    fn at(self, column: u8, geometry: Geometry, tick: Tick) -> f32 {
+    fn at(self, row: u8, column: u8, geometry: Geometry, tick: Tick) -> f32 {
         match self {
             Self::None => 1.0,
 
             Self::Wave {
                 laps_per_second,
                 width,
+                direction,
             } => {
-                let columns = f32::from(geometry.columns.max(1));
-                // Divided by the column count, not by `columns - 1`: positions
-                // then sit at 0, 1/n … (n-1)/n and the step from the last back
-                // to the first is 1/n like every other. Spreading them 0..1
-                // inclusive would make that one gap twice as wide, and the wave
-                // would hesitate once per lap.
-                let position = f32::from(column) / columns;
+                let position = along(direction, row, column, geometry);
                 let head = (tick.elapsed.as_secs_f32() * laps_per_second).rem_euclid(1.0);
                 // Distance the short way round, so the band does not tear as it
-                // wraps from the last column back to the first.
+                // wraps from the far edge back to the near one.
                 let raw = (position - head).abs();
                 let distance = raw.min(1.0 - raw);
                 (1.0 - distance / width.max(f32::EPSILON)).clamp(0.0, 1.0)
@@ -395,8 +435,65 @@ impl MotionSource {
                 // Cosine rather than a triangle: a breath has no corners.
                 (1.0 - (phase * std::f32::consts::TAU).cos()) / 2.0
             }
+
+            Self::Starlight { density, twinkle } => {
+                let led = (u32::from(row) << 8) | u32::from(column);
+                // Each LED keeps its own clock, offset by a hash, so the sky
+                // does not blink in unison at every cycle boundary.
+                let offset = unit(hash(led ^ 0x9e37_79b9));
+                let cycles = tick.elapsed.as_secs_f32() / twinkle.as_secs_f32().max(0.05) + offset;
+                let cycle = cycles.floor();
+                if unit(hash(led.wrapping_mul(0x0001_0001) ^ (cycle as i64 as u32))) >= density {
+                    return 0.0;
+                }
+                // Rises and fades without a corner, over its one cycle.
+                (cycles.fract() * std::f32::consts::PI).sin()
+            }
         }
     }
+}
+
+/// Where a pixel sits along a direction, 0..1, wrapping.
+///
+/// Columns and rows are each divided by their count, not one less — positions
+/// at 0, 1/n … (n-1)/n — so the step from the far edge back to the near one is
+/// like every other and the wave does not hesitate once a lap.
+///
+/// **An axis the device does not have is dropped**: on a one-row strip a
+/// diagonal becomes horizontal, and up or down has nothing left to travel
+/// along, so the whole strip lights as the band passes — a breath, which is
+/// the honest reading of a vertical wave on something flat.
+fn along(direction: Direction, row: u8, column: u8, geometry: Geometry) -> f32 {
+    let (mut across, mut down) = direction.vector();
+    if geometry.columns <= 1 {
+        across = 0.0;
+    }
+    if geometry.rows <= 1 {
+        down = 0.0;
+    }
+    let steps = across.abs() + down.abs();
+    if steps == 0.0 {
+        return 0.0;
+    }
+    let x = f32::from(column) / f32::from(geometry.columns.max(1));
+    let y = f32::from(row) / f32::from(geometry.rows.max(1));
+    ((across * x + down * y) / steps).rem_euclid(1.0)
+}
+
+/// A 32-bit integer hash (Chris Wellons' `lowbias32`). Written the same way in
+/// `compose.ts`, so the preview's sky is the device's.
+fn hash(mut x: u32) -> u32 {
+    x ^= x >> 16;
+    x = x.wrapping_mul(0x7feb_352d);
+    x ^= x >> 15;
+    x = x.wrapping_mul(0x846c_a68b);
+    x ^= x >> 16;
+    x
+}
+
+/// A hash as 0..1.
+fn unit(x: u32) -> f32 {
+    (f64::from(x) / 4_294_967_296.0) as f32
 }
 
 impl BrightnessSource {
@@ -503,6 +600,7 @@ mod tests {
             motion: MotionSource::Wave {
                 laps_per_second: 0.5,
                 width: 0.2,
+                direction: Direction::Right,
             },
             brightness: BrightnessSource::Circadian {
                 day: 1.0,
@@ -514,7 +612,7 @@ mod tests {
         assert_eq!(
             json,
             r##"{"colour":{"type":"palette","colours":["#ff0000","#ffff00","#00ff00","#00ffff","#0000ff","#ff00ff"],"turnsPerSecond":0.2,"repeats":1.0,"origin":{"kind":"rainbow"}},"##.to_owned()
-                + r#""motion":{"type":"wave","lapsPerSecond":0.5,"width":0.2},"#
+                + r#""motion":{"type":"wave","lapsPerSecond":0.5,"width":0.2,"direction":"right"},"#
                 + r#""brightness":{"type":"circadian","day":1.0,"night":0.2}}"#
         );
         assert_eq!(serde_json::from_str::<Ambience>(&json).unwrap(), ambience);
@@ -616,7 +714,181 @@ mod tests {
     const CROSSING: MotionSource = MotionSource::Wave {
         laps_per_second: 1.0,
         width: 0.2,
+        direction: Direction::Right,
     };
+
+    fn wave(direction: Direction) -> Ambience {
+        Ambience {
+            motion: MotionSource::Wave {
+                laps_per_second: 1.0,
+                width: 0.2,
+                direction,
+            },
+            ..Ambience::still(RED)
+        }
+    }
+
+    /// The pixels lit at an instant, as (row, column).
+    fn lit(frame: &Frame, geometry: Geometry) -> Vec<(u8, u8)> {
+        let mut found = Vec::new();
+        for row in 0..geometry.rows {
+            for column in 0..geometry.columns {
+                if frame.get(row, column) != Rgb::BLACK {
+                    found.push((row, column));
+                }
+            }
+        }
+        found
+    }
+
+    /// The brightest pixels at an instant — the middle of the band.
+    fn brightest(frame: &Frame, geometry: Geometry) -> Vec<(u8, u8)> {
+        let peak = (0..geometry.rows)
+            .flat_map(|row| (0..geometry.columns).map(move |column| (row, column)))
+            .map(|(row, column)| frame.get(row, column).r)
+            .max()
+            .unwrap_or(0);
+        let mut found = Vec::new();
+        for row in 0..geometry.rows {
+            for column in 0..geometry.columns {
+                if peak > 0 && frame.get(row, column).r == peak {
+                    found.push((row, column));
+                }
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn a_wave_saved_before_directions_still_goes_right() {
+        let json = r#"{"type":"wave","lapsPerSecond":0.5,"width":0.2}"#;
+        let parsed: MotionSource = serde_json::from_str(json).unwrap();
+        assert!(matches!(
+            parsed,
+            MotionSource::Wave {
+                direction: Direction::Right,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn a_wave_goes_where_it_is_pointed() {
+        // A quarter of a lap in, on an 8x8 grid: the middle of the band is a
+        // quarter of the way from the edge it started at.
+        let quarter = Tick::at(0.25);
+        let grid = Geometry::new(8, 8);
+        let middle = |direction| brightest(&wave(direction).compose(grid, quarter), grid);
+
+        assert!(middle(Direction::Right).iter().all(|(_, c)| *c == 2));
+        assert!(middle(Direction::Left).iter().all(|(_, c)| *c == 6));
+        assert!(middle(Direction::Down).iter().all(|(r, _)| *r == 2));
+        assert!(middle(Direction::Up).iter().all(|(r, _)| *r == 6));
+        assert_eq!(middle(Direction::Right).len(), 8, "a whole column");
+        assert_eq!(middle(Direction::Down).len(), 8, "a whole row");
+    }
+
+    #[test]
+    fn a_diagonal_wave_lights_a_diagonal() {
+        let grid = Geometry::new(8, 8);
+        let middle = brightest(
+            &wave(Direction::DownRight).compose(grid, Tick::at(0.25)),
+            grid,
+        );
+        // A quarter of the diagonal's length: row + column is 4 everywhere.
+        assert!(!middle.is_empty());
+        assert!(middle.iter().all(|(r, c)| r + c == 4), "{middle:?}");
+
+        let middle = brightest(
+            &wave(Direction::UpRight).compose(grid, Tick::at(0.25)),
+            grid,
+        );
+        // Up and right: column - row is constant instead.
+        let differences: std::collections::BTreeSet<i16> = middle
+            .iter()
+            .map(|(r, c)| i16::from(*c) - i16::from(*r))
+            .collect();
+        assert_eq!(differences.len(), 1, "{middle:?}");
+    }
+
+    #[test]
+    fn on_a_strip_a_diagonal_is_horizontal_and_a_vertical_wave_breathes() {
+        let strip = Geometry::new(1, 20);
+        let at = Tick::at(0.3);
+        assert_eq!(
+            wave(Direction::DownRight).compose(strip, at),
+            wave(Direction::Right).compose(strip, at),
+        );
+
+        // Nothing to travel along: the strip is uniformly lit or dark.
+        for seconds in [0.0, 0.1, 0.5] {
+            let frame = wave(Direction::Up).compose(strip, Tick::at(seconds));
+            let first = frame.get(0, 0);
+            assert!((0..20).all(|c| frame.get(0, c) == first), "at {seconds}s");
+        }
+    }
+
+    fn stars(density: f32) -> Ambience {
+        Ambience {
+            motion: MotionSource::Starlight {
+                density,
+                twinkle: Duration::from_millis(1000),
+            },
+            ..Ambience::still(RED)
+        }
+    }
+
+    #[test]
+    fn starlight_lights_some_leds_and_not_others() {
+        let grid = Geometry::new(9, 22);
+        let frame = stars(0.3).compose(grid, Tick::at(3.7));
+        let on = lit(&frame, grid).len();
+        // Of 198 LEDs, roughly a third are stars, and only part of those are
+        // bright at any one moment — certainly neither none nor all.
+        assert!(on > 10 && on < 120, "{on} lit");
+    }
+
+    #[test]
+    fn no_density_is_no_stars() {
+        let grid = Geometry::new(9, 22);
+        assert!(lit(&stars(0.0).compose(grid, Tick::at(1.3)), grid).is_empty());
+    }
+
+    #[test]
+    fn the_sky_is_the_same_whenever_it_is_asked_for() {
+        // No state: the frame for an instant is the frame for that instant.
+        let grid = Geometry::new(9, 22);
+        assert_eq!(
+            stars(0.4).compose(grid, Tick::at(12.34)),
+            stars(0.4).compose(grid, Tick::at(12.34)),
+        );
+        assert_ne!(
+            stars(0.4).compose(grid, Tick::at(12.34)),
+            stars(0.4).compose(grid, Tick::at(12.84)),
+            "and it does change"
+        );
+    }
+
+    #[test]
+    fn starlight_crosses_the_boundary_in_milliseconds() {
+        let json = r#"{"type":"starlight","density":0.3,"twinkle":1500}"#;
+        let parsed: MotionSource = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            parsed,
+            MotionSource::Starlight {
+                density: 0.3,
+                twinkle: Duration::from_millis(1500),
+            }
+        );
+    }
+
+    #[test]
+    fn the_hash_matches_its_typescript_twin() {
+        // The same figures are asserted in compose.spec.ts.
+        assert_eq!(hash(0), 0);
+        assert_eq!(hash(1), 1_753_845_952);
+        assert_eq!(hash(0x0102), hash(0x0102));
+    }
 
     #[test]
     fn a_wave_lights_one_place_and_leaves_the_rest_dark() {
@@ -731,6 +1003,7 @@ mod tests {
             motion: MotionSource::Wave {
                 laps_per_second: 0.5,
                 width: 0.15,
+                direction: Direction::Right,
             },
             brightness: BrightnessSource::Fixed { level: 0.5 },
         };
@@ -978,6 +1251,7 @@ mod tests {
             motion: MotionSource::Wave {
                 laps_per_second: 1.0,
                 width: 0.2,
+                direction: Direction::Right,
             },
             brightness: BrightnessSource::Fixed { level: 0.5 },
         };

@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use app_lib::capability::TwinklyPool;
-use app_lib::razer::engine::ambience::{Ambience, MotionSource};
+use app_lib::razer::engine::ambience::{Ambience, Direction, MotionSource};
 use app_lib::razer::engine::cadence::Cadence;
 use app_lib::razer::engine::frame::Rgb;
 use app_lib::razer::engine::Engine;
@@ -40,6 +40,7 @@ fn moving() -> Ambience {
         motion: MotionSource::Wave {
             laps_per_second: 0.5,
             width: 0.2,
+            direction: Direction::Right,
         },
         ..Ambience::still(Rgb::new(0, 200, 255))
     }

@@ -11,7 +11,7 @@
 //! ```
 #![cfg(target_os = "linux")]
 
-use app_lib::razer::engine::ambience::{Ambience, MotionSource, Tick};
+use app_lib::razer::engine::ambience::{Ambience, Direction, MotionSource, Tick};
 use app_lib::razer::engine::frame::{Geometry, Rgb};
 use app_lib::razer::engine::painter::{Canvas, Painter};
 use openrazer::backend::dbus::DbusBackend;
@@ -98,6 +98,7 @@ async fn a_wave_redraws_only_the_rows_it_touches() {
         motion: MotionSource::Wave {
             laps_per_second: 0.5,
             width: 0.2,
+            direction: Direction::Right,
         },
         ..Ambience::still(Rgb::new(255, 255, 255))
     };

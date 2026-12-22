@@ -50,7 +50,12 @@ describe('themeSourceOf', () => {
 		// interface breathe.
 		const wave: Ambience = {
 			...still('#3355ff'),
-			motion: { type: 'wave', lapsPerSecond: 2, width: 0.1 },
+			motion: {
+				type: 'wave',
+				lapsPerSecond: 2,
+				width: 0.1,
+				direction: 'right',
+			},
 		};
 		const pulse: Ambience = {
 			...still('#3355ff'),

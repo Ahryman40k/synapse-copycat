@@ -9,6 +9,7 @@ import {
 	number,
 	object,
 	optional,
+	picklist,
 	pipe,
 	string,
 	variant,
@@ -121,6 +122,22 @@ export const rainbowColour = (
 export const NoMotion = object({ type: literal('none') });
 
 /**
+ * Which way a wave travels, on the device as it is seen: rows top to bottom,
+ * columns left to right, so `up` moves from the last row towards the first.
+ */
+export const Direction = picklist([
+	'right',
+	'left',
+	'up',
+	'down',
+	'upRight',
+	'upLeft',
+	'downRight',
+	'downLeft',
+]);
+export type Direction = InferOutput<typeof Direction>;
+
+/**
  * Both figures are fractions of the device, never columns.
  *
  * A group holds whatever the user puts in it, and in columns the same wave
@@ -133,6 +150,8 @@ export const Wave = object({
 	lapsPerSecond: number(),
 	/** Width of the lit band, as a fraction of the device. */
 	width: Unit,
+	/** Absent from a wave saved before there was a choice: it went right. */
+	direction: optional(Direction, 'right'),
 });
 
 /** Milliseconds. A Rust `Duration` would arrive as `{ secs, nanos }`. */
@@ -141,7 +160,19 @@ export const Pulse = object({
 	period: pipe(number(), minValue(1)),
 });
 
-export const MotionSource = variant('type', [NoMotion, Wave, Pulse]);
+/**
+ * Stars: LEDs lighting up and fading out at random. Random, and still a pure
+ * function of the instant — see `compose.ts`.
+ */
+export const Starlight = object({
+	type: literal('starlight'),
+	/** The share of LEDs that are a star in any one cycle. */
+	density: Unit,
+	/** Milliseconds one star takes to rise and fade. */
+	twinkle: pipe(number(), minValue(50)),
+});
+
+export const MotionSource = variant('type', [NoMotion, Wave, Pulse, Starlight]);
 export type MotionSource = InferOutput<typeof MotionSource>;
 
 // ── brightness ───────────────────────────────────────────────────────────────

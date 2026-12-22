@@ -9,11 +9,13 @@ import type {
 	Ambience,
 	BrightnessSource,
 	ColourSource,
+	Direction,
 	MotionSource,
 } from '@synapse-copycat/backend-api';
 import {
 	type SelectOption,
 	ColorPicker,
+	DirectionPicker,
 	Panel,
 	Select,
 	SliderComponent,
@@ -63,6 +65,7 @@ const MOTION_SOURCES: readonly SelectOption[] = [
 	{ value: 'none', label: 'Still' },
 	{ value: 'wave', label: 'Wave' },
 	{ value: 'pulse', label: 'Pulse' },
+	{ value: 'starlight', label: 'Starlight' },
 ];
 
 const BRIGHTNESS_SOURCES: readonly SelectOption[] = [
@@ -87,8 +90,11 @@ const DEFAULTS = {
 	},
 	motion: {
 		none: { type: 'none' },
-		wave: { type: 'wave', lapsPerSecond: 0.5, width: 0.2 },
+		wave: { type: 'wave', lapsPerSecond: 0.5, width: 0.2, direction: 'right' },
 		pulse: { type: 'pulse', period: 2000 },
+		// A third of the LEDs, each rising and fading over a second and a half:
+		// a sky, not a strobe.
+		starlight: { type: 'starlight', density: 0.3, twinkle: 1500 },
 	},
 	brightness: {
 		fixed: { type: 'fixed', level: 1 },
@@ -100,7 +106,7 @@ const DEFAULTS = {
 	selector: 'ambience-panel',
 	templateUrl: './ambience-panel.html',
 	styleUrl: './ambience-panel.scss',
-	imports: [Panel, Select, SliderComponent, ColorPicker],
+	imports: [Panel, Select, SliderComponent, ColorPicker, DirectionPicker],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AmbiencePanel {
@@ -171,6 +177,10 @@ export class AmbiencePanel {
 	protected readonly pulse = computed(() => {
 		const motion = this.motion();
 		return motion.type === 'pulse' ? motion : undefined;
+	});
+	protected readonly starlight = computed(() => {
+		const motion = this.motion();
+		return motion.type === 'starlight' ? motion : undefined;
 	});
 	protected readonly fixedLevel = computed(() => {
 		const brightness = this.brightness();
@@ -280,6 +290,27 @@ export class AmbiencePanel {
 		this.#patch({ motion: { ...motion, [field]: this.#hundredth(value) } });
 	}
 
+	protected onDirection(direction: Direction): void {
+		const motion = this.motion();
+		if (motion.type !== 'wave') return;
+		this.#patch({ motion: { ...motion, direction } });
+	}
+
+	protected onDensity(value: number): void {
+		const motion = this.motion();
+		if (motion.type !== 'starlight') return;
+		this.#patch({ motion: { ...motion, density: this.#hundredth(value) } });
+	}
+
+	/** Tenths of a second on the slider, milliseconds on the wire. */
+	protected onTwinkle(value: number): void {
+		const motion = this.motion();
+		if (motion.type !== 'starlight') return;
+		this.#patch({
+			motion: { ...motion, twinkle: Math.max(100, value * 100) },
+		});
+	}
+
 	/** The slider is in tenths of a second; the wire is in milliseconds. */
 	protected onPulse(value: number): void {
 		this.#patch({
@@ -309,6 +340,10 @@ export class AmbiencePanel {
 	 */
 	protected percent(value: number): number {
 		return Math.round(value * 100);
+	}
+
+	protected tenths(milliseconds: number): number {
+		return Math.round(milliseconds / 100);
 	}
 
 	protected pulseTenths(): number {

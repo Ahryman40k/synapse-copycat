@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import type {
 	Ambience,
 	Cadence,
+	Direction,
 	ColourSource,
 	Device,
 	GroupStatus,
@@ -56,6 +57,18 @@ type Row = {
 	device?: Device;
 	status?: GroupStatus['devices'][number];
 	because?: string;
+};
+
+/** A wave's direction, as the summary line writes it. */
+const ARROWS: Record<Direction, string> = {
+	up: '↑',
+	upRight: '↗',
+	right: '→',
+	downRight: '↘',
+	down: '↓',
+	downLeft: '↙',
+	left: '←',
+	upLeft: '↖',
 };
 
 @Component({
@@ -184,7 +197,11 @@ export class GroupCard {
 		const { colour, motion, brightness } = this.ambience();
 		return [
 			describeColour(colour),
-			{ none: 'Still', wave: 'Wave', pulse: 'Pulse' }[motion.type],
+			motion.type === 'wave'
+				? `Wave ${ARROWS[motion.direction]}`
+				: { none: 'Still', pulse: 'Pulse', starlight: 'Starlight' }[
+						motion.type
+					],
 			brightness.type === 'fixed'
 				? `${Math.round(brightness.level * 100)}%`
 				: 'Follows the hour',

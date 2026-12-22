@@ -1,6 +1,7 @@
-import { rainbowColour, still } from './ambience';
-import type { Ambience } from './ambience';
-import { at, composeStrip, hueToRgb } from './compose';
+import { safeParse } from 'valibot';
+import { MotionSource, rainbowColour, still } from './ambience';
+import type { Ambience, Direction } from './ambience';
+import { at, composeMatrix, composeStrip, hash, hueToRgb } from './compose';
 
 /**
  * The same properties the Rust compositor is tested on.
@@ -14,7 +15,12 @@ const RED = '#ff0000';
 const BLACK = '#000000';
 
 /** One crossing a second, a band covering a fifth of whatever it is on. */
-const CROSSING = { type: 'wave', lapsPerSecond: 1, width: 0.2 } as const;
+const CROSSING = {
+	type: 'wave',
+	lapsPerSecond: 1,
+	width: 0.2,
+	direction: 'right',
+} as const;
 
 describe('composeStrip', () => {
 	it('paints one colour everywhere when nothing moves', () => {
@@ -118,7 +124,12 @@ describe('composeStrip', () => {
 	it('composes the three channels rather than letting one win', () => {
 		const ambience: Ambience = {
 			colour: rainbowColour(0.2, 1),
-			motion: { type: 'wave', lapsPerSecond: 4, width: 0.15 },
+			motion: {
+				type: 'wave',
+				lapsPerSecond: 4,
+				width: 0.15,
+				direction: 'right',
+			},
 			brightness: { type: 'fixed', level: 0.5 },
 		};
 
@@ -230,7 +241,12 @@ describe('composeStrip', () => {
 				repeats: 1,
 				origin: { kind: 'custom' },
 			},
-			motion: { type: 'wave', lapsPerSecond: 1, width: 0.2 },
+			motion: {
+				type: 'wave',
+				lapsPerSecond: 1,
+				width: 0.2,
+				direction: 'right',
+			},
 			brightness: { type: 'fixed', level: 0.5 },
 		};
 
@@ -298,5 +314,82 @@ describe('composeStrip', () => {
 		);
 
 		expect(new Set(strip).size).toBe(1);
+	});
+});
+
+describe('composeMatrix', () => {
+	const wave = (direction: Direction): Ambience => ({
+		...still(RED),
+		motion: { type: 'wave', lapsPerSecond: 1, width: 0.2, direction },
+	});
+
+	/** The brightest pixels — the middle of the band — as [row, column]. */
+	const brightest = (grid: string[][]): [number, number][] => {
+		const red = (hex: string) => Number.parseInt(hex.slice(1, 3), 16);
+		const peak = Math.max(...grid.flat().map(red));
+		return grid.flatMap((row, r) =>
+			row.flatMap((hex, c) =>
+				peak > 0 && red(hex) === peak ? [[r, c] as [number, number]] : [],
+			),
+		);
+	};
+
+	it('sends a wave where it is pointed', () => {
+		const middle = (direction: Direction) =>
+			brightest(composeMatrix(wave(direction), 8, 8, at(0.25)));
+
+		expect(middle('right').every(([, c]) => c === 2)).toBe(true);
+		expect(middle('left').every(([, c]) => c === 6)).toBe(true);
+		expect(middle('down').every(([r]) => r === 2)).toBe(true);
+		expect(middle('up').every(([r]) => r === 6)).toBe(true);
+		expect(middle('downRight').every(([r, c]) => r + c === 4)).toBe(true);
+	});
+
+	it('makes a diagonal horizontal on a strip, and a vertical wave breathe', () => {
+		expect(composeStrip(wave('downRight'), 20, at(0.3))).toEqual(
+			composeStrip(wave('right'), 20, at(0.3)),
+		);
+		for (const seconds of [0, 0.1, 0.5]) {
+			expect(new Set(composeStrip(wave('up'), 20, at(seconds))).size).toBe(1);
+		}
+	});
+
+	it('reads a wave saved before directions as going right', () => {
+		const parsed = safeParse(MotionSource, {
+			type: 'wave',
+			lapsPerSecond: 0.5,
+			width: 0.2,
+		});
+		expect(parsed.success && parsed.output).toMatchObject({
+			direction: 'right',
+		});
+	});
+
+	const stars = (density: number): Ambience => ({
+		...still(RED),
+		motion: { type: 'starlight', density, twinkle: 1000 },
+	});
+
+	it('lights some stars and not others, and none at no density', () => {
+		const lit = (grid: string[][]) =>
+			grid.flat().filter((hex) => hex !== BLACK).length;
+
+		const some = lit(composeMatrix(stars(0.3), 9, 22, at(3.7)));
+		expect(some).toBeGreaterThan(10);
+		expect(some).toBeLessThan(120);
+		expect(lit(composeMatrix(stars(0), 9, 22, at(1.3)))).toBe(0);
+	});
+
+	it('draws the same sky whenever it is asked for, and the sky moves', () => {
+		const sky = (seconds: number) =>
+			composeMatrix(stars(0.4), 9, 22, at(seconds));
+		expect(sky(12.34)).toEqual(sky(12.34));
+		expect(sky(12.34)).not.toEqual(sky(12.84));
+	});
+
+	it('hashes as the Rust side does, bit for bit', () => {
+		// The same figures are asserted in `ambience.rs`.
+		expect(hash(0)).toBe(0);
+		expect(hash(1)).toBe(1_753_845_952);
 	});
 });

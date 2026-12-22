@@ -136,6 +136,40 @@
           [disabled]="disabled()"
           (valueChange)="onWave('width', $event)"
         ></syn-slider>
+        <!--
+          Eight ways, on the device as it is seen. A one-row strip keeps only
+          the horizontal part, and up or down makes it breathe.
+        -->
+        <syn-direction-picker
+          ariaLabel="Wave direction"
+          [value]="wave.direction"
+          [disabled]="disabled()"
+          (valueChange)="onDirection($event)"
+        />
+      </div>
+    }
+
+    <!--
+      Random, and the same sky every time it is asked for: each LED's fate is
+      a hash of where it is and when, so the preview shows the device's stars.
+    -->
+    @if (starlight(); as stars) {
+      <div class="ambience-panel__settings">
+        <syn-slider
+          ariaLabel="Star density"
+          [min]="1"
+          [value]="percent(stars.density)"
+          [disabled]="disabled()"
+          (valueChange)="onDensity($event)"
+        ></syn-slider>
+        <syn-slider
+          ariaLabel="Twinkle length"
+          [min]="1"
+          [max]="50"
+          [value]="tenths(stars.twinkle)"
+          [disabled]="disabled()"
+          (valueChange)="onTwinkle($event)"
+        ></syn-slider>
       </div>
     }
 

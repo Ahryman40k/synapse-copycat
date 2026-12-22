@@ -42,7 +42,7 @@ export const Still: Story = {
 
 const composed: Ambience = {
 	colour: rainbowColour(0.2, 1),
-	motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.2 },
+	motion: { type: 'wave', lapsPerSecond: 0.5, width: 0.2, direction: 'right' },
 	brightness: { type: 'circadian', day: 1, night: 0.2 },
 };
 
@@ -209,7 +209,12 @@ export const Palette: Story = {
 				// than counting hex values — and never calls it a rainbow.
 				origin: { kind: 'wallpaper', path: '/pictures/harbour-dusk.jpg' },
 			},
-			motion: { type: 'wave', lapsPerSecond: 0.3, width: 0.35 },
+			motion: {
+				type: 'wave',
+				lapsPerSecond: 0.3,
+				width: 0.35,
+				direction: 'right',
+			},
 			brightness: { type: 'fixed', level: 1 },
 		},
 	},
@@ -273,5 +278,64 @@ export const PaletteEditing: Story = {
 			canvas.getByRole('button', { name: 'Remove palette colour 2' }),
 		);
 		await expect(canvas.getAllByLabelText(/^Palette colour/)).toHaveLength(2);
+	},
+};
+
+/**
+ * A wave pointed somewhere other than right. The compass is a radio group:
+ * one direction always chosen, the arrow keys turning it.
+ */
+export const WaveDirection: Story = {
+	name: 'A wave pointed up and right',
+	decorators: [moduleMetadata({ imports: [AmbiencePanelStoryHost] })],
+	render: () => ({ template: '<ambience-panel-story-host />' }),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const bound = () =>
+			canvasElement.querySelector('[data-testid="bound"]')?.textContent ?? '';
+
+		const motion = canvas.getByRole('combobox', {
+			name: 'Motion source',
+		}) as HTMLSelectElement;
+		motion.value = 'wave';
+		motion.dispatchEvent(new Event('change'));
+
+		const compass = await canvas.findByRole('radiogroup', {
+			name: 'Wave direction',
+		});
+		await expect(
+			within(compass).getByRole('radio', { name: 'Right' }),
+		).toHaveAttribute('aria-checked', 'true');
+
+		await userEvent.click(
+			within(compass).getByRole('radio', { name: 'Up and right' }),
+		);
+		await waitFor(() => expect(bound()).toContain('"upRight"'));
+	},
+};
+
+/** Stars: a density and how long each one takes to rise and fade. */
+export const Starlight: Story = {
+	name: 'Starlight',
+	decorators: [moduleMetadata({ imports: [AmbiencePanelStoryHost] })],
+	render: () => ({ template: '<ambience-panel-story-host />' }),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const bound = () =>
+			canvasElement.querySelector('[data-testid="bound"]')?.textContent ?? '';
+
+		const motion = canvas.getByRole('combobox', {
+			name: 'Motion source',
+		}) as HTMLSelectElement;
+		motion.value = 'starlight';
+		motion.dispatchEvent(new Event('change'));
+
+		await waitFor(() => expect(bound()).toContain('"starlight"'));
+		await expect(
+			canvas.getByRole('slider', { name: 'Star density' }),
+		).toHaveValue('30');
+		await expect(
+			canvas.getByRole('slider', { name: 'Twinkle length' }),
+		).toHaveValue('15');
 	},
 };

@@ -2,6 +2,7 @@ import type {
 	Ambience,
 	BrightnessSource,
 	ColourSource,
+	Direction,
 	MotionSource,
 } from './ambience';
 
@@ -145,9 +146,63 @@ function blend(from: Rgb, to: Rgb, amount: number): Rgb {
 	return { r: mix(from.r, to.r), g: mix(from.g, to.g), b: mix(from.b, to.b) };
 }
 
+/** The step across the columns and down the rows, each -1, 0 or 1. */
+const VECTORS: Record<Direction, [number, number]> = {
+	right: [1, 0],
+	left: [-1, 0],
+	up: [0, -1],
+	down: [0, 1],
+	upRight: [1, -1],
+	upLeft: [-1, -1],
+	downRight: [1, 1],
+	downLeft: [-1, 1],
+};
+
+/**
+ * Where a pixel sits along a direction, 0..1, wrapping. The twin of `along` in
+ * Rust: each axis divided by its count, and an axis the device lacks dropped —
+ * on a one-row strip a diagonal is horizontal and up or down has nothing to
+ * travel along, so the strip lights as one as the band passes.
+ */
+function along(
+	direction: Direction,
+	row: number,
+	column: number,
+	rows: number,
+	columns: number,
+): number {
+	let [across, down] = VECTORS[direction];
+	if (columns <= 1) across = 0;
+	if (rows <= 1) down = 0;
+	const steps = Math.abs(across) + Math.abs(down);
+	if (steps === 0) return 0;
+	const x = column / Math.max(1, columns);
+	const y = row / Math.max(1, rows);
+	return ((((across * x + down * y) / steps) % 1) + 1) % 1;
+}
+
+/**
+ * A 32-bit integer hash (Chris Wellons' `lowbias32`), the same as the Rust
+ * one bit for bit — `Math.imul` and `>>> 0` keep it in unsigned 32 bits — so
+ * the preview's stars land where the device's do.
+ */
+export function hash(value: number): number {
+	let x = value >>> 0;
+	x ^= x >>> 16;
+	x = Math.imul(x, 0x7feb352d) >>> 0;
+	x ^= x >>> 15;
+	x = Math.imul(x, 0x846ca68b) >>> 0;
+	x ^= x >>> 16;
+	return x >>> 0;
+}
+
+const unit = (x: number) => x / 4_294_967_296;
+
 function motionAt(
 	source: MotionSource,
+	row: number,
 	column: number,
+	rows: number,
 	columns: number,
 	tick: Tick,
 ): number {
@@ -156,10 +211,7 @@ function motionAt(
 			return 1;
 
 		case 'wave': {
-			// Divided by the column count, not `columns - 1`: positions then sit
-			// at 0, 1/n … (n-1)/n and the step from the last back to the first is
-			// 1/n like every other, so the wave does not hesitate once a lap.
-			const position = column / Math.max(1, columns);
+			const position = along(source.direction, row, column, rows, columns);
 			const head = (((tick.seconds * source.lapsPerSecond) % 1) + 1) % 1;
 			const raw = Math.abs(position - head);
 			// The short way round, so the band does not tear as it wraps.
@@ -171,6 +223,22 @@ function motionAt(
 			const period = Math.max(source.period, 1) / 1000;
 			// Cosine rather than a triangle: a breath has no corners.
 			return (1 - Math.cos((tick.seconds / period) * Math.PI * 2)) / 2;
+		}
+
+		case 'starlight': {
+			// No state: each LED's fate in each of its cycles is a hash of where
+			// it is and which cycle it is in, and its clock is offset by another
+			// so the sky does not blink in unison.
+			const led = ((row << 8) | column) >>> 0;
+			const offset = unit(hash((led ^ 0x9e3779b9) >>> 0));
+			const cycles =
+				tick.seconds / Math.max(source.twinkle / 1000, 0.05) + offset;
+			const cycle = Math.floor(cycles);
+			const fate = unit(
+				hash((Math.imul(led, 0x00010001) ^ (cycle >>> 0)) >>> 0),
+			);
+			if (fate >= source.density) return 0;
+			return Math.sin((cycles - cycle) * Math.PI);
 		}
 	}
 }
@@ -184,22 +252,42 @@ function brightnessAt(source: BrightnessSource, tick: Tick): number {
 }
 
 /**
- * One row of the ambience, as `#rrggbb` per column.
+ * The ambience over a grid, as `#rrggbb` per pixel, row by row.
  *
- * A row rather than a matrix: every source varies along the columns and not
- * across them, so a strip shows everything a grid would and reads better at
- * preview size.
+ * Colour varies along the columns only; motion per pixel, since a wave can go
+ * up or across and stars land anywhere.
+ */
+export function composeMatrix(
+	ambience: Ambience,
+	rows: number,
+	columns: number,
+	tick: Tick,
+): string[][] {
+	const level = brightnessAt(ambience.brightness, tick);
+	const hues = Array.from({ length: columns }, (_, column) =>
+		colourAt(ambience.colour, column, columns, tick),
+	);
+
+	return Array.from({ length: rows }, (_, row) =>
+		hues.map((hue, column) =>
+			toHex(
+				scaled(
+					hue,
+					motionAt(ambience.motion, row, column, rows, columns, tick) * level,
+				),
+			),
+		),
+	);
+}
+
+/**
+ * One row of the ambience, as `#rrggbb` per column — a one-row device, which
+ * is what a strip is: a vertical wave breathes on it rather than travels.
  */
 export function composeStrip(
 	ambience: Ambience,
 	columns: number,
 	tick: Tick,
 ): string[] {
-	const level = brightnessAt(ambience.brightness, tick);
-
-	return Array.from({ length: columns }, (_, column) => {
-		const hue = colourAt(ambience.colour, column, columns, tick);
-		const intensity = motionAt(ambience.motion, column, columns, tick);
-		return toHex(scaled(hue, intensity * level));
-	});
+	return composeMatrix(ambience, 1, columns, tick)[0] ?? [];
 }

@@ -1,8 +1,10 @@
 // Structure only — the colours are the ambience itself, set inline, and the
 // frame around them lives in _ambience-preview.theme.scss.
 
+// A grid in both modes, the column count set by the host binding: a strip is
+// a grid of one row.
 :host {
-  display: flex;
+  display: grid;
   gap: 2px;
 
   block-size: 2.5rem;
@@ -11,10 +13,16 @@
   overflow: hidden;
 }
 
+// Each row a fixed height, so a grid reads as a keyboard rather than as a
+// strip squeezed into the same box.
+:host(.ambience-preview--grid) {
+  block-size: auto;
+  grid-auto-rows: 0.5rem;
+}
+
 .ambience-preview__cell {
   // Every cell the same width whatever the count, and none allowed to vanish:
   // a strip with a gap in it reads as a fault in the ambience.
-  flex: 1 1 0;
   min-inline-size: 2px;
   border-radius: 2px;
 }
