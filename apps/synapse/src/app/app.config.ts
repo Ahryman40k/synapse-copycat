@@ -145,6 +145,35 @@ export function makeAppConfig(config: Config) {
 					openrazer: { state: 'running', version: '3.12.4', devices: 6 },
 				},
 
+				// The bench's screens: a 32:9 Samsung on, the laptop panel off —
+				// the switched-off one is what the list is for. A compositor
+				// chosen in the settings is honoured, as the backend does.
+				displays: ({ compositor }) => ({
+					state: 'listed',
+					compositor:
+						compositor === 'hyprland' ||
+						compositor === 'sway' ||
+						compositor === 'kde' ||
+						compositor === 'x11'
+							? compositor
+							: 'niri',
+					chosen: compositor !== null,
+					displays: [
+						{
+							name: 'HDMI-A-2',
+							model: 'Samsung Electric Company C49RG9x',
+							enabled: true,
+							mode: { width: 5120, height: 1440, refresh: 29.978, scale: 1 },
+						},
+						{
+							name: 'LVDS-1',
+							model: 'Samsung Display Corp. 0x4C48',
+							enabled: false,
+							mode: null,
+						},
+					],
+				}),
+
 				// The group commands change things, so they cannot be a table of
 				// fixed answers — `mockGroups` keeps the state, and the one rule
 				// worth keeping: a participant belongs to at most one group.

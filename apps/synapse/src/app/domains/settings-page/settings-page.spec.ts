@@ -3,7 +3,7 @@ import {
 	unusedCommands,
 	withMock,
 } from '@synapse-copycat/backend-api';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import { SettingsPage } from './settings-page';
 
 const setup = () =>
@@ -60,7 +60,7 @@ describe('SettingsPage', () => {
 			name: 'Interface language',
 		}) as HTMLSelectElement;
 		expect(language.value).toBe('en');
-		expect(screen.getAllByRole('option')).toHaveLength(1);
+		expect(within(language).getAllByRole('option')).toHaveLength(1);
 	});
 
 	it('points at the project rather than describing it', async () => {

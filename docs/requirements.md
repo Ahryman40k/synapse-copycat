@@ -22,20 +22,22 @@ shown is what the hardware does, and what is missing says so.
 
 ## 2. Discovery and inventory
 
-| ID     | Requirement                                                                                                                                                                                                       | State                                       |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| DEC-1  | Enumerate Razer devices through the OpenRazer daemon (D-Bus, session bus)                                                                                                                                         | ✅                                          |
-| DEC-2  | Discover Twinkly strips by sweeping the subnet (UDP 5555 + HTTP `gestalt`)                                                                                                                                        | ⚠️ unverified on a real strip               |
-| DEC-3  | Identify every participant by a stable name — a Razer serial, or `twinkly-<mac>` (survives a DHCP lease change)                                                                                                   | ✅                                          |
-| DEC-4  | Let the user switch each discovery source on/off (Chroma, Twinkly, Govee); off means **no traffic**, and the preference persists                                                                                  | ✅                                          |
-| DEC-5  | Follow Razer plug/unplug live (D-Bus hotplug signals → one event carrying the fresh list, bursts settled over 300 ms)                                                                                             | ⚠️ unverified on hardware                   |
-| DEC-6  | Follow Twinkly arrival/departure by periodic re-sweep (15 s), only while the source switch allows it, emitting only on a real change; an interface that re-subscribes (a reload) is sent the current list at once | ⚠️ unverified on hardware                   |
-| DEC-7  | One failing device never blanks the dashboard — it is skipped and logged                                                                                                                                          | ✅                                          |
-| DEC-8  | Discover each device's actual capabilities (D-Bus introspection), so controls can exist only where the hardware answers                                                                                           | ✅ (`capabilities` command)                 |
-| DEC-9  | Govee / Hue / Nanoleaf sources — landscape and candidates in the docsite's [lighting landscape](../apps/docsite/technical/lighting-landscape.md)                                                                  | ❌ deferred — switch shown disabled, honest |
-| DEC-10 | A device that changes product id with its link (wireless receiver vs cable) keeps one picture — an alias table maps the ids to the one pictured                                                                   | ✅ (Basilisk Ultimate only so far)          |
-| DEC-11 | Report what the machine has, on the settings page: desktop and session kind (Wayland/X11), the OpenRazer daemon (version and device count, or why it is unavailable), the Twinkly support and the strips found    | ✅                                          |
-| DEC-12 | Track each participant's presence over time (present / unreadable / absent, since when) in the backend, and show an absent one dimmed in its group rather than as if it were driven                               | ❌ designed, not built                      |
+| ID     | Requirement                                                                                                                                                                                                                          | State                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| DEC-1  | Enumerate Razer devices through the OpenRazer daemon (D-Bus, session bus)                                                                                                                                                            | ✅                                                                                                           |
+| DEC-2  | Discover Twinkly strips by sweeping the subnet (UDP 5555 + HTTP `gestalt`)                                                                                                                                                           | ⚠️ unverified on a real strip                                                                                |
+| DEC-3  | Identify every participant by a stable name — a Razer serial, or `twinkly-<mac>` (survives a DHCP lease change)                                                                                                                      | ✅                                                                                                           |
+| DEC-4  | Let the user switch each discovery source on/off (Chroma, Twinkly, Govee); off means **no traffic**, and the preference persists                                                                                                     | ✅                                                                                                           |
+| DEC-5  | Follow Razer plug/unplug live (D-Bus hotplug signals → one event carrying the fresh list, bursts settled over 300 ms)                                                                                                                | ⚠️ unverified on hardware                                                                                    |
+| DEC-6  | Follow Twinkly arrival/departure by periodic re-sweep (15 s), only while the source switch allows it, emitting only on a real change; an interface that re-subscribes (a reload) is sent the current list at once                    | ⚠️ unverified on hardware                                                                                    |
+| DEC-7  | One failing device never blanks the dashboard — it is skipped and logged                                                                                                                                                             | ✅                                                                                                           |
+| DEC-8  | Discover each device's actual capabilities (D-Bus introspection), so controls can exist only where the hardware answers                                                                                                              | ✅ (`capabilities` command)                                                                                  |
+| DEC-9  | Govee / Hue / Nanoleaf sources — landscape and candidates in the docsite's [lighting landscape](../apps/docsite/technical/lighting-landscape.md)                                                                                     | ❌ deferred — switch shown disabled, honest                                                                  |
+| DEC-10 | A device that changes product id with its link (wireless receiver vs cable) keeps one picture — an alias table maps the ids to the one pictured                                                                                      | ✅ (Basilisk Ultimate only so far)                                                                           |
+| DEC-11 | Report what the machine has, on the settings page: desktop and session kind (Wayland/X11), the OpenRazer daemon (version and device count, or why it is unavailable), the Twinkly support and the strips found                       | ✅                                                                                                           |
+| DEC-12 | Track each participant's presence over time (present / unreadable / absent, since when) in the backend, and show an absent one dimmed in its group rather than as if it were driven                                                  | ❌ designed, not built                                                                                       |
+| DEC-13 | List the displays on the settings page — each with its connector, model, resolution, refresh and scale, and its state, a connected one that is switched off included. Asked of the compositor: the toolkit only sees enabled outputs | ✅ niri run on the bench; Hyprland, sway, KDE and X11 parsed from documented output, not run; GNOME not done |
+| DEC-14 | The compositor to ask for the displays is detected from the session, or chosen in the settings (saved); the page says which, and why there is no list when there is none                                                             | ✅                                                                                                           |
 
 ## 3. Groups and ambiences
 
@@ -141,6 +143,16 @@ shown is what the hardware does, and what is missing says so.
   into the void. A Twinkly streamed over UDP gives no error when it is
   unplugged, which is why today it stays shown as if it were driven.
 - Choosing the palette style from the interface (today a constant, `vivid`).
+- ⚠️ **Display detection (DEC-13/14) must be tested.** Only niri has been run,
+  on the bench. Hyprland, sway, KDE and X11 are parsed from documented output
+  and have never met the real program; each needs a session to confirm the
+  command, the shape and the switched-off case. **GNOME first**: it is one of
+  the most widely used desktops and today it gets no list at all — Mutter has
+  no command line for it, only `org.gnome.Mutter.DisplayConfig.GetCurrentState`
+  over D-Bus, which the backend already speaks (zbus).
+- Displays (DEC-13): The list could
+  also let the show preview (WAL-13) use the screen each wallpaper actually
+  goes to, rather than the one the window is on.
 - Macros, on-board profiles, firmware updates: not planned.
 
 ---

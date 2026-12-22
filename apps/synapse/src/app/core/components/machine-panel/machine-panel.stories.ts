@@ -19,6 +19,25 @@ export const Running: Story = {
 			openrazer: { state: 'running', version: '3.12.4', devices: 3 },
 		},
 		twinkly: { enabled: true, found: 1 },
+		displays: {
+			state: 'listed',
+			compositor: 'niri',
+			chosen: false,
+			displays: [
+				{
+					name: 'HDMI-A-2',
+					model: 'Samsung Electric Company C49RG9x',
+					enabled: true,
+					mode: { width: 5120, height: 1440, refresh: 29.978, scale: 1 },
+				},
+				{
+					name: 'LVDS-1',
+					model: 'Samsung Display Corp. 0x4C48',
+					enabled: false,
+					mode: null,
+				},
+			],
+		},
 	},
 };
 
@@ -34,5 +53,7 @@ export const NoDaemon: Story = {
 			},
 		},
 		twinkly: { enabled: false, found: 0 },
+		// GNOME is not asked yet: the page says so, and offers the choice.
+		displays: { state: 'unknown', desktop: 'GNOME' },
 	},
 };

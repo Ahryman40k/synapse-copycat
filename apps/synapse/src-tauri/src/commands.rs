@@ -416,9 +416,115 @@ pub async fn machine(state: State<'_, RazerState>) -> Result<Machine, BackendErr
     })
 }
 
+/// The displays, as the compositor lists them — or why they cannot be listed.
+#[derive(Debug, serde::Serialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum Displays {
+    /// Asked and answered. `chosen` says whether the compositor was picked in
+    /// the settings rather than detected — the interface says which.
+    #[serde(rename_all = "camelCase")]
+    Listed {
+        compositor: String,
+        chosen: bool,
+        displays: Vec<wallpaper::Display>,
+    },
+    /// Nothing to ask: the session is none of the compositors known here, and
+    /// nothing was chosen. The desktop is given so the page can name it.
+    Unknown { desktop: Option<String> },
+    /// The compositor did not answer — not running, or not that one.
+    #[serde(rename_all = "camelCase")]
+    Failed {
+        compositor: String,
+        chosen: bool,
+        reason: String,
+    },
+}
+
+/// List the displays, including the ones that are switched off.
+///
+/// `compositor` is the settings' choice (`niri`, `hyprland`…), `None` to
+/// detect it from the session. A name this does not know is treated as no
+/// choice rather than refused: a setting saved by a later version must not
+/// break the page.
+#[tauri::command]
+pub async fn displays(compositor: Option<String>) -> Result<Displays, BackendError> {
+    let chosen = compositor
+        .as_deref()
+        .and_then(wallpaper::Compositor::from_name);
+    let session = wallpaper::session();
+    let Some(asked) = chosen.or_else(|| wallpaper::Compositor::detect(&session)) else {
+        return Ok(Displays::Unknown {
+            desktop: session.desktop,
+        });
+    };
+
+    // A child process and its output: off the async workers.
+    let answer = tokio::task::spawn_blocking(move || wallpaper::displays(asked))
+        .await
+        .map_err(|error| BackendError::Transport(error.to_string()))?;
+
+    Ok(match answer {
+        Ok(displays) => Displays::Listed {
+            compositor: asked.name().to_owned(),
+            chosen: chosen.is_some(),
+            displays,
+        },
+        Err(reason) => Displays::Failed {
+            compositor: asked.name().to_owned(),
+            chosen: chosen.is_some(),
+            reason,
+        },
+    })
+}
+
 #[cfg(test)]
 mod machine_tests {
     use super::*;
+
+    #[test]
+    fn the_displays_report_has_the_shape_the_interface_validates() {
+        let report = Displays::Listed {
+            compositor: "niri".into(),
+            chosen: false,
+            displays: vec![
+                wallpaper::Display {
+                    name: "HDMI-A-2".into(),
+                    model: Some("Samsung C49RG9x".into()),
+                    enabled: true,
+                    mode: Some(wallpaper::Mode {
+                        width: 5120,
+                        height: 1440,
+                        refresh: Some(30.0),
+                        scale: Some(1.0),
+                    }),
+                },
+                wallpaper::Display {
+                    name: "LVDS-1".into(),
+                    model: None,
+                    enabled: false,
+                    mode: None,
+                },
+            ],
+        };
+        assert_eq!(
+            serde_json::to_value(&report).unwrap(),
+            serde_json::json!({
+                "state": "listed", "compositor": "niri", "chosen": false,
+                "displays": [
+                    { "name": "HDMI-A-2", "model": "Samsung C49RG9x", "enabled": true,
+                      "mode": { "width": 5120, "height": 1440, "refresh": 30.0, "scale": 1.0 } },
+                    { "name": "LVDS-1", "model": null, "enabled": false, "mode": null }
+                ]
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(Displays::Unknown {
+                desktop: Some("GNOME".into())
+            })
+            .unwrap(),
+            serde_json::json!({ "state": "unknown", "desktop": "GNOME" })
+        );
+    }
 
     #[test]
     fn the_machine_report_has_the_shape_the_interface_validates() {

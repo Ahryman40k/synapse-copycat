@@ -45,6 +45,8 @@ export function unusedCommands(): Mock {
 			desktop: { desktop: null, kind: null },
 			openrazer: { state: 'unavailable', reason: 'not running under Tauri' },
 		},
+		// Nothing to ask in a browser either: no session, so no compositor.
+		displays: { state: 'unknown', desktop: null },
 		...mockGroups([]),
 		...mockTwinkly([]),
 	};

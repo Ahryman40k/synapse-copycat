@@ -15,7 +15,13 @@
     Under the switches it explains: "Razer Chroma" on above, and here whether
     anything is listening for it.
   -->
-  <machine-panel [machine]="machine()" [twinkly]="twinkly()"></machine-panel>
+  <machine-panel
+    [machine]="machine()"
+    [twinkly]="twinkly()"
+    [displays]="displays()"
+    [compositor]="compositor()"
+    (compositorChange)="onCompositorChange($event)"
+  ></machine-panel>
 
   <about-panel></about-panel>
 </div>

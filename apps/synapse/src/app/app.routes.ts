@@ -48,6 +48,9 @@ export const groupsResolver: ResolveFn<GroupStatus[]> = () => {
 export const machineResolver: ResolveFn<Machine | undefined> = () => {
 	const store = inject(ApplicationStore);
 	store.getMachine();
+	// The displays too: a screen switched on or off since is just as much
+	// what someone opening the page is checking.
+	store.getDisplays();
 	return store.machine();
 };
 

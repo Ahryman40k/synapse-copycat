@@ -31,3 +31,41 @@ h2 {
     overflow-wrap: anywhere;
   }
 }
+
+.machine-panel__displays {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Connector, model, mode: one line when it fits, the model dropping under.
+.machine-panel__display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.machine-panel__display-name {
+  flex: 0 0 6rem;
+  font-family: monospace;
+}
+
+.machine-panel__display-model {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+
+.machine-panel__display-mode {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.machine-panel__compositor {
+  display: block;
+  margin-top: 0.5rem;
+}

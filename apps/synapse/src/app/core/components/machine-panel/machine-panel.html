@@ -12,5 +12,45 @@
         <dd [class.machine-panel__state--off]="!row.ok">{{ row.state }}</dd>
       </div>
     }
+    <div class="machine-panel__row">
+      <dt>Displays</dt>
+      <dd [class.machine-panel__state--off]="!displaysState().ok">
+        {{ displaysState().state }}
+      </dd>
+    </div>
   </dl>
+
+  <!--
+    Every output the compositor knows, switched-off ones included — the
+    windowing toolkit only sees the enabled ones, which is why this asks the
+    compositor at all.
+  -->
+  @if (displayList().length) {
+    <ul class="machine-panel__displays" aria-label="Displays">
+      @for (display of displayList(); track display.name) {
+        <li
+          class="machine-panel__display"
+          [class.machine-panel__display--off]="!display.enabled"
+        >
+          <span class="machine-panel__display-name">{{ display.name }}</span>
+          @if (display.model) {
+            <span class="machine-panel__display-model">{{
+              display.model
+            }}</span>
+          }
+          <span class="machine-panel__display-mode">{{
+            describe(display)
+          }}</span>
+        </li>
+      }
+    </ul>
+  }
+
+  <syn-select
+    class="machine-panel__compositor"
+    ariaLabel="Compositor to ask for the displays"
+    [options]="compositorOptions"
+    [value]="compositorValue()"
+    (valueChange)="onCompositor($event)"
+  ></syn-select>
 </syn-panel>

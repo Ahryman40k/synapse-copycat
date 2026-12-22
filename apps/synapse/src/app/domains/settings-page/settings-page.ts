@@ -8,6 +8,7 @@ import { AboutPanel } from '../../core/components/about-panel/about-panel';
 import { LanguagePanel } from '../../core/components/language-panel/language-panel';
 import { MachinePanel } from '../../core/components/machine-panel/machine-panel';
 import { SourcesPanel } from '../../core/components/sources-panel/sources-panel';
+import type { CompositorChoice } from '../../core/models/compositor-choice';
 import type { Language } from '../../core/models/language';
 import type { Source } from '../../core/models/source';
 import { ApplicationStore } from '../../core/stores/application-store';
@@ -31,6 +32,8 @@ export class SettingsPage {
 	protected readonly language = this.#store.language;
 	protected readonly sources = this.#store.sources;
 	protected readonly machine = this.#store.machine;
+	protected readonly displays = this.#store.displays;
+	protected readonly compositor = this.#store.compositor;
 
 	/** What discovery already holds — Twinkly is built in, nothing to ask. */
 	protected readonly twinkly = computed(() => ({
@@ -40,6 +43,10 @@ export class SettingsPage {
 
 	protected onLanguageChange(language: Language): void {
 		this.#store.setLanguage(language);
+	}
+
+	protected onCompositorChange(compositor: CompositorChoice): void {
+		void this.#store.setCompositor(compositor);
 	}
 
 	protected onSourceChange(change: { source: Source; enabled: boolean }): void {

@@ -19,6 +19,7 @@ import type {
 import {
 	attempt,
 	GroupStatus,
+	Displays,
 	Machine,
 	ParticipantId as ParticipantIdSchema,
 	parsedList,
@@ -29,6 +30,11 @@ import {
 } from '@synapse-copycat/backend-api';
 import { safeParse } from 'valibot';
 import type { ChromaEffect } from '../models/chroma-effect';
+import {
+	type CompositorChoice,
+	readCompositor,
+	writeCompositor,
+} from '../models/compositor-choice';
 import { type Language, LANGUAGE_DEFAULT } from '../models/language';
 import {
 	STRIP_LIGHTING_DEFAULT,
@@ -266,6 +272,15 @@ export type ApplicationState = {
 	 */
 	machine: Machine | undefined;
 
+	/**
+	 * The displays, switched-off ones included, as the compositor listed them.
+	 * `undefined` until asked, or when the answer was unreadable.
+	 */
+	displays: Displays | undefined;
+
+	/** Which compositor to ask for them — `null` to detect it. Saved. */
+	compositor: CompositorChoice;
+
 	/** Which protocols are looked for at all. */
 	sources: Sources;
 };
@@ -288,6 +303,10 @@ export const INITIAL_STATE: ApplicationState = {
 	activeSection: {},
 	language: LANGUAGE_DEFAULT,
 	machine: undefined,
+	displays: undefined,
+	compositor: readCompositor(
+		typeof localStorage === 'undefined' ? undefined : localStorage,
+	),
 	// Read at module load rather than in a method: the resolvers ask for
 	// devices before anything has had a chance to call an initialiser, and a
 	// sweep skipped by a preference must be skipped on the very first one.
@@ -398,6 +417,35 @@ export const ApplicationStore = signalStore(
 			} catch (error) {
 				console.warn('[synapse] could not read the machine', error);
 			}
+		},
+
+		/**
+		 * Ask the compositor for its displays. Failure is logged, not thrown:
+		 * the settings page then says it does not know, which is true.
+		 */
+		async getDisplays(): Promise<void> {
+			try {
+				const displays = parsedValue(
+					Displays,
+					await backendApi.invoke('displays', {
+						compositor: store.compositor(),
+					}),
+					'displays',
+				);
+				if (displays) patchState(store, { displays });
+			} catch (error) {
+				console.warn('[synapse] could not list the displays', error);
+			}
+		},
+
+		/** Choose the compositor to ask — `null` to detect — and ask it. */
+		async setCompositor(compositor: CompositorChoice): Promise<void> {
+			patchState(store, { compositor });
+			writeCompositor(
+				typeof localStorage === 'undefined' ? undefined : localStorage,
+				compositor,
+			);
+			await this.getDisplays();
 		},
 
 		setLanguage(language: Language): void {

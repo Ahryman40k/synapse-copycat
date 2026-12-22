@@ -1,4 +1,5 @@
 import type { Ambience } from './ambience';
+import type { Displays } from './displays';
 import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
@@ -170,6 +171,16 @@ export type BackendCommands = {
 		args: Record<string, never>;
 		options: Record<string, never>;
 		returnType: Machine;
+	};
+
+	/**
+	 * The displays, switched-off ones included, as the compositor lists them.
+	 * `compositor` is the settings' choice; null to detect it from the session.
+	 */
+	displays: {
+		args: { compositor: string | null };
+		options: Record<string, never>;
+		returnType: Displays;
 	};
 
 	/**

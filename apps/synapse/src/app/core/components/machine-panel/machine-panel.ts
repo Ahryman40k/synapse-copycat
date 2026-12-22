@@ -3,9 +3,20 @@ import {
 	Component,
 	computed,
 	input,
+	output,
 } from '@angular/core';
-import type { Machine } from '@synapse-copycat/backend-api';
-import { Panel } from '@synapse-copycat/ui';
+import {
+	COMPOSITOR_LABELS,
+	COMPOSITORS,
+	type Display,
+	type Displays,
+	type Machine,
+} from '@synapse-copycat/backend-api';
+import { Panel, Select, type SelectOption } from '@synapse-copycat/ui';
+import type { CompositorChoice } from '../../models/compositor-choice';
+
+/** What a select cannot carry: `null`. */
+const DETECT = 'detect';
 
 /** One line of the report: what it is about, and what is true of it. */
 type Row = { what: string; state: string; ok: boolean };
@@ -25,7 +36,7 @@ type Row = { what: string; state: string; ok: boolean };
 	selector: 'machine-panel',
 	templateUrl: './machine-panel.html',
 	styleUrl: './machine-panel.scss',
-	imports: [Panel],
+	imports: [Panel, Select],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MachinePanel {
@@ -37,6 +48,78 @@ export class MachinePanel {
 		enabled: true,
 		found: 0,
 	});
+
+	/** The displays as the compositor listed them; `undefined` until asked. */
+	readonly displays = input<Displays | undefined>(undefined);
+
+	/** Which compositor is asked — `null` when it is detected. */
+	readonly compositor = input<CompositorChoice>(null);
+
+	readonly compositorChange = output<CompositorChoice>();
+
+	protected readonly compositorOptions: readonly SelectOption[] = [
+		{ value: DETECT, label: 'Detect from the session' },
+		...COMPOSITORS.map((name) => ({
+			value: name,
+			label: COMPOSITOR_LABELS[name],
+		})),
+	];
+
+	protected readonly compositorValue = computed(
+		() => this.compositor() ?? DETECT,
+	);
+
+	protected onCompositor(value: string | undefined): void {
+		const chosen = COMPOSITORS.find((name) => name === value) ?? null;
+		this.compositorChange.emit(chosen);
+	}
+
+	/** What the compositor answered, in words — or why there is no list. */
+	protected readonly displaysState = computed<Omit<Row, 'what'>>(() => {
+		const displays = this.displays();
+		if (!displays) return { state: 'Not known yet', ok: false };
+		switch (displays.state) {
+			case 'listed': {
+				const on = displays.displays.filter((d) => d.enabled).length;
+				const off = displays.displays.length - on;
+				const asked = `${COMPOSITOR_LABELS[displays.compositor]}${displays.chosen ? ' (chosen)' : ''}`;
+				return {
+					state: `${on} on${off ? `, ${off} off` : ''} — as ${asked} lists them`,
+					ok: true,
+				};
+			}
+			case 'unknown':
+				// Named, so "nothing found" is not read as "nothing plugged in".
+				return {
+					state: displays.desktop
+						? `${displays.desktop} cannot be asked yet — choose a compositor below if it speaks one of these`
+						: 'The session does not say which compositor runs — choose one below',
+					ok: false,
+				};
+			case 'failed':
+				return {
+					state: `${COMPOSITOR_LABELS[displays.compositor]} did not answer — ${displays.reason}`,
+					ok: false,
+				};
+		}
+	});
+
+	/** The list itself, enabled first as the backend sorted them. */
+	protected readonly displayList = computed<readonly Display[]>(() => {
+		const displays = this.displays();
+		return displays?.state === 'listed' ? displays.displays : [];
+	});
+
+	protected describe(display: Display): string {
+		const mode = display.mode;
+		if (!display.enabled || !mode) return 'Switched off';
+		const size = `${mode.width} × ${mode.height}`;
+		const rate = mode.refresh
+			? ` at ${Math.round(mode.refresh * 100) / 100} Hz`
+			: '';
+		const scale = mode.scale && mode.scale !== 1 ? `, scale ${mode.scale}` : '';
+		return `${size}${rate}${scale}`;
+	}
 
 	protected readonly rows = computed<Row[]>(() => {
 		const machine = this.machine();

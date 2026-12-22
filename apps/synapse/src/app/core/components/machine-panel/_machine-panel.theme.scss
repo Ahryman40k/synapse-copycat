@@ -21,5 +21,16 @@
     .machine-panel__state--off {
       color: var(--syn-on-surface-variant);
     }
+
+    .machine-panel__display {
+      background-color: var(--syn-surface-container);
+      color: var(--syn-on-surface);
+    }
+
+    // Off is a state to read, like the daemon's: quieter, not red.
+    .machine-panel__display--off {
+      color: var(--syn-on-surface-variant);
+      font-style: italic;
+    }
   }
 }
