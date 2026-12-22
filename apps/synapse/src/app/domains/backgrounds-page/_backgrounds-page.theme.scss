@@ -29,4 +29,9 @@
     p.backgrounds-page__desktop--failed {
     color: var(--syn-on-surface);
   }
+
+  // The links to the settings and the dashboard, in the theme's colour.
+  backgrounds-page a {
+    color: var(--syn-primary);
+  }
 }

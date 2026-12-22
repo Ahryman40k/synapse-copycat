@@ -7,7 +7,13 @@ import {
 	unusedCommands,
 	withMock,
 } from '@synapse-copycat/backend-api';
-import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/angular';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
 import { BackgroundsPage } from './backgrounds-page';
@@ -66,7 +72,7 @@ const setup = async ({
 
 	// ⚠️ The page does not fetch the groups — a resolver does, in the real
 	// route (§5: components read, routes populate). Standing in for it here is
-	// what makes the "which groups follow" panel testable at all.
+	// what makes the groups following the show testable at all.
 	await store.getGroups();
 	rendered.fixture.detectChanges();
 
@@ -138,13 +144,14 @@ describe('BackgroundsPage', () => {
 		const toggle = screen.getByRole('button', { name: 'Options' });
 		expect(toggle).toHaveAttribute('aria-expanded', 'false');
 		expect(screen.queryByRole('heading', { name: 'When it plays' })).toBeNull();
-		for (const kept of [
-			'The bank',
-			'The show',
-			'Which groups follow the show',
-		]) {
+		for (const kept of ['The bank', 'The show']) {
 			expect(screen.getByRole('heading', { name: kept })).toBeVisible();
 		}
+		// Who follows the show sits on the show's own line, not in a panel.
+		expect(screen.getByRole('group', { name: 'Lights follow' })).toBeVisible();
+		expect(
+			screen.queryByRole('heading', { name: /Which groups follow/ }),
+		).toBeNull();
 
 		await openOptions(fixture);
 
@@ -340,7 +347,10 @@ describe('BackgroundsPage', () => {
 		const { fixture, library } = await setup();
 		await bankShown(fixture);
 
-		screen.getByRole('button', { name: 'All devices' }).click();
+		// On the show's line, among the groups that follow it.
+		within(screen.getByRole('group', { name: 'Lights follow' }))
+			.getByRole('button', { name: 'All devices' })
+			.click();
 
 		await waitFor(() => {
 			fixture.detectChanges();

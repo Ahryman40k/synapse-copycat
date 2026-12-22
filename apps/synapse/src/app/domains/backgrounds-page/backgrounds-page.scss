@@ -102,3 +102,21 @@ dd {
   margin: 0.75rem 0 0;
   font-size: 0.875rem;
 }
+
+// "The show" at the start of the line, the groups following it at the end;
+// wrapped under the title when the panel is too narrow for both.
+.backgrounds-page__show-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.backgrounds-page__followers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
