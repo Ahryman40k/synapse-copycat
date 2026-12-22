@@ -104,6 +104,20 @@ const openOptions = async (fixture: { detectChanges: () => void }) => {
 };
 
 describe('BackgroundsPage', () => {
+	it('fetches the thumbnails of the show, which no page of the bank holds', async () => {
+		// The bank hides what the show took, so warming the visible shelf alone
+		// left every show entry without its picture after a reload.
+		const { fixture, library } = await setup({
+			show: { playlist: [HARBOUR, PINE] },
+		});
+
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(library.thumbnails()[HARBOUR]).toBeTruthy();
+			expect(library.thumbnails()[PINE]).toBeTruthy();
+		});
+	});
+
 	it('keeps the configuration behind its own Options button', async () => {
 		// Closed, the page is the bank, the show, the picture at its head and
 		// the groups it feeds — the settings are looked for, not looked at.

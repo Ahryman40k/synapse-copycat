@@ -134,8 +134,19 @@ export class BackgroundsPage {
 		// The visible page only: two hundred pictures used to mean two hundred
 		// decodes before the last tile arrived. Now it is one page's worth, and
 		// the next page is fetched when it is turned to.
+		//
+		// ⚠️ The show as well as the shelf. The bank hides what the show has
+		// taken, so a picture in the show is on no page of it — warming the
+		// shelf alone left every show entry without a thumbnail after a reload,
+		// except the ones added since (they were warmed while still in the
+		// bank). The show first: it is the smaller list and the one in view.
 		effect(() => {
-			const paths = this.shelf().map((listed) => listed.path);
+			const paths = [
+				...this.entries()
+					.filter((entry) => entry.state === 'present')
+					.map((entry) => entry.path),
+				...this.shelf().map((listed) => listed.path),
+			];
 			untracked(() => void this.#library.warm(paths));
 		});
 	}
