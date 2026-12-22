@@ -59,7 +59,7 @@ impl Default for OnBattery {
 }
 
 /// A slideshow: where the images come from, which ones play, and what they do.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Slideshow {
     /// Nothing rotates until this is on. Separate from an empty playlist so
@@ -106,6 +106,28 @@ pub struct Slideshow {
     /// opening on the first image again, which reads as the arrangement having
     /// been forgotten.
     pub playing: Option<PathBuf>,
+}
+
+/// What a first run answers over the IPC, before anything was arranged — and
+/// therefore the one `Slideshow` nobody has checked. Written by hand because
+/// the derive put `every_minutes` at 0, which the interface's contract (at
+/// least one minute) refuses: the whole backgrounds page then showed nothing.
+/// A default must respect its own wire contract.
+impl Default for Slideshow {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            directories: Vec::new(),
+            playlist: Vec::new(),
+            // The figure the interface's own empty show starts from.
+            every_minutes: 10,
+            order: Order::default(),
+            fit: Fit::default(),
+            targets: Vec::new(),
+            on_battery: OnBattery::default(),
+            playing: None,
+        }
+    }
 }
 
 impl Slideshow {
@@ -164,6 +186,14 @@ pub struct Saved {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_first_run_default_respects_the_wire_contract() {
+        // The default is what a machine with no slideshow.json answers over
+        // the IPC, and the interface refuses an interval below one minute.
+        // The derive answered 0, and the backgrounds page showed nothing.
+        assert!(MINUTES.contains(&Slideshow::default().every_minutes));
+    }
 
     fn show(playlist: &[&str], order: Order) -> Slideshow {
         Slideshow {
