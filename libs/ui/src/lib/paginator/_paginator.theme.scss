@@ -1,0 +1,19 @@
+// Colour only — every dimension lives in paginator.scss.
+//
+// The paginator is mostly other components — `syn-select` and `syn-button` —
+// which theme themselves. What is left is the range, set a step back from the
+// controls so the numbers read as a status, not as something to press.
+
+/// $theme is accepted for compatibility with `ui.scss`, which still passes the
+/// legacy map to the components that have not migrated yet. Unused here.
+@mixin apply($theme: null) {
+  syn-paginator,
+  nav[syn-paginator] {
+    color: var(--syn-on-surface);
+  }
+
+  syn-paginator .syn-paginator__range,
+  nav[syn-paginator] .syn-paginator__range {
+    color: var(--syn-on-surface-variant);
+  }
+}

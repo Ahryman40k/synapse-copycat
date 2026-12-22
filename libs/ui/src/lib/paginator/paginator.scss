@@ -1,0 +1,26 @@
+// Structure only — every colour lives in _paginator.theme.scss.
+// See libs/ui/AGENTS.md for the split.
+
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+// Bottom-aligned with the buttons: the select carries its label above the
+// field, and lining up the bottoms is what puts the controls on one line.
+.syn-paginator__range {
+  padding-block: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  // A fixed width would cut "1 001–1 020 of 4 000"; a minimum keeps the
+  // buttons from jumping as the range grows by a digit.
+  min-width: 9ch;
+  text-align: center;
+}
+
+.syn-paginator__moves {
+  display: inline-flex;
+  gap: 0.25rem;
+}

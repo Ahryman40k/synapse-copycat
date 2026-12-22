@@ -1,0 +1,59 @@
+@if (sizeOptions().length > 1) {
+  <syn-select
+    class="syn-paginator__size"
+    [options]="sizeOptions()"
+    [value]="'' + size()"
+    (valueChange)="onSize($event)"
+  >
+    Per page
+  </syn-select>
+}
+
+<!--
+  Polite, so a screen reader hears where it landed after each move without the
+  announcement cutting into the button it just pressed.
+-->
+<span class="syn-paginator__range" aria-live="polite">{{ range() }}</span>
+
+<span class="syn-paginator__moves">
+  <button
+    syn-button
+    variant="ghost"
+    type="button"
+    aria-label="First page"
+    [disabled]="isFirst()"
+    (click)="first()"
+  >
+    «
+  </button>
+  <button
+    syn-button
+    variant="ghost"
+    type="button"
+    aria-label="Previous page"
+    [disabled]="isFirst()"
+    (click)="previous()"
+  >
+    ‹
+  </button>
+  <button
+    syn-button
+    variant="ghost"
+    type="button"
+    aria-label="Next page"
+    [disabled]="isLast()"
+    (click)="next()"
+  >
+    ›
+  </button>
+  <button
+    syn-button
+    variant="ghost"
+    type="button"
+    aria-label="Last page"
+    [disabled]="isLast()"
+    (click)="last()"
+  >
+    »
+  </button>
+</span>

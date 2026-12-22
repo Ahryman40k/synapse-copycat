@@ -1,0 +1,61 @@
+{/* paginator.mdx */}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './paginator.stories.ts';
+
+<Meta of={stories} />
+
+# Paginator
+
+Page numbers, and nothing else.
+
+```html
+<syn-paginator
+  [length]="items().length"
+  [pageSizeOptions]="[20, 50, 100]"
+  [(pageIndex)]="pageIndex"
+  [(pageSize)]="pageSize"
+  ariaLabel="Bank pages"
+/>
+```
+
+<Canvas of={stories.Default} />
+
+## The paginator never sees the data
+
+Modelled on Angular Material's `mat-paginator`, for its best idea: it turns a
+length and a page size into page indexes, and **the consumer slices its own
+list**.
+
+```ts
+visible = computed(() =>
+  items().slice(pageIndex() * pageSize(), (pageIndex() + 1) * pageSize()),
+);
+```
+
+That is what lets one component serve a grid of tiles, a table or a list.
+
+## Sizes are an input
+
+Each context wants different sizes — large thumbnails read well in twenties, a
+list of names in hundreds — so `pageSizeOptions` is an input. The first is the
+default when `pageSize` is left unset. With a single option there is nothing to
+choose, and no selector is shown.
+
+## What it keeps true
+
+- **A new page size keeps the first item in view.** At item 41, twenty a page,
+  switching to fifty lands on the page holding 41 — not back on page one.
+- **A shrinking length pulls the index back.** When the last item of the last
+  page goes away, the bound `pageIndex` moves to the last page that exists.
+- **Moves that lead nowhere are disabled**, and the range is announced politely
+  to a screen reader after each move.
+
+| Input / model     | Type                | Default        |
+| ----------------- | ------------------- | -------------- |
+| `length`          | `number` (required) | —              |
+| `pageSizeOptions` | `readonly number[]` | `[10, 25, 50]` |
+| `pageIndex`       | `model<number>`     | `0`            |
+| `pageSize`        | `model<number>`     | first option   |
+| `ariaLabel`       | `string`            | `'Pages'`      |
+| `(page)`          | `PageEvent`         | —              |
