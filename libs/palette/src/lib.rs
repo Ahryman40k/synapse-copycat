@@ -19,6 +19,13 @@
 //!   close together. Cutting on the wrong axis gives five shades of sky and no
 //!   sand.
 //!
+//! **Styles.** How the boxes become colours is a [`Style`], picked through one
+//! factory: `Faithful` (each box by its mean — the colours that are there),
+//! `Chromatic` (the picture's liveliest hues, greys left out) and `Vivid`
+//! (those hues pushed to the edge of sRGB, for lights). See `generator.rs`, and
+//! `cargo run -p palette --example compare -- <images or folders>` to judge
+//! them side by side.
+//!
 //! ```no_run
 //! # fn example() -> palette::Result<()> {
 //! let colours = palette::extract(std::path::Path::new("wall.jpg"), 5)?;
@@ -30,9 +37,11 @@
 //! ```
 
 mod extract;
+mod generator;
 mod oklab;
 
-pub use extract::{extract, extract_from, thumbnail_bytes, Rgb};
+pub use extract::{extract, extract_from, extract_from_with, extract_with, thumbnail_bytes, Rgb};
+pub use generator::Style;
 
 /// Everything that can go wrong reading an image.
 #[derive(Debug, thiserror::Error)]

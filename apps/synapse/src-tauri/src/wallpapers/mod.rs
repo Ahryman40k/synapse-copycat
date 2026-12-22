@@ -19,6 +19,12 @@ use tauri_plugin_dialog::DialogExt;
 /// it recognisable; more starts returning two shades of the same sky.
 const PALETTE_SIZE: usize = 5;
 
+/// How a picture's colours are picked. Vivid, because these palettes are
+/// played on lights: the faithful mean of a soft picture is five greys, which
+/// an LED shows as a dim white. `palette`'s `compare` example shows every
+/// style over a folder, to change this by eye rather than by guess.
+const PALETTE_STYLE: palette::Style = palette::Style::Vivid;
+
 /// What the thumbnail cache is holding.
 #[derive(Debug, Clone, Serialize)]
 pub struct CacheSize {
@@ -125,11 +131,13 @@ pub fn thumbnail(path: &str) -> Result<String, String> {
 /// One image's palette. Decoded on demand, which is once per picture chosen
 /// rather than once per picture in the folder.
 pub fn palette_of(path: &str) -> Result<Vec<String>, String> {
-    Ok(palette::extract(Path::new(path), PALETTE_SIZE)
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .map(|colour| format!("#{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b))
-        .collect())
+    Ok(
+        palette::extract_with(Path::new(path), PALETTE_SIZE, PALETTE_STYLE)
+            .map_err(|error| error.to_string())?
+            .into_iter()
+            .map(|colour| format!("#{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b))
+            .collect(),
+    )
 }
 
 /// Base64, the same alphabet `palette` writes.
