@@ -1,0 +1,85 @@
+{
+	"schemaVersion": 1,
+	"ok": true,
+	"command": "finalize",
+	"status": "pass",
+	"type": "sequence",
+	"quality": "showcase",
+	"specification": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.json",
+		"sha256": "a3c968d468642bad356a96a6fb1c1a70122cde1b8739e79e804b3434934d2068",
+		"bytes": 5835
+	},
+	"artifact": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+		"sha256": "d50395d2896dce03835b86975a7e2c778245a5bad1ff96674126313bf06da02b",
+		"bytes": 1214656
+	},
+	"gates": {
+		"validate": "pass",
+		"deliver": "pass",
+		"check": "pass",
+		"browser-check": "pass"
+	},
+	"diagnostics": [
+		{
+			"code": "i18n/locale-fallback",
+			"severity": "warning",
+			"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+			"subject": {
+				"diagramType": "sequence",
+				"path": "/meta/locale"
+			},
+			"evidence": {
+				"locale": "fr",
+				"bundledLocales": [
+					"en",
+					"zh-CN",
+					"zh-TW",
+					"es",
+					"ko",
+					"ar",
+					"ru",
+					"th",
+					"ja",
+					"pt-BR"
+				]
+			},
+			"supportedFixes": [
+				"Supply meta.translations for this locale.",
+				"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+			]
+		}
+	],
+	"diagnosticSummary": {
+		"total": 1,
+		"shown": 1,
+		"truncated": false
+	},
+	"evidence": {
+		"receipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-decouverte/decouverte-hotplug.finalize.json",
+		"summaryReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-decouverte/decouverte-hotplug.finalize-summary.json",
+		"browserCheckReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-decouverte/decouverte-hotplug.browser-check.json"
+	},
+	"repositoryReferences": {
+		"status": "verified",
+		"revision": "6f08ba2c70ee51960b86b28715695ba54f106254",
+		"count": 11
+	},
+	"update": {
+		"status": "current",
+		"installedVersion": "3.4.0",
+		"availableVersion": "3.4.0",
+		"releaseNotes": null,
+		"checkedAt": "2026-12-21T16:33:59.998Z",
+		"source": "cache",
+		"noticeRequired": false,
+		"noticeText": null
+	},
+	"visualReview": "not-requested",
+	"durationMs": 11341,
+	"browserCheck": {
+		"requested": true,
+		"ran": true
+	}
+}

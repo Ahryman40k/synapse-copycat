@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"receiptId": "02d32906-fec4-4d32-aa0d-30a6a60b763a",
+	"status": "current",
+	"command": "deliver",
+	"type": "sequence",
+	"input": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.json",
+	"output": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+	"specification": {
+		"sha256": "a3c968d468642bad356a96a6fb1c1a70122cde1b8739e79e804b3434934d2068",
+		"bytes": 5835
+	},
+	"artifact": {
+		"sha256": "d50395d2896dce03835b86975a7e2c778245a5bad1ff96674126313bf06da02b",
+		"bytes": 1214656
+	}
+}

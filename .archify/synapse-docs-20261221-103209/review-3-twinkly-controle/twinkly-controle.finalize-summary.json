@@ -1,0 +1,85 @@
+{
+	"schemaVersion": 1,
+	"ok": true,
+	"command": "finalize",
+	"status": "pass",
+	"type": "sequence",
+	"quality": "showcase",
+	"specification": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/twinkly-controle.json",
+		"sha256": "d9531d66ba961aca030ec01152542f76450a57dbfd17da0135b18b3216e1288e",
+		"bytes": 6276
+	},
+	"artifact": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/twinkly-controle.html",
+		"sha256": "3cbd469dc2522425a47bd843f0d831ee22e73edc7adec0f4521495d89f995fbf",
+		"bytes": 1216059
+	},
+	"gates": {
+		"validate": "pass",
+		"deliver": "pass",
+		"check": "pass",
+		"browser-check": "pass"
+	},
+	"diagnostics": [
+		{
+			"code": "i18n/locale-fallback",
+			"severity": "warning",
+			"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+			"subject": {
+				"diagramType": "sequence",
+				"path": "/meta/locale"
+			},
+			"evidence": {
+				"locale": "fr",
+				"bundledLocales": [
+					"en",
+					"zh-CN",
+					"zh-TW",
+					"es",
+					"ko",
+					"ar",
+					"ru",
+					"th",
+					"ja",
+					"pt-BR"
+				]
+			},
+			"supportedFixes": [
+				"Supply meta.translations for this locale.",
+				"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+			]
+		}
+	],
+	"diagnosticSummary": {
+		"total": 1,
+		"shown": 1,
+		"truncated": false
+	},
+	"evidence": {
+		"receipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-twinkly-controle/twinkly-controle.finalize.json",
+		"summaryReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-twinkly-controle/twinkly-controle.finalize-summary.json",
+		"browserCheckReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-twinkly-controle/twinkly-controle.browser-check.json"
+	},
+	"repositoryReferences": {
+		"status": "verified",
+		"revision": "6f08ba2c70ee51960b86b28715695ba54f106254",
+		"count": 13
+	},
+	"update": {
+		"status": "current",
+		"installedVersion": "3.4.0",
+		"availableVersion": "3.4.0",
+		"releaseNotes": null,
+		"checkedAt": "2026-12-21T16:33:59.998Z",
+		"source": "cache",
+		"noticeRequired": false,
+		"noticeText": null
+	},
+	"visualReview": "not-requested",
+	"durationMs": 11086,
+	"browserCheck": {
+		"requested": true,
+		"ran": true
+	}
+}

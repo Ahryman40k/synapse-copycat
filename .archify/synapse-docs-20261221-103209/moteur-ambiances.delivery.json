@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"receiptId": "ae54336f-8eab-4874-acf4-5657d96d93a9",
+	"status": "current",
+	"command": "deliver",
+	"type": "workflow",
+	"input": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.json",
+	"output": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.html",
+	"specification": {
+		"sha256": "7116e1ec04b17ec09682d52bef593d76788f3b91904aaefe8436d4cf31e0ce15",
+		"bytes": 8407
+	},
+	"artifact": {
+		"sha256": "a7ab6b5e91287daacc87b0dfd27190eb4a8081db30f7dfa4551ac14d1d9447d1",
+		"bytes": 1237444
+	}
+}

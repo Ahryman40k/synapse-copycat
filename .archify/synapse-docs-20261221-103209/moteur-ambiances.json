@@ -1,0 +1,320 @@
+{
+	"schema_version": 2,
+	"diagram_type": "workflow",
+	"meta": {
+		"title": "Moteur d'ambiances — du groupe aux LED",
+		"locale": "fr",
+		"output": ".archify/synapse-docs-20261221-103209/moteur-ambiances.html",
+		"quality_profile": "showcase",
+		"parentHref": "architecture-synapse.html",
+		"repository": {
+			"url": "https://github.com/Ahryman40k/synapse-copycat",
+			"revision": "6f08ba2c70ee51960b86b28715695ba54f106254"
+		}
+	},
+	"layout": {
+		"mode": "auto"
+	},
+	"lanes": [
+		{
+			"id": "conductor",
+			"label": "Chef d'orchestre (groupes)"
+		},
+		{
+			"id": "runner",
+			"label": "Runner — une tâche par appareil"
+		},
+		{
+			"id": "devices",
+			"label": "Surfaces d'affichage"
+		},
+		{
+			"id": "ex",
+			"label": "Refus et pannes",
+			"variant": "exception"
+		}
+	],
+	"mainPath": ["start", "require", "attach", "compose", "painted"],
+	"nodes": [
+		{
+			"id": "start",
+			"lane": "conductor",
+			"type": "external",
+			"label": "Démarrer un groupe",
+			"sublabel": "ou au lancement (start_marked)",
+			"icon": "start",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/state.rs",
+					"line": 90
+				}
+			]
+		},
+		{
+			"id": "require",
+			"lane": "conductor",
+			"type": "backend",
+			"label": "Conductor::start",
+			"sublabel": "remplace le moteur en place",
+			"detail": "Un participant n'appartient qu'à un seul groupe : deux moteurs sur un même appareil se déferaient l'un l'autre. Le backend Razer est optionnel — sans démon, le groupe démarre quand même et seuls les participants Razer sont écartés.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/group.rs",
+					"line": 248
+				}
+			]
+		},
+		{
+			"id": "persist",
+			"lane": "conductor",
+			"type": "database",
+			"label": "groups.json",
+			"sublabel": "écrit à chaque changement",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/state.rs",
+					"line": 199
+				}
+			]
+		},
+		{
+			"id": "attach",
+			"lane": "runner",
+			"type": "backend",
+			"label": "Runner::attach",
+			"sublabel": "le préfixe choisit le protocole",
+			"detail": "Un participant « twinkly- » est interrogé en HTTP (gestalt) ; tout autre nom passe par le backend plateforme (hasMatrix, dimensions).",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 114
+				}
+			]
+		},
+		{
+			"id": "compose",
+			"lane": "runner",
+			"type": "backend",
+			"label": "Composer l'ambiance",
+			"sublabel": "couleur × mouvement × luminosité",
+			"detail": "À chaque tick, l'ambiance est composée pour la géométrie de l'appareil : couleur (fixe, arc-en-ciel ou palette tirée d'une image), mouvement, luminosité. Les ticks manqués sont sautés, jamais rattrapés en rafale.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 262
+				}
+			]
+		},
+		{
+			"id": "pace",
+			"lane": "runner",
+			"type": "backend",
+			"label": "Cadence mesurée",
+			"sublabel": "draw_every : l'appareil se rythme",
+			"detail": "Le coût réel de la dernière seconde décide combien de ticks cet appareil saute — sans ralentir les autres. Le chiffre atteint est affiché, pas celui demandé.",
+			"icon": "clock",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 252
+				},
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/cadence.rs",
+					"line": 106
+				}
+			]
+		},
+		{
+			"id": "painted",
+			"lane": "devices",
+			"type": "backend",
+			"label": "Matrice : image complète",
+			"sublabel": "setKeyRow, lignes modifiées",
+			"detail": "Une trame coûte un aller-retour D-Bus par ligne (~700 µs). Le Painter n'envoie que les lignes qui diffèrent de ce qui est affiché ; une ambiance immobile n'envoie rien.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/painter.rs",
+					"line": 75
+				}
+			]
+		},
+		{
+			"id": "approx",
+			"lane": "devices",
+			"type": "backend",
+			"label": "Sans matrice : moyenne",
+			"sublabel": "setStatic, si la couleur change",
+			"detail": "Un casque n'a pas de matrice : il reçoit la couleur moyenne de la trame, et seulement quand elle change. Ce n'est pas un échec — c'est tout ce que l'appareil sait montrer.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 277
+				}
+			]
+		},
+		{
+			"id": "streamed",
+			"lane": "devices",
+			"type": "backend",
+			"label": "Twinkly : flux temps réel",
+			"sublabel": "UDP 7777, chaque tick",
+			"detail": "L'image est étirée sur toutes les LED et envoyée même inchangée : ce sont les trames qui maintiennent le mode rt. Le mode est réaffirmé en HTTP toutes les 4 s, ce qui guérit un jeton expiré.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 291
+				}
+			]
+		},
+		{
+			"id": "rest",
+			"lane": "devices",
+			"type": "backend",
+			"label": "À l'arrêt : couleur figée",
+			"sublabel": "la moyenne de la dernière trame",
+			"detail": "Un appareil Razer garde sa dernière trame tout seul ; une Twinkly retomberait sur son film. Le runner fige donc la moyenne comme couleur statique en partant.",
+			"icon": "stop",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 340
+				}
+			]
+		},
+		{
+			"id": "skipped",
+			"lane": "ex",
+			"type": "security",
+			"label": "Participant écarté",
+			"sublabel": "Skipped, avec sa raison",
+			"detail": "Un appareil injoignable est enregistré et sauté, jamais fatal : il reste visible sur la carte du groupe avec sa raison, plutôt que de disparaître.",
+			"icon": "failure",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/mod.rs",
+					"line": 150
+				}
+			]
+		},
+		{
+			"id": "giveup",
+			"lane": "ex",
+			"type": "security",
+			"label": "Runner abandonné",
+			"sublabel": "30 échecs consécutifs",
+			"detail": "Un appareil débranché en pleine ambiance ne doit pas remplir le journal : après 30 trames échouées d'affilée, sa tâche s'arrête seule.",
+			"icon": "failure",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 241
+				}
+			]
+		}
+	],
+	"edges": [
+		{
+			"id": "e1",
+			"from": "start",
+			"to": "require",
+			"label": "start(id)",
+			"variant": "emphasis"
+		},
+		{
+			"id": "e2",
+			"from": "require",
+			"to": "persist",
+			"label": "écrit avant de répondre",
+			"variant": "dashed"
+		},
+		{
+			"id": "e3",
+			"from": "require",
+			"to": "attach",
+			"label": "un runner par participant",
+			"variant": "emphasis"
+		},
+		{
+			"id": "e4",
+			"from": "attach",
+			"to": "skipped",
+			"label": "injoignable",
+			"variant": "security",
+			"role": "error"
+		},
+		{
+			"id": "e5",
+			"from": "attach",
+			"to": "compose",
+			"label": "surface choisie",
+			"variant": "emphasis"
+		},
+		{
+			"id": "e6",
+			"from": "compose",
+			"to": "painted",
+			"label": "matrice ≥ 2 colonnes",
+			"variant": "emphasis"
+		},
+		{
+			"id": "e7",
+			"from": "compose",
+			"to": "approx",
+			"label": "pas de matrice"
+		},
+		{
+			"id": "e8",
+			"from": "compose",
+			"to": "streamed",
+			"label": "préfixe twinkly-"
+		},
+		{
+			"id": "e9",
+			"from": "painted",
+			"to": "pace",
+			"label": "coût mesuré",
+			"variant": "dashed"
+		},
+		{
+			"id": "e10",
+			"from": "pace",
+			"to": "compose",
+			"label": "espace les ticks",
+			"variant": "dashed",
+			"role": "return"
+		},
+		{
+			"id": "e11",
+			"from": "compose",
+			"to": "giveup",
+			"label": "trame échouée ×30",
+			"variant": "security",
+			"role": "error"
+		},
+		{
+			"id": "e12",
+			"from": "streamed",
+			"to": "rest",
+			"label": "stop du groupe",
+			"variant": "dashed",
+			"role": "branch"
+		}
+	],
+	"cards": [
+		{
+			"dot": "cyan",
+			"title": "Une tâche par appareil",
+			"items": [
+				"Quatre appareils peints en séquence additionneraient leurs coûts dans un même intervalle ; en parallèle, l'intervalle ne couvre que le plus lent.",
+				"Changer l'ambiance est un seul envoi sur un canal watch — chaque runner le voit au tick suivant."
+			]
+		},
+		{
+			"dot": "amber",
+			"title": "Guirlande en retard",
+			"items": [
+				"Une Twinkly qui apparaît après le démarrage de son groupe est adoptée au balayage suivant (RazerState::adopt, toutes les 15 s) — au prix d'un bref clignotement des membres déjà en route, compromis documenté."
+			]
+		}
+	]
+}

@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"receiptId": "8fc4b9d0-36dd-4762-98db-15740497abc2",
+	"status": "current",
+	"command": "deliver",
+	"type": "sequence",
+	"input": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/twinkly-controle.json",
+	"output": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/twinkly-controle.html",
+	"specification": {
+		"sha256": "d9531d66ba961aca030ec01152542f76450a57dbfd17da0135b18b3216e1288e",
+		"bytes": 6276
+	},
+	"artifact": {
+		"sha256": "3cbd469dc2522425a47bd843f0d831ee22e73edc7adec0f4521495d89f995fbf",
+		"bytes": 1216059
+	}
+}

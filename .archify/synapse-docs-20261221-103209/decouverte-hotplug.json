@@ -1,0 +1,274 @@
+{
+	"schema_version": 1,
+	"diagram_type": "sequence",
+	"meta": {
+		"title": "La liste des appareils suit le branchement",
+		"locale": "fr",
+		"output": ".archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+		"quality_profile": "showcase",
+		"parentHref": "architecture-synapse.html",
+		"repository": {
+			"url": "https://github.com/Ahryman40k/synapse-copycat",
+			"revision": "6f08ba2c70ee51960b86b28715695ba54f106254"
+		}
+	},
+	"participants": [
+		{
+			"id": "daemon",
+			"type": "external",
+			"label": "Démon OpenRazer",
+			"sublabel": "bus de session D-Bus"
+		},
+		{
+			"id": "openrazer",
+			"type": "backend",
+			"label": "crate openrazer",
+			"sublabel": "hotplug_events",
+			"sources": [
+				{
+					"path": "libs/openrazer/src/backend/dbus.rs",
+					"line": 457
+				}
+			]
+		},
+		{
+			"id": "watch",
+			"type": "backend",
+			"label": "watch.rs",
+			"sublabel": "veille, côté Rust",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 43
+				},
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 87
+				}
+			]
+		},
+		{
+			"id": "lan",
+			"type": "external",
+			"label": "Réseau local",
+			"sublabel": "guirlandes Twinkly"
+		},
+		{
+			"id": "store",
+			"type": "frontend",
+			"label": "ApplicationStore",
+			"sublabel": "listen(), au démarrage",
+			"sources": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 815
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"type": "frontend",
+			"label": "Tableau de bord",
+			"sublabel": "tuiles et groupes"
+		}
+	],
+	"segments": [
+		{
+			"from": 150,
+			"to": 440,
+			"label": "Un périphérique Razer arrive ou part"
+		},
+		{
+			"from": 452,
+			"to": 700,
+			"label": "Veille Twinkly — tant que la source est active"
+		}
+	],
+	"messages": [
+		{
+			"id": "m1",
+			"from": "daemon",
+			"to": "openrazer",
+			"y": 160,
+			"label": "signal device_added / removed",
+			"variant": "dashed",
+			"citations": [
+				{
+					"path": "libs/openrazer/src/backend/dbus.rs",
+					"line": 457
+				}
+			]
+		},
+		{
+			"id": "m2",
+			"from": "openrazer",
+			"to": "watch",
+			"y": 190,
+			"label": "Hotplug::Added | Removed",
+			"variant": "dashed",
+			"note": "La rafale se tasse 300 ms puis est drainée : une énumération par signal poserait cinq fois la même question.",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 59
+				}
+			]
+		},
+		{
+			"id": "m3",
+			"from": "watch",
+			"to": "openrazer",
+			"y": 280,
+			"label": "list_devices + enrichir",
+			"variant": "emphasis",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/commands.rs",
+					"line": 52
+				}
+			]
+		},
+		{
+			"id": "m4",
+			"from": "openrazer",
+			"to": "daemon",
+			"y": 308,
+			"label": "getDevices, getName…"
+		},
+		{
+			"id": "m5",
+			"from": "daemon",
+			"to": "openrazer",
+			"y": 336,
+			"label": "séries, noms, types",
+			"variant": "return"
+		},
+		{
+			"id": "m6",
+			"from": "openrazer",
+			"to": "watch",
+			"y": 364,
+			"label": "liste fraîche",
+			"variant": "return"
+		},
+		{
+			"id": "m7",
+			"from": "watch",
+			"to": "store",
+			"y": 394,
+			"label": "événement devices_changed",
+			"variant": "emphasis",
+			"detail": "La charge de l'événement est exactement ce que répond la commande devices : le gestionnaire d'un événement est celui d'un fetch, aucune seconde forme ne peut dériver.",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 69
+				}
+			]
+		},
+		{
+			"id": "m8",
+			"from": "store",
+			"to": "ui",
+			"y": 422,
+			"label": "patch wired, relit les groupes",
+			"variant": "return"
+		},
+		{
+			"id": "m9",
+			"from": "store",
+			"to": "watch",
+			"y": 468,
+			"label": "watch_twinkly(enabled)",
+			"detail": "Affirmé au démarrage depuis la préférence sauvegardée, et à chaque bascule de l'interrupteur « Twinkly » des sources. Éteint = aucun balayage, pas « filtré après coup ».",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 815
+				}
+			]
+		},
+		{
+			"id": "m10",
+			"from": "watch",
+			"to": "lan",
+			"y": 500,
+			"label": "balayage : UDP + gestalt",
+			"note": "Toutes les 15 s : 254 datagrammes, deux secondes d'écoute, puis gestalt en HTTP.",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/discovery/mod.rs",
+					"line": 56
+				}
+			]
+		},
+		{
+			"id": "m11",
+			"from": "lan",
+			"to": "watch",
+			"y": 578,
+			"label": "guirlandes trouvées",
+			"variant": "return"
+		},
+		{
+			"id": "m12",
+			"from": "watch",
+			"to": "store",
+			"y": 606,
+			"label": "twinkly_devices_changed",
+			"variant": "emphasis",
+			"note": "Émis seulement quand la liste triée a changé ; un balayage en échec n'émet rien.",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 127
+				}
+			]
+		},
+		{
+			"id": "m13",
+			"from": "store",
+			"to": "ui",
+			"y": 684,
+			"label": "patch discovered",
+			"variant": "return"
+		}
+	],
+	"activations": [
+		{
+			"participant": "watch",
+			"from": 185,
+			"to": 426,
+			"type": "backend"
+		},
+		{
+			"participant": "openrazer",
+			"from": 276,
+			"to": 368,
+			"type": "backend"
+		},
+		{
+			"participant": "watch",
+			"from": 463,
+			"to": 610,
+			"type": "backend"
+		}
+	],
+	"cards": [
+		{
+			"dot": "cyan",
+			"title": "Dans le navigateur",
+			"items": [
+				"Le mock tient les abonnements et rien n'arrive tout seul — un test pilote le même chemin avec emit().",
+				"emit() refuse hors mock : sous Tauri, le backend Rust est le seul émetteur."
+			]
+		},
+		{
+			"dot": "amber",
+			"title": "Fin d'abonnement",
+			"items": [
+				"Si le démon redémarre, l'abonnement D-Bus se termine et n'est pas relancé avant le redémarrage de l'application — même règle que la connexion initiale, et c'est journalisé."
+			]
+		}
+	]
+}

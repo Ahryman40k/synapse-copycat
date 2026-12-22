@@ -1,0 +1,85 @@
+{
+	"schemaVersion": 1,
+	"ok": true,
+	"command": "finalize",
+	"status": "pass",
+	"type": "workflow",
+	"quality": "showcase",
+	"specification": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.json",
+		"sha256": "1c225a7da51741f717b56c71d9a7f00b3017569a5644cdde1f945b18547ae4d8",
+		"bytes": 7914
+	},
+	"artifact": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.html",
+		"sha256": "af31960908be9b955864070225b36cafafa3db74df35bdca1f78a57b308ef861",
+		"bytes": 1236981
+	},
+	"gates": {
+		"validate": "pass",
+		"deliver": "pass",
+		"check": "pass",
+		"browser-check": "pass"
+	},
+	"diagnostics": [
+		{
+			"code": "i18n/locale-fallback",
+			"severity": "warning",
+			"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+			"subject": {
+				"diagramType": "workflow",
+				"path": "/meta/locale"
+			},
+			"evidence": {
+				"locale": "fr",
+				"bundledLocales": [
+					"en",
+					"zh-CN",
+					"zh-TW",
+					"es",
+					"ko",
+					"ar",
+					"ru",
+					"th",
+					"ja",
+					"pt-BR"
+				]
+			},
+			"supportedFixes": [
+				"Supply meta.translations for this locale.",
+				"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+			]
+		}
+	],
+	"diagnosticSummary": {
+		"total": 1,
+		"shown": 1,
+		"truncated": false
+	},
+	"evidence": {
+		"receipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.finalize.json",
+		"summaryReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.finalize-summary.json",
+		"browserCheckReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.browser-check.json"
+	},
+	"repositoryReferences": {
+		"status": "verified",
+		"revision": "530b5990466aa11e3d7db895c6d0ab38d136881d",
+		"count": 13
+	},
+	"update": {
+		"status": "current",
+		"installedVersion": "3.4.0",
+		"availableVersion": "3.4.0",
+		"releaseNotes": null,
+		"checkedAt": "2026-12-21T16:33:59.998Z",
+		"source": "cache",
+		"noticeRequired": false,
+		"noticeText": null
+	},
+	"visualReview": "not-requested",
+	"durationMs": 26451,
+	"browserCheck": {
+		"requested": true,
+		"ran": true
+	}
+}

@@ -33,3 +33,6 @@ storybook-static
 **/src-tauri
 
 .nx/self-healing
+
+# Generated archify diagrams — built artefacts, not authored style
+.archify/

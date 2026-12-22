@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"receiptId": "cf100f49-22f3-4ea9-8a8b-8b3c87d2e395",
+	"status": "current",
+	"command": "deliver",
+	"type": "architecture",
+	"input": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/candidate.json",
+	"output": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/architecture-synapse.html",
+	"specification": {
+		"sha256": "5b12012a5ec4652cf79b29eb6e4a0e6ea67f5a0af1bb1083769fee1ee380cedb",
+		"bytes": 13373
+	},
+	"artifact": {
+		"sha256": "64b5c42f1ed1a324db355ff5b69af0e8a220a6f52b9e9cca3659fb8aa54bfba1",
+		"bytes": 1286458
+	}
+}

@@ -1,0 +1,514 @@
+{
+	"schema_version": 1,
+	"diagram_type": "architecture",
+	"meta": {
+		"title": "Synapse — architecture d'ensemble",
+		"locale": "fr",
+		"output": ".archify/synapse-docs-20261221-103209/architecture-synapse.html",
+		"quality_profile": "showcase",
+		"repository": {
+			"url": "https://github.com/Ahryman40k/synapse-copycat",
+			"revision": "6f08ba2c70ee51960b86b28715695ba54f106254"
+		}
+	},
+	"layout": {
+		"mode": "auto"
+	},
+	"components": [
+		{
+			"id": "ui",
+			"type": "frontend",
+			"label": "Interface Angular",
+			"sublabel": "Pages, tuiles, panneaux",
+			"detail": "Angular 22, composants standalone et signaux. Le tableau de bord ouvre chaque appareil dans un dialogue avec sa page dédiée (souris, clavier, guirlande…).",
+			"sources": [
+				{
+					"path": "apps/synapse/src/app/app.config.ts",
+					"line": 63
+				},
+				{
+					"path": "apps/synapse/src/app/core/components/device-dialog/device-dialog.ts",
+					"line": 39
+				}
+			]
+		},
+		{
+			"id": "store",
+			"type": "frontend",
+			"label": "ApplicationStore",
+			"sublabel": "@ngrx/signals ×2",
+			"detail": "ApplicationStore (appareils, groupes, éclairage, sources) et WallpapersStore (le dossier d'images et leurs palettes) — demandé au bootstrap pour vivre dans le premier bundle.",
+			"sources": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 271
+				},
+				{
+					"path": "apps/synapse/src/app/core/stores/wallpapers-store.ts",
+					"line": 109
+				}
+			]
+		},
+		{
+			"id": "gateway",
+			"type": "backend",
+			"label": "BackendApi",
+			"sublabel": "Seule porte vers le backend",
+			"detail": "libs/backend-api : invoke() typé par BackendCommands, listen() typé par BackendEvents. Nul autre module n'importe l'API Tauri.",
+			"sources": [
+				{
+					"path": "libs/backend-api/src/lib/services/backend-api.ts",
+					"line": 42
+				},
+				{
+					"path": "libs/backend-api/src/lib/services/backend-api.ts",
+					"line": 85
+				}
+			]
+		},
+		{
+			"id": "mock",
+			"type": "backend",
+			"label": "Mock mémoire",
+			"sublabel": "Mode navigateur",
+			"detail": "Sans __TAURI_INTERNALS__, chaque commande répond depuis un mock en mémoire — le mode de développement primaire. Les mocks à état (groupes, Twinkly) rejouent les règles du vrai backend.",
+			"sources": [
+				{
+					"path": "apps/synapse/src/app/app.config.ts",
+					"line": 63
+				}
+			]
+		},
+		{
+			"id": "commands",
+			"type": "backend",
+			"label": "Commandes Tauri",
+			"sublabel": "IPC — commands.rs",
+			"detail": "devices, run_capability, capabilities (découverte par introspection), watch_twinkly, les groupes, et les commandes fonds d'écran / diaporama. Chaque changement de groupe est écrit sur disque avant de répondre.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/commands.rs",
+					"line": 27
+				},
+				{
+					"path": "apps/synapse/src-tauri/src/commands.rs",
+					"line": 360
+				}
+			]
+		},
+		{
+			"id": "watch",
+			"type": "backend",
+			"label": "Veille",
+			"sublabel": "watch.rs — poussées",
+			"detail": "Relaye les signaux hotplug d'OpenRazer en événements Tauri, et re-balaye le réseau pour les Twinkly tant que l'interrupteur de source le permet.",
+			"href": "decouverte-hotplug.html",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 43
+				},
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 87
+				}
+			]
+		},
+		{
+			"id": "router",
+			"type": "backend",
+			"label": "Routeur de capacités",
+			"sublabel": "capability.rs + TwinklyPool",
+			"detail": "Une seule commande run_capability pour tous les protocoles : le discriminant de la requête route vers Razer ou vers une Twinkly. Le TwinklyPool garde une session (jeton) par guirlande.",
+			"href": "twinkly-controle.html",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/capability.rs",
+					"line": 35
+				},
+				{
+					"path": "apps/synapse/src-tauri/src/capability.rs",
+					"line": 117
+				}
+			]
+		},
+		{
+			"id": "engine",
+			"type": "backend",
+			"label": "Moteur d'ambiances",
+			"sublabel": "Conductor · Engine · Runner",
+			"detail": "Un groupe = des participants + une ambiance (couleur × mouvement × luminosité). Une tâche par appareil, cadence mesurée, chaque appareil se rythme seul.",
+			"href": "moteur-ambiances.html",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/mod.rs",
+					"line": 117
+				},
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 29
+				}
+			]
+		},
+		{
+			"id": "persist",
+			"type": "database",
+			"label": "Fichiers XDG",
+			"sublabel": "groups.json · slideshow",
+			"detail": "Les groupes et l'arrangement du diaporama, chacun son fichier, réécrits à chaque changement : ce qu'affiche l'interface est toujours ce qu'un redémarrage restaurerait.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/persistence.rs",
+					"line": 95
+				}
+			]
+		},
+		{
+			"id": "openrazer",
+			"type": "backend",
+			"label": "Crate openrazer",
+			"sublabel": "trait DeviceBackend",
+			"detail": "La frontière plateforme : D-Bus sur Linux, REST sur Windows, derrière un seul trait. Publie aussi les événements hotplug du démon.",
+			"sources": [
+				{
+					"path": "libs/openrazer/src/backend/mod.rs",
+					"line": 70
+				},
+				{
+					"path": "libs/openrazer/src/backend/dbus.rs",
+					"line": 135
+				}
+			]
+		},
+		{
+			"id": "twinklylib",
+			"type": "backend",
+			"label": "Crate twinkly",
+			"sublabel": "xled : HTTP + UDP",
+			"detail": "Découverte UDP, session authentifiée (login par défi, jeton 4 h), mode/couleur en HTTP, et trames temps réel en datagrammes v3 sur le port 7777.",
+			"sources": [
+				{
+					"path": "libs/twinkly/src/device.rs",
+					"line": 77
+				},
+				{
+					"path": "libs/twinkly/src/device.rs",
+					"line": 189
+				}
+			]
+		},
+		{
+			"id": "daemon",
+			"type": "external",
+			"label": "Démon OpenRazer",
+			"sublabel": "org.razer — bus de session",
+			"detail": "Le vrai démon, ou sa variante « faux périphériques » (openrazer-fake.sh) qui exerce le même contrat sans matériel."
+		},
+		{
+			"id": "razerdev",
+			"type": "external",
+			"label": "Périphériques Razer",
+			"sublabel": "Clavier, souris, tapis…"
+		},
+		{
+			"id": "strip",
+			"type": "external",
+			"label": "Guirlandes Twinkly",
+			"sublabel": "Réseau local"
+		},
+		{
+			"id": "mcp",
+			"type": "backend",
+			"label": "Serveur MCP",
+			"sublabel": "loopback 127.0.0.1",
+			"detail": "Dans le processus, pas à côté : les outils touchent le même RazerState que la fenêtre. Lié au loopback — l'exposer au réseau serait une décision d'authentification, délibérément non prise.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/mcp/mod.rs",
+					"line": 216
+				}
+			]
+		},
+		{
+			"id": "assistant",
+			"type": "external",
+			"label": "Assistant MCP",
+			"sublabel": "processus local",
+			"icon": "ai"
+		},
+		{
+			"id": "wallpapers",
+			"type": "backend",
+			"label": "Fonds d'écran",
+			"sublabel": "vignettes + palettes OKLab",
+			"detail": "Un dossier choisi une fois ; l'IPC ne transporte que vignettes et palettes de 5 couleurs (coupes déterministes dans OKLab, crate palette) — jamais un chemin que la webview devrait ouvrir.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/wallpapers/mod.rs",
+					"line": 20
+				},
+				{
+					"path": "libs/palette/src/extract.rs",
+					"line": 34
+				}
+			]
+		},
+		{
+			"id": "slideshow",
+			"type": "backend",
+			"label": "Diaporama",
+			"sublabel": "tourne fenêtre fermée",
+			"detail": "Minuterie + playlist + garde batterie, en service et non en composant : un timer dans un signal Angular meurt quand on quitte l'onglet. Sur batterie, l'image tient.",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/slideshow/service.rs",
+					"line": 207
+				}
+			]
+		},
+		{
+			"id": "desktop",
+			"type": "external",
+			"label": "Bureau Linux",
+			"sublabel": "GNOME, KDE, XFCE…"
+		}
+	],
+	"connections": [
+		{
+			"id": "ui-store",
+			"from": "ui",
+			"to": "store",
+			"label": "Lit les signaux, émet les actions"
+		},
+		{
+			"id": "store-gateway",
+			"from": "store",
+			"to": "gateway",
+			"label": "invoke / listen",
+			"variant": "emphasis",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 271
+				}
+			]
+		},
+		{
+			"id": "gateway-mock",
+			"from": "gateway",
+			"to": "mock",
+			"label": "Navigateur : mock",
+			"detail": "Quand window.__TAURI_INTERNALS__ est absent, provideBackendApi(withMock(…)) répond en mémoire.",
+			"variant": "dashed",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/app.config.ts",
+					"line": 63
+				}
+			]
+		},
+		{
+			"id": "gateway-commands",
+			"from": "gateway",
+			"to": "commands",
+			"label": "IPC Tauri",
+			"variant": "emphasis",
+			"citations": [
+				{
+					"path": "libs/backend-api/src/lib/services/backend-api.ts",
+					"line": 42
+				}
+			]
+		},
+		{
+			"id": "watch-gateway",
+			"from": "watch",
+			"to": "gateway",
+			"label": "Événements devices_changed…",
+			"variant": "dashed",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 43
+				}
+			]
+		},
+		{
+			"id": "commands-router",
+			"from": "commands",
+			"to": "router",
+			"label": "run_capability",
+			"variant": "emphasis",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/commands.rs",
+					"line": 27
+				}
+			]
+		},
+		{
+			"id": "commands-engine",
+			"from": "commands",
+			"to": "engine",
+			"label": "Groupes : créer, démarrer…",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/group.rs",
+					"line": 248
+				}
+			]
+		},
+		{
+			"id": "router-openrazer",
+			"from": "router",
+			"to": "openrazer",
+			"label": "Capacités Razer"
+		},
+		{
+			"id": "router-twinkly",
+			"from": "router",
+			"to": "twinklylib",
+			"label": "Capacités Twinkly*"
+		},
+		{
+			"id": "engine-persist",
+			"from": "engine",
+			"to": "persist",
+			"label": "Écrit chaque changement",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/persistence.rs",
+					"line": 95
+				}
+			]
+		},
+		{
+			"id": "engine-openrazer",
+			"from": "engine",
+			"to": "openrazer",
+			"label": "Trames : lignes modifiées",
+			"detail": "Un Painter par appareil n'envoie que les lignes qui changent — une trame coûte un aller-retour D-Bus par ligne."
+		},
+		{
+			"id": "engine-twinkly",
+			"from": "engine",
+			"to": "twinklylib",
+			"label": "Trames temps réel",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/razer/engine/runner.rs",
+					"line": 272
+				}
+			]
+		},
+		{
+			"id": "watch-openrazer",
+			"from": "watch",
+			"to": "openrazer",
+			"label": "S'abonne au hotplug",
+			"variant": "dashed",
+			"citations": [
+				{
+					"path": "libs/openrazer/src/backend/dbus.rs",
+					"line": 457
+				}
+			]
+		},
+		{
+			"id": "watch-twinklylib",
+			"from": "watch",
+			"to": "twinklylib",
+			"label": "Balayage périodique",
+			"variant": "dashed",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/watch.rs",
+					"line": 87
+				}
+			]
+		},
+		{
+			"id": "openrazer-daemon",
+			"from": "openrazer",
+			"to": "daemon",
+			"label": "D-Bus (Linux) / REST (Windows)"
+		},
+		{
+			"id": "daemon-razer",
+			"from": "daemon",
+			"to": "razerdev",
+			"label": "Pilote noyau / sysfs"
+		},
+		{
+			"id": "twinkly-strip",
+			"from": "twinklylib",
+			"to": "strip",
+			"label": "HTTP xled + UDP 7777"
+		},
+		{
+			"id": "assistant-mcp",
+			"from": "assistant",
+			"to": "mcp",
+			"label": "Outils MCP (HTTP)",
+			"variant": "security",
+			"detail": "Même frontière de confiance que l'application : un processus déjà sur cette machine."
+		},
+		{
+			"id": "mcp-engine",
+			"from": "mcp",
+			"to": "engine",
+			"label": "Pilote les groupes",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/mcp/mod.rs",
+					"line": 84
+				}
+			]
+		},
+		{
+			"id": "commands-wallpapers",
+			"from": "commands",
+			"to": "wallpapers",
+			"label": "Dossier, vignettes, palettes"
+		},
+		{
+			"id": "commands-slideshow",
+			"from": "commands",
+			"to": "slideshow",
+			"label": "Arranger le diaporama"
+		},
+		{
+			"id": "slideshow-persist",
+			"from": "slideshow",
+			"to": "persist",
+			"label": "Écrit l'arrangement",
+			"variant": "dashed"
+		},
+		{
+			"id": "slideshow-desktop",
+			"from": "slideshow",
+			"to": "desktop",
+			"label": "Change le fond (crate wallpaper)",
+			"detail": "Pas d'API commune : GSettings sur GNOME, un script évalué sur KDE, une propriété par écran sur XFCE. L'adaptateur présent est détecté et nommé — un réglage muet sur trois bureaux sur quatre serait pire."
+		}
+	],
+	"cards": [
+		{
+			"dot": "cyan",
+			"title": "Trois modes, tous vivants",
+			"items": [
+				"Navigateur + mock : le mode de développement primaire — toute fonctionnalité doit y marcher.",
+				"Tauri + faux démon : le vrai Rust contre de faux périphériques, ce qui attrape les dérives de contrat.",
+				"Tauri + matériel : le chemin complet."
+			]
+		},
+		{
+			"dot": "amber",
+			"title": "Contrats écrits à la main",
+			"items": [
+				"BackendCommands et BackendEvents (TypeScript) reflètent les commandes et événements Rust — rien ne vérifie ce miroir.",
+				"Le contrôle Twinkly suit xled-docs et n'a pas encore été vérifié sur une vraie guirlande."
+			]
+		}
+	]
+}

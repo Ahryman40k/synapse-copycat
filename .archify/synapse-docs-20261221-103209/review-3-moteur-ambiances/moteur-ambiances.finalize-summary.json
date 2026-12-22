@@ -1,0 +1,85 @@
+{
+	"schemaVersion": 1,
+	"ok": true,
+	"command": "finalize",
+	"status": "pass",
+	"type": "workflow",
+	"quality": "showcase",
+	"specification": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.json",
+		"sha256": "7116e1ec04b17ec09682d52bef593d76788f3b91904aaefe8436d4cf31e0ce15",
+		"bytes": 8407
+	},
+	"artifact": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/moteur-ambiances.html",
+		"sha256": "a7ab6b5e91287daacc87b0dfd27190eb4a8081db30f7dfa4551ac14d1d9447d1",
+		"bytes": 1237444
+	},
+	"gates": {
+		"validate": "pass",
+		"deliver": "pass",
+		"check": "pass",
+		"browser-check": "pass"
+	},
+	"diagnostics": [
+		{
+			"code": "i18n/locale-fallback",
+			"severity": "warning",
+			"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+			"subject": {
+				"diagramType": "workflow",
+				"path": "/meta/locale"
+			},
+			"evidence": {
+				"locale": "fr",
+				"bundledLocales": [
+					"en",
+					"zh-CN",
+					"zh-TW",
+					"es",
+					"ko",
+					"ar",
+					"ru",
+					"th",
+					"ja",
+					"pt-BR"
+				]
+			},
+			"supportedFixes": [
+				"Supply meta.translations for this locale.",
+				"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+			]
+		}
+	],
+	"diagnosticSummary": {
+		"total": 1,
+		"shown": 1,
+		"truncated": false
+	},
+	"evidence": {
+		"receipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-moteur-ambiances/moteur-ambiances.finalize.json",
+		"summaryReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-moteur-ambiances/moteur-ambiances.finalize-summary.json",
+		"browserCheckReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-moteur-ambiances/moteur-ambiances.browser-check.json"
+	},
+	"repositoryReferences": {
+		"status": "verified",
+		"revision": "6f08ba2c70ee51960b86b28715695ba54f106254",
+		"count": 13
+	},
+	"update": {
+		"status": "current",
+		"installedVersion": "3.4.0",
+		"availableVersion": "3.4.0",
+		"releaseNotes": null,
+		"checkedAt": "2026-12-21T16:33:59.998Z",
+		"source": "cache",
+		"noticeRequired": false,
+		"noticeText": null
+	},
+	"visualReview": "not-requested",
+	"durationMs": 65079,
+	"browserCheck": {
+		"requested": true,
+		"ran": true
+	}
+}

@@ -1,0 +1,335 @@
+{
+	"schemaVersion": 1,
+	"ok": false,
+	"command": "finalize",
+	"status": "running",
+	"type": "sequence",
+	"quality": "showcase",
+	"startedAt": "2026-12-21T17:42:12.642Z",
+	"specification": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.json",
+		"sha256": "a3c968d468642bad356a96a6fb1c1a70122cde1b8739e79e804b3434934d2068",
+		"bytes": 5835
+	},
+	"artifact": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+		"sha256": "d50395d2896dce03835b86975a7e2c778245a5bad1ff96674126313bf06da02b",
+		"bytes": 1214656
+	},
+	"stages": {
+		"validate": {
+			"status": "pass",
+			"exitCode": 0,
+			"durationMs": null,
+			"execution": "embedded-in-deliver",
+			"command": [
+				"/home/ahryman/.local/share/nvm/v24.16.0/bin/node",
+				"/home/ahryman/.claude/skills/archify/bin/archify.mjs",
+				"deliver",
+				"sequence",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.json",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+				"--quality",
+				"showcase",
+				"--repo-root",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat",
+				"--json"
+			],
+			"receipt": {
+				"schemaVersion": 1,
+				"ok": true,
+				"command": "validate",
+				"specification": {
+					"sha256": "a3c968d468642bad356a96a6fb1c1a70122cde1b8739e79e804b3434934d2068",
+					"bytes": 5835
+				},
+				"validation": {
+					"checksPassed": 9,
+					"checkCount": 9,
+					"compositionProfile": "showcase",
+					"compositionStatus": "pass",
+					"errors": 0,
+					"warnings": 0
+				}
+			}
+		},
+		"deliver": {
+			"status": "pass",
+			"exitCode": 0,
+			"durationMs": 1256,
+			"command": [
+				"/home/ahryman/.local/share/nvm/v24.16.0/bin/node",
+				"/home/ahryman/.claude/skills/archify/bin/archify.mjs",
+				"deliver",
+				"sequence",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.json",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+				"--quality",
+				"showcase",
+				"--repo-root",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat",
+				"--json"
+			],
+			"receipt": {
+				"schemaVersion": 1,
+				"receiptId": "ff276c19-2313-41a4-8d14-f7ba0a87b5a0",
+				"ok": true,
+				"command": "deliver",
+				"type": "sequence",
+				"input": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.json",
+				"output": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+				"specification": {
+					"sha256": "a3c968d468642bad356a96a6fb1c1a70122cde1b8739e79e804b3434934d2068",
+					"bytes": 5835
+				},
+				"artifact": {
+					"sha256": "d50395d2896dce03835b86975a7e2c778245a5bad1ff96674126313bf06da02b",
+					"bytes": 1214656
+				},
+				"validation": {
+					"checksPassed": 9,
+					"checkCount": 9,
+					"compositionProfile": "showcase",
+					"compositionStatus": "pass",
+					"errors": 0,
+					"warnings": 0
+				},
+				"evidence": {
+					"verified": true,
+					"repository": "https://github.com/Ahryman40k/synapse-copycat",
+					"revision": "6f08ba2c70ee51960b86b28715695ba54f106254",
+					"references": 11
+				},
+				"diagnostics": [
+					{
+						"code": "i18n/locale-fallback",
+						"severity": "warning",
+						"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+						"subject": {
+							"diagramType": "sequence",
+							"path": "/meta/locale"
+						},
+						"evidence": {
+							"locale": "fr",
+							"bundledLocales": [
+								"en",
+								"zh-CN",
+								"zh-TW",
+								"es",
+								"ko",
+								"ar",
+								"ru",
+								"th",
+								"ja",
+								"pt-BR"
+							]
+						},
+						"supportedFixes": [
+							"Supply meta.translations for this locale.",
+							"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+						]
+					}
+				],
+				"update": {
+					"status": "unavailable",
+					"installedVersion": null,
+					"availableVersion": null,
+					"releaseNotes": null,
+					"checkedAt": null,
+					"source": null,
+					"noticeRequired": false,
+					"noticeText": null,
+					"reason": "disabled"
+				}
+			},
+			"stderr": "archify: meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English."
+		},
+		"check": {
+			"status": "pass",
+			"exitCode": 0,
+			"durationMs": 483,
+			"command": [
+				"/home/ahryman/.local/share/nvm/v24.16.0/bin/node",
+				"/home/ahryman/.claude/skills/archify/bin/archify.mjs",
+				"check",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+				"--require-provenance"
+			],
+			"receipt": {
+				"ok": true,
+				"file": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/decouverte-hotplug.html",
+				"artifact": {
+					"sha256": "d50395d2896dce03835b86975a7e2c778245a5bad1ff96674126313bf06da02b",
+					"bytes": 1214656
+				},
+				"checks": [
+					{
+						"name": "single_svg",
+						"ok": true,
+						"details": ["found 1 <svg> block(s)"]
+					},
+					{
+						"name": "finite_svg",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "orthogonal_arrows",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "label_route_clearance",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "relationship_crossings",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "relationship_corridors",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "container_border_runs",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "route_rhythm",
+						"ok": true,
+						"details": []
+					},
+					{
+						"name": "legend_clearance",
+						"ok": true,
+						"details": []
+					}
+				],
+				"composition": {
+					"schemaVersion": 1,
+					"profile": "showcase",
+					"status": "pass",
+					"summary": {
+						"errors": 0,
+						"warnings": 0
+					},
+					"metrics": {
+						"properCrossings": 0,
+						"resolvedCrossovers": 0,
+						"ambiguousCorridors": 0,
+						"arrowheadCollisions": 0,
+						"containerBorderRuns": 0,
+						"labelRouteClearanceIssues": 0,
+						"labelCanvasOverflowIssues": 0,
+						"minLabelRouteClearance": 8,
+						"desktopReadabilityIssues": 0,
+						"viewportHeightIssues": 0,
+						"minProjectedNodeTextPx": 7,
+						"maxBends": 0,
+						"routesOverSuggestedBends": 0,
+						"maxStretch": 1,
+						"routesOverSuggestedStretch": 0,
+						"minSegmentPx": 127.8,
+						"minInteriorSegmentPx": null,
+						"shortSegmentCount": 0,
+						"shortEndpointSegmentCount": 0,
+						"shortInteriorSegmentCount": 0,
+						"microSegmentCount": 0
+					},
+					"suggestedLimits": {
+						"bendsPerRelationship": 2,
+						"stretch": 1.35,
+						"segmentPx": 16,
+						"microSegmentPx": 8
+					},
+					"routeReview": {
+						"crossings": [],
+						"detours": []
+					},
+					"leadingSpace": {
+						"measured": false,
+						"reviewSuggested": false
+					},
+					"sequenceColumnSpace": {
+						"measured": true,
+						"columnFit": "spread",
+						"participantCount": 6,
+						"occupiedRight": 880,
+						"viewBoxLeft": 0,
+						"canvasWidth": 920,
+						"emptyRightPx": 40,
+						"emptyRightRatio": 0.043,
+						"typicalParticipantWidth": 109,
+						"reviewSuggested": false
+					},
+					"desktopReadability": {
+						"budgetBasis": "legacy-930",
+						"readerContract": "declared-wide-v1",
+						"availableDiagramWidth": 930,
+						"actualBudgetPx": 930,
+						"limit": "legacy",
+						"requestedTargetPx": 10,
+						"requestedTargetMet": false,
+						"hardFloorPx": 6,
+						"hardFloorMet": true,
+						"minimumOwner": {
+							"kind": "edge",
+							"id": "m2",
+							"from": "openrazer",
+							"to": "watch"
+						},
+						"minimumSourceTextPx": 7,
+						"minimumProjectedTextPx": 7,
+						"semanticTextCount": 28
+					},
+					"issues": []
+				},
+				"provenance": "current",
+				"deliveryReceiptId": "ff276c19-2313-41a4-8d14-f7ba0a87b5a0"
+			}
+		}
+	},
+	"browserCheck": {
+		"requested": true,
+		"ran": false
+	},
+	"diagnostics": [
+		{
+			"code": "i18n/locale-fallback",
+			"severity": "warning",
+			"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+			"subject": {
+				"diagramType": "sequence",
+				"path": "/meta/locale"
+			},
+			"evidence": {
+				"locale": "fr",
+				"bundledLocales": [
+					"en",
+					"zh-CN",
+					"zh-TW",
+					"es",
+					"ko",
+					"ar",
+					"ru",
+					"th",
+					"ja",
+					"pt-BR"
+				]
+			},
+			"supportedFixes": [
+				"Supply meta.translations for this locale.",
+				"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+			]
+		}
+	],
+	"evidence": {
+		"receipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-decouverte-hotplug/decouverte-hotplug.finalize.json",
+		"summaryReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-3-decouverte-hotplug/decouverte-hotplug.finalize-summary.json"
+	},
+	"visualReview": "not-requested"
+}

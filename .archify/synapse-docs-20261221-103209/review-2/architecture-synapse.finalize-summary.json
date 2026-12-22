@@ -1,0 +1,235 @@
+{
+	"schemaVersion": 1,
+	"ok": true,
+	"command": "finalize",
+	"status": "pass",
+	"type": "architecture",
+	"quality": "showcase",
+	"specification": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/candidate.json",
+		"sha256": "435c8ca781854b34886ee8fa327d7c8a4bf6b0ec6a34e2e8cf553eac35f8466f",
+		"bytes": 13367
+	},
+	"artifact": {
+		"path": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/architecture-synapse.html",
+		"sha256": "96dcfc38d9fd0f628da285b8ef59eb2a51a520f1a571fdf8957b7d2a11be9775",
+		"bytes": 1286436
+	},
+	"gates": {
+		"validate": "pass",
+		"deliver": "pass",
+		"check": "pass",
+		"browser-check": "pass"
+	},
+	"diagnostics": [
+		{
+			"code": "repository-evidence/comment-only-citation",
+			"severity": "warning",
+			"message": "/components/16/sources/1 cites only comments or blank lines (libs/palette/src/lib.rs:1); cite executable code or a live call site for behavior claims.",
+			"subject": {
+				"surface": "repository-evidence",
+				"path": "/components/16/sources/1",
+				"diagramType": "architecture",
+				"collection": "components",
+				"nodeId": "wallpapers",
+				"componentId": "wallpapers"
+			},
+			"evidence": {
+				"sourcePath": "libs/palette/src/lib.rs",
+				"line": 1,
+				"revision": "6f08ba2c70ee51960b86b28715695ba54f106254"
+			},
+			"supportedFixes": [
+				"expand or move the cited range to include executable code or the live call site"
+			]
+		},
+		{
+			"code": "i18n/locale-fallback",
+			"severity": "warning",
+			"message": "meta.locale \"fr\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+			"subject": {
+				"diagramType": "architecture",
+				"path": "/meta/locale"
+			},
+			"evidence": {
+				"locale": "fr",
+				"bundledLocales": [
+					"en",
+					"zh-CN",
+					"zh-TW",
+					"es",
+					"ko",
+					"ar",
+					"ru",
+					"th",
+					"ja",
+					"pt-BR"
+				]
+			},
+			"supportedFixes": [
+				"Supply meta.translations for this locale.",
+				"Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th, ja, pt-BR."
+			]
+		},
+		{
+			"code": "repository-evidence/comment-only-citation",
+			"severity": "warning",
+			"message": "/connections/18/citations/0 cites only comments or blank lines (apps/synapse/src-tauri/src/mcp/mod.rs:1); cite executable code or a live call site for behavior claims.",
+			"subject": {
+				"surface": "repository-evidence",
+				"path": "/connections/18/citations/0",
+				"diagramType": "architecture",
+				"collection": "connections",
+				"index": 18,
+				"edgeId": "mcp-engine"
+			},
+			"evidence": {
+				"sourcePath": "apps/synapse/src-tauri/src/mcp/mod.rs",
+				"line": 1,
+				"revision": "6f08ba2c70ee51960b86b28715695ba54f106254"
+			},
+			"supportedFixes": [
+				"expand or move the cited range to include executable code or the live call site"
+			]
+		}
+	],
+	"diagnosticSummary": {
+		"total": 3,
+		"shown": 3,
+		"truncated": false
+	},
+	"evidence": {
+		"receipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-2/architecture-synapse.finalize.json",
+		"summaryReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-2/architecture-synapse.finalize-summary.json",
+		"browserCheckReceipt": "/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/review-2/architecture-synapse.browser-check.json"
+	},
+	"repositoryReferences": {
+		"status": "verified",
+		"revision": "6f08ba2c70ee51960b86b28715695ba54f106254",
+		"count": 35
+	},
+	"codeAnalysisOffer": {
+		"action": "offer-code-analysis",
+		"reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+		"instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+		"dependencies": "installed",
+		"diagramButton": true,
+		"quality": "showcase",
+		"start": {
+			"argv": [
+				"/home/ahryman/.local/share/nvm/v24.16.0/bin/node",
+				"/home/ahryman/.claude/skills/archify/bin/archify.mjs",
+				"start",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat",
+				"--ir",
+				"/home/ahryman/Sources/the_boring_code/synapse-copycat/.archify/synapse-docs-20261221-103209/candidate.json",
+				"--quality",
+				"showcase"
+			]
+		},
+		"linkedDiagrams": true,
+		"reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+	},
+	"update": {
+		"status": "current",
+		"installedVersion": "3.4.0",
+		"availableVersion": "3.4.0",
+		"releaseNotes": null,
+		"checkedAt": "2026-12-21T16:33:59.998Z",
+		"source": "cache",
+		"noticeRequired": false,
+		"noticeText": null
+	},
+	"visualReview": "not-requested",
+	"durationMs": 39443,
+	"browserCheck": {
+		"requested": true,
+		"ran": true
+	},
+	"visualReviewRecommendation": {
+		"action": "inspect-route-readability",
+		"signals": {
+			"resolvedCrossovers": 2,
+			"routesOverSuggestedBends": 2,
+			"routesOverSuggestedStretch": 1
+		},
+		"reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+		"affectedRoutes": {
+			"crossings": [
+				{
+					"left": {
+						"id": "watch-gateway",
+						"from": "watch",
+						"to": "gateway",
+						"label": "Événements devices_changed…",
+						"collectionIndex": 4,
+						"artifactIndex": 5
+					},
+					"right": {
+						"id": "router-twinkly",
+						"from": "router",
+						"to": "twinklylib",
+						"label": "Capacités Twinkly*",
+						"collectionIndex": 8,
+						"artifactIndex": 9
+					},
+					"point": [1029, 176]
+				},
+				{
+					"left": {
+						"id": "commands-engine",
+						"from": "commands",
+						"to": "engine",
+						"label": "Groupes : créer, démarrer…",
+						"collectionIndex": 6,
+						"artifactIndex": 7
+					},
+					"right": {
+						"id": "engine-openrazer",
+						"from": "engine",
+						"to": "openrazer",
+						"label": "Trames : lignes modifiées",
+						"collectionIndex": 10,
+						"artifactIndex": 11
+					},
+					"point": [631, 552],
+					"sharedNode": "engine"
+				}
+			],
+			"detours": [
+				{
+					"relationship": {
+						"id": "commands-engine",
+						"from": "commands",
+						"to": "engine",
+						"label": "Groupes : créer, démarrer…",
+						"collectionIndex": 6,
+						"artifactIndex": 7
+					},
+					"bends": 3,
+					"stretch": 1
+				},
+				{
+					"relationship": {
+						"id": "commands-slideshow",
+						"from": "commands",
+						"to": "slideshow",
+						"label": "Arranger le diaporama",
+						"collectionIndex": 20,
+						"artifactIndex": 21
+					},
+					"bends": 4,
+					"stretch": 1.358
+				}
+			],
+			"truncated": false
+		},
+		"hints": [
+			"watch → gateway crosses router → twinklylib. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+			"commands → engine and engine → openrazer cross next to engine. If the approaches are hard to distinguish, move node commands or openrazer so the two reach engine from different sides.",
+			"commands → engine needs 3 bends. If the detour is confusing, move node commands or engine to align their centers on one row or column.",
+			"commands → slideshow needs 4 bends. If the detour is confusing, move node commands or slideshow to align their centers on one row or column."
+		],
+		"repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+	}
+}

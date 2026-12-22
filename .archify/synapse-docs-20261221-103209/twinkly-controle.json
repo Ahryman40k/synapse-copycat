@@ -1,0 +1,292 @@
+{
+	"schema_version": 1,
+	"diagram_type": "sequence",
+	"meta": {
+		"title": "Contrôler une Twinkly — lecture, puis couleur",
+		"locale": "fr",
+		"output": ".archify/synapse-docs-20261221-103209/twinkly-controle.html",
+		"quality_profile": "showcase",
+		"parentHref": "architecture-synapse.html",
+		"repository": {
+			"url": "https://github.com/Ahryman40k/synapse-copycat",
+			"revision": "6f08ba2c70ee51960b86b28715695ba54f106254"
+		}
+	},
+	"participants": [
+		{
+			"id": "user",
+			"type": "external",
+			"label": "Utilisateur",
+			"icon": "person"
+		},
+		{
+			"id": "panel",
+			"type": "frontend",
+			"label": "Page guirlande",
+			"sublabel": "interrupteur + couleur",
+			"sources": [
+				{
+					"path": "apps/synapse/src/app/core/components/strip-lighting-panel/strip-lighting-panel.ts",
+					"line": 35
+				}
+			]
+		},
+		{
+			"id": "store",
+			"type": "frontend",
+			"label": "ApplicationStore",
+			"sublabel": "file « le plus récent gagne »",
+			"sources": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 531
+				}
+			]
+		},
+		{
+			"id": "ipc",
+			"type": "backend",
+			"label": "run_capability",
+			"sublabel": "route sur le type de requête",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/commands.rs",
+					"line": 27
+				}
+			]
+		},
+		{
+			"id": "pool",
+			"type": "backend",
+			"label": "TwinklyPool",
+			"sublabel": "une session par guirlande",
+			"sources": [
+				{
+					"path": "apps/synapse/src-tauri/src/capability.rs",
+					"line": 117
+				}
+			]
+		},
+		{
+			"id": "strip",
+			"type": "external",
+			"label": "Twinkly",
+			"sublabel": "HTTP xled, port 80"
+		}
+	],
+	"segments": [
+		{
+			"from": 150,
+			"to": 460,
+			"label": "Ouverture : lire l'état réel"
+		},
+		{
+			"from": 475,
+			"to": 730,
+			"label": "Choisir une couleur"
+		}
+	],
+	"messages": [
+		{
+			"id": "m1",
+			"from": "user",
+			"to": "panel",
+			"y": 160,
+			"label": "ouvre la page de la guirlande"
+		},
+		{
+			"id": "m2",
+			"from": "panel",
+			"to": "store",
+			"y": 190,
+			"label": "getStripLighting",
+			"detail": "La page demande l'état dès qu'elle sait de quelle guirlande il s'agit, plutôt que de supposer sa propre dernière écriture.",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 475
+				}
+			]
+		},
+		{
+			"id": "m3",
+			"from": "store",
+			"to": "ipc",
+			"y": 220,
+			"label": "TwinklyGetLighting",
+			"variant": "emphasis"
+		},
+		{
+			"id": "m4",
+			"from": "ipc",
+			"to": "pool",
+			"y": 250,
+			"label": "route : préfixe Twinkly*",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/capability.rs",
+					"line": 171
+				}
+			]
+		},
+		{
+			"id": "m5",
+			"from": "pool",
+			"to": "strip",
+			"y": 285,
+			"label": "GET led/mode + led/color",
+			"variant": "security",
+			"note": "Premier appel : login par défi, jeton 4 h. Un 401 déclenche un unique re-login puis une seule nouvelle tentative.",
+			"citations": [
+				{
+					"path": "libs/twinkly/src/device.rs",
+					"line": 298
+				},
+				{
+					"path": "libs/twinkly/src/device.rs",
+					"line": 219
+				}
+			]
+		},
+		{
+			"id": "m6",
+			"from": "strip",
+			"to": "pool",
+			"y": 360,
+			"label": "mode + rouge/vert/bleu",
+			"variant": "return"
+		},
+		{
+			"id": "m7",
+			"from": "pool",
+			"to": "store",
+			"y": 390,
+			"label": "Lighting { on, #rrggbb }",
+			"variant": "return",
+			"note": "Validé par valibot avant d'être cru : un sélecteur natif lirait en noir, sans un mot, tout ce qui n'est pas #rrggbb.",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/core/models/strip-lighting.ts",
+					"line": 21
+				}
+			]
+		},
+		{
+			"id": "m8",
+			"from": "user",
+			"to": "panel",
+			"y": 490,
+			"label": "glisse le sélecteur de couleur"
+		},
+		{
+			"id": "m9",
+			"from": "panel",
+			"to": "store",
+			"y": 520,
+			"label": "colorChange, en continu",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/core/components/strip-lighting-panel/strip-lighting-panel.ts",
+					"line": 35
+				}
+			]
+		},
+		{
+			"id": "m10",
+			"from": "store",
+			"to": "ipc",
+			"y": 550,
+			"label": "TwinklySetColor — le plus récent",
+			"variant": "emphasis",
+			"note": "L'état local est patché tout de suite ; la file n'envoie que la dernière valeur d'une rafale — la guirlande n'a jamais plus d'une écriture de retard sur la main.",
+			"citations": [
+				{
+					"path": "apps/synapse/src/app/core/stores/application-store.ts",
+					"line": 531
+				}
+			]
+		},
+		{
+			"id": "m11",
+			"from": "ipc",
+			"to": "pool",
+			"y": 625,
+			"label": "route : préfixe Twinkly*"
+		},
+		{
+			"id": "m12",
+			"from": "pool",
+			"to": "strip",
+			"y": 655,
+			"label": "POST led/color",
+			"variant": "emphasis",
+			"citations": [
+				{
+					"path": "libs/twinkly/src/device.rs",
+					"line": 167
+				}
+			]
+		},
+		{
+			"id": "m13",
+			"from": "pool",
+			"to": "strip",
+			"y": 685,
+			"label": "si allumée : mode color",
+			"variant": "dashed",
+			"detail": "Une guirlande allumée sur autre chose (film, démo) aurait pris la couleur sans la montrer. Une guirlande éteinte reste éteinte : couleur et alimentation sont deux commandes.",
+			"citations": [
+				{
+					"path": "apps/synapse/src-tauri/src/capability.rs",
+					"line": 162
+				}
+			]
+		},
+		{
+			"id": "m14",
+			"from": "strip",
+			"to": "pool",
+			"y": 715,
+			"label": "code 1000",
+			"variant": "return"
+		}
+	],
+	"activations": [
+		{
+			"participant": "store",
+			"from": 215,
+			"to": 395,
+			"type": "frontend"
+		},
+		{
+			"participant": "pool",
+			"from": 245,
+			"to": 395,
+			"type": "backend"
+		},
+		{
+			"participant": "pool",
+			"from": 620,
+			"to": 719,
+			"type": "backend"
+		}
+	],
+	"cards": [
+		{
+			"dot": "cyan",
+			"title": "L'interrupteur",
+			"items": [
+				"« Allumer » = mode color (la couleur stockée, visible) ; « éteindre » = mode off.",
+				"Un film chargé par l'appli du fabricant n'est jamais restauré : l'interrupteur n'allume rien que cette interface ne sache montrer."
+			]
+		},
+		{
+			"dot": "amber",
+			"title": "Limites connues",
+			"items": [
+				"led/color exige un firmware ≥ 2.7.1 ; en deçà, la lecture échoue en entier plutôt que d'inventer une couleur.",
+				"Écrit d'après xled-docs — pas encore vérifié sur une vraie guirlande."
+			]
+		}
+	]
+}
