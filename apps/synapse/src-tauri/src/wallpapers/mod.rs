@@ -7,6 +7,7 @@
 //! no filesystem at all. One shape works in both.
 
 pub mod cache;
+pub mod palettes;
 
 use std::path::Path;
 
@@ -129,15 +130,17 @@ pub fn thumbnail(path: &str) -> Result<String, String> {
 }
 
 /// One image's palette. Decoded on demand, which is once per picture chosen
-/// rather than once per picture in the folder.
+/// rather than once per picture in the folder — and, for the show's
+/// pictures, once at all: `palettes` keeps them on disk.
 pub fn palette_of(path: &str) -> Result<Vec<String>, String> {
-    Ok(
-        palette::extract_with(Path::new(path), PALETTE_SIZE, PALETTE_STYLE)
+    let path = Path::new(path);
+    palettes::palette(path, PALETTE_STYLE, PALETTE_SIZE, || {
+        Ok(palette::extract_with(path, PALETTE_SIZE, PALETTE_STYLE)
             .map_err(|error| error.to_string())?
             .into_iter()
             .map(|colour| format!("#{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b))
-            .collect(),
-    )
+            .collect())
+    })
 }
 
 /// Base64, the same alphabet `palette` writes.

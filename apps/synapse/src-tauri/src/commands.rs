@@ -195,10 +195,13 @@ pub async fn wallpaper_cache() -> Result<crate::wallpapers::CacheSize, BackendEr
     Ok(crate::wallpapers::CacheSize { bytes, files })
 }
 
-/// Empty it. "Complete cache management" means being able to throw it away.
+/// Empty it. "Complete cache management" means being able to throw it away —
+/// the show's palettes with the thumbnails: both are rebuilt from the pictures.
 #[tauri::command]
 pub async fn clear_wallpaper_cache() -> Result<(), BackendError> {
-    crate::wallpapers::cache::clear().map_err(|error| BackendError::Protocol(error.to_string()))
+    crate::wallpapers::cache::clear()
+        .and_then(|()| crate::wallpapers::palettes::clear())
+        .map_err(|error| BackendError::Protocol(error.to_string()))
 }
 
 /// The whole slideshow: bank folders, playlist, timer, targets, conditions.

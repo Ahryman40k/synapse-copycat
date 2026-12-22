@@ -19,6 +19,11 @@ use std::str::FromStr;
 use crate::extract::{median_cut, Axes};
 use crate::oklab::{self, Oklab};
 
+/// Bumped whenever any style's output changes for the same picture — a
+/// threshold tuned, a step added. A palette stored under another version was
+/// made by a generator that no longer exists, and is made again.
+pub const VERSION: u32 = 1;
+
 /// Which generator. The names are what a setting or a command line spells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Style {

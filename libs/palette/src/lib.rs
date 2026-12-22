@@ -41,7 +41,7 @@ mod generator;
 mod oklab;
 
 pub use extract::{extract, extract_from, extract_from_with, extract_with, thumbnail_bytes, Rgb};
-pub use generator::Style;
+pub use generator::{Style, VERSION};
 
 /// Everything that can go wrong reading an image.
 #[derive(Debug, thiserror::Error)]

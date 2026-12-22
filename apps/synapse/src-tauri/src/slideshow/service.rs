@@ -127,6 +127,10 @@ impl Service {
             })
             .unwrap_or_default();
 
+        // What the palette cache keeps on disk follows the show from the
+        // start, not only from the first edit.
+        crate::wallpapers::palettes::keep_only(&show.playlist);
+
         Self {
             show: Arc::new(Mutex::new(show)),
             path,
@@ -147,6 +151,7 @@ impl Service {
     pub async fn set(&self, show: Slideshow) {
         let mut held = self.show.lock().await;
         *held = keep_position(show, &held);
+        crate::wallpapers::palettes::keep_only(&held.playlist);
         self.persist(&held);
     }
 
