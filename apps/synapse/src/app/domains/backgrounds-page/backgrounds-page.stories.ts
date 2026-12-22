@@ -114,7 +114,7 @@ const dragOnto = async (handle: Element, target: Element) => {
 const shown = (canvasElement: HTMLElement) =>
 	Array.from(
 		canvasElement.querySelectorAll(
-			'.backgrounds-page__entry .backgrounds-page__name',
+			'.wallpaper-playlist__entry .wallpaper-playlist__name',
 		),
 	).map((node) => node.textContent?.trim());
 
@@ -152,7 +152,7 @@ export const Default: Story = {
 		// to show anything, so waiting for it here is the assertion.
 		await waitFor(async () => {
 			await expect(
-				canvasElement.querySelectorAll('.backgrounds-page__tile img'),
+				canvasElement.querySelectorAll('.wallpaper-bank__tile img'),
 			).toHaveLength(4);
 		});
 		await expect(canvas.getByText(/Nothing in the show yet/)).toBeVisible();
@@ -214,8 +214,8 @@ export const DragToReorder: Story = {
 			'Salt flat',
 		]);
 
-		const rows = canvasElement.querySelectorAll('.backgrounds-page__entry');
-		const handle = rows[0]?.querySelector('.backgrounds-page__grip');
+		const rows = canvasElement.querySelectorAll('.wallpaper-playlist__entry');
+		const handle = rows[0]?.querySelector('.wallpaper-playlist__grip');
 		if (!handle || !rows[2]) throw new Error('the show did not render');
 
 		await dragOnto(handle, rows[2]);
@@ -251,8 +251,12 @@ export const ArrowsToReorder: Story = {
 		const canvas = within(canvasElement);
 		await canvas.findByText(FOLDER);
 
-		const later = await canvas.findAllByRole('button', { name: 'Move later' });
-		await userEvent.click(later[0] as HTMLElement);
+		// The grip takes the keyboard: focus it, then →.
+		const grip = await canvas.findByRole('button', {
+			name: /^Move Harbour at dusk/,
+		});
+		grip.focus();
+		await userEvent.keyboard('{ArrowRight}');
 
 		await waitFor(async () => {
 			await expect(shown(canvasElement)).toEqual([
@@ -280,7 +284,7 @@ export const AMissingPicture: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(
-			await canvas.findByText(/on-the-other-drive\.jpg — not there right now/),
+			await canvas.findByText('on-the-other-drive.jpg'),
 		).toBeVisible();
 	},
 };

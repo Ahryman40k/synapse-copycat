@@ -63,6 +63,10 @@
   about-panel;
 @use '../src/app/core/components/machine-panel/_machine-panel.theme.scss' as
   machine-panel;
+@use '../src/app/core/components/wallpaper-playlist/_wallpaper-playlist.theme.scss'
+  as wallpaper-playlist;
+@use '../src/app/domains/backgrounds-page/wallpaper-bank/_wallpaper-bank.theme.scss'
+  as wallpaper-bank;
 @use '../src/app/domains/settings-page/_settings-page.theme.scss' as
   settings-page;
 
@@ -134,6 +138,8 @@ $theme-dark: theme.create-theme-dark(
   @include language-panel.apply($theme-dark);
   @include about-panel.apply($theme-dark);
   @include machine-panel.apply($theme-dark);
+  @include wallpaper-playlist.apply($theme-dark);
+  @include wallpaper-bank.apply($theme-dark);
   @include settings-page.apply($theme-dark);
 }
 

@@ -1,0 +1,26 @@
+// Colour only — every dimension lives in wallpaper-bank.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  wallpaper-bank .wallpaper-bank__path,
+  wallpaper-bank .wallpaper-bank__quiet {
+    color: var(--syn-on-surface-variant);
+  }
+
+  wallpaper-bank .wallpaper-bank__tile {
+    border-color: color-mix(
+      in srgb,
+      var(--syn-primary) 45%,
+      var(--syn-surface-container)
+    );
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface);
+  }
+
+  // Nothing yet, but the box is already the right size — a grey rectangle says
+  // "coming" where an empty gap says "broken".
+  wallpaper-bank .wallpaper-bank__placeholder {
+    background-color: var(--syn-surface-variant);
+  }
+}

@@ -1,0 +1,125 @@
+@if (entries().length) {
+  <!--
+    A horizontal row of cards, in play order: the show reads left to right.
+  -->
+  <ol
+    class="wallpaper-playlist__list"
+    cdkDropList
+    cdkDropListOrientation="horizontal"
+    (cdkDropListDropped)="reorder($event)"
+  >
+    @for (entry of entries(); track entry.path; let i = $index) {
+      <li class="wallpaper-playlist__entry" cdkDrag>
+        <header class="wallpaper-playlist__head">
+          <!--
+            ⚠️ The grip is a real button, not a decoration. Neither the CDK nor
+            the platform has a keyboard equivalent for dragging, so the same
+            move is made from the keyboard here: focus it, then ← or →.
+          -->
+          <button
+            type="button"
+            class="wallpaper-playlist__grip"
+            cdkDragHandle
+            [attr.data-path]="entry.path"
+            [attr.aria-label]="
+              'Move ' +
+              title(entry) +
+              ', ' +
+              (i + 1) +
+              ' of ' +
+              entries().length
+            "
+            aria-describedby="wallpaper-playlist-keys"
+            (keydown)="onGripKey($event, i, entry.path)"
+          >
+            ⠿
+          </button>
+
+          <span class="wallpaper-playlist__position">{{ i + 1 }}</span>
+          <span class="wallpaper-playlist__name" [title]="title(entry)">
+            {{ title(entry) }}
+          </span>
+
+          <button
+            syn-button
+            variant="ghost"
+            type="button"
+            class="wallpaper-playlist__close"
+            [attr.aria-label]="'Take ' + title(entry) + ' out of the show'"
+            (click)="drop(entry.path)"
+          >
+            ✕
+          </button>
+        </header>
+
+        @if (entry.state === 'present') {
+          <!--
+            The picture arrives after the card. The empty box holds its place
+            so the row does not jump as they land.
+          -->
+          <!--
+            Screen-shaped, whatever the picture: every card the same size, and
+            the box is the desktop. The picture is drawn as the Fit setting
+            will draw it; when that crops, the part kept is framed and the part
+            lost is dimmed — seen before it is cut, not after.
+          -->
+          <div class="wallpaper-playlist__preview">
+            @if (thumbnails()[entry.path]; as uri) {
+              @let shown = framings()[entry.path];
+              <img
+                [src]="uri"
+                alt=""
+                [style.object-fit]="shown?.objectFit"
+                (load)="onPreviewLoad(entry.path, $event)"
+              />
+              @if (shown?.frame; as frame) {
+                <span
+                  class="wallpaper-playlist__frame"
+                  [style.width.%]="frame.width * 100"
+                  [style.height.%]="frame.height * 100"
+                  aria-hidden="true"
+                ></span>
+              }
+            } @else {
+              <span
+                class="wallpaper-playlist__placeholder"
+                aria-hidden="true"
+              ></span>
+            }
+          </div>
+          <!--
+            The colours this picture gives the groups, so the show reads as a
+            sequence of moods. Hidden until decoded rather than an empty strip.
+          -->
+          <syn-swatches
+            class="wallpaper-playlist__swatches"
+            [colours]="palettes()[entry.path] ?? []"
+            [ariaLabel]="entry.name + ' colours'"
+          />
+        } @else {
+          <!--
+            Missing is a state, not a removal. An unplugged drive comes back; a
+            picture taken out of the list does not. Dropping the first silently
+            would lose an arrangement nobody changed.
+          -->
+          <p
+            class="wallpaper-playlist__preview wallpaper-playlist__missing"
+            [title]="entry.path"
+          >
+            Not there right now
+          </p>
+        }
+      </li>
+    }
+  </ol>
+
+  <p id="wallpaper-playlist-keys" class="cdk-visually-hidden">
+    Drag a card by its grip, or focus the grip and use the left and right arrow
+    keys.
+  </p>
+} @else {
+  <p class="wallpaper-playlist__quiet">
+    Nothing in the show yet. Add pictures from the bank — the order here is the
+    order they play in.
+  </p>
+}

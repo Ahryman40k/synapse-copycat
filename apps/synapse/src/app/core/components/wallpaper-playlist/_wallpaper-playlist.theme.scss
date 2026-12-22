@@ -1,0 +1,60 @@
+// Colour only — every dimension lives in wallpaper-playlist.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  wallpaper-playlist .wallpaper-playlist__quiet {
+    color: var(--syn-on-surface-variant);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__entry {
+    border-color: color-mix(
+      in srgb,
+      var(--syn-primary) 45%,
+      var(--syn-surface-container)
+    );
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface);
+  }
+
+  // A path that is not there right now — dimmed, never struck through: it is
+  // still part of the arrangement, it just cannot be shown at the moment.
+  wallpaper-playlist .wallpaper-playlist__missing,
+  wallpaper-playlist .wallpaper-playlist__placeholder {
+    background-color: var(--syn-surface-variant);
+    color: var(--syn-on-surface-variant);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__grip {
+    color: var(--syn-on-surface-variant);
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+  }
+
+  // The kept part outlined, the lost part dimmed — not hidden: what is cut is
+  // worth seeing before it is cut.
+  wallpaper-playlist .wallpaper-playlist__frame {
+    border-color: var(--syn-primary);
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__position {
+    color: var(--syn-primary);
+  }
+
+  // ⚠️ Not under `wallpaper-playlist`: the CDK moves the dragged row to the
+  // body while it travels, out of the host, and a descendant selector loses
+  // it. Without a background it goes transparent over whatever it passes.
+  .wallpaper-playlist__entry.cdk-drag-preview {
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface);
+    box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 35%);
+  }
+
+  // The gap left behind, so the list keeps its shape as the row travels.
+  wallpaper-playlist .wallpaper-playlist__entry.cdk-drag-placeholder {
+    opacity: 0.35;
+  }
+}

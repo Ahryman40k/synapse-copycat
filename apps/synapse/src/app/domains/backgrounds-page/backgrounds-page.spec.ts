@@ -7,7 +7,7 @@ import {
 	unusedCommands,
 	withMock,
 } from '@synapse-copycat/backend-api';
-import { render, screen, waitFor } from '@testing-library/angular';
+import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
 import { BackgroundsPage } from './backgrounds-page';
@@ -104,6 +104,17 @@ const openOptions = async (fixture: { detectChanges: () => void }) => {
 };
 
 describe('BackgroundsPage', () => {
+	it('shows each picture of the show with its colours, on its own row', async () => {
+		const { fixture } = await setup({ show: { playlist: [HARBOUR, PINE] } });
+
+		// Not just the head's: every row carries its palette, so the show reads
+		// as a sequence of moods.
+		await waitFor(() => {
+			fixture.detectChanges();
+			expect(screen.getAllByRole('img', { name: / colours$/ })).toHaveLength(2);
+		});
+	});
+
 	it('fetches the thumbnails of the show, which no page of the bank holds', async () => {
 		// The bank hides what the show took, so warming the visible shelf alone
 		// left every show entry without its picture after a reload.
@@ -180,7 +191,7 @@ describe('BackgroundsPage', () => {
 		await waitFor(() => {
 			fixture.detectChanges();
 			expect(
-				fixture.nativeElement.querySelectorAll('.backgrounds-page__tile img'),
+				fixture.nativeElement.querySelectorAll('.wallpaper-bank__tile img'),
 			).toHaveLength(4);
 		});
 	});
@@ -212,7 +223,7 @@ describe('BackgroundsPage', () => {
 			screen.getAllByRole('button', { name: 'Add to the show' }),
 		).toHaveLength(3);
 
-		screen.getByRole('button', { name: 'Take out of the show' }).click();
+		screen.getByRole('button', { name: /out of the show$/ }).click();
 
 		await waitFor(() => {
 			fixture.detectChanges();
@@ -267,17 +278,20 @@ describe('BackgroundsPage', () => {
 		]);
 	});
 
-	it('reorders the show with the arrows, not only by dragging', async () => {
+	it('reorders the show from the keyboard, not only by dragging', async () => {
 		// ⚠️ The CDK has no keyboard equivalent for dragging and neither does
 		// the platform, so an order reachable only by pointer is not reachable
-		// at all for some readers. The arrows are the real control; the drag is
-		// the shortcut.
+		// at all for some readers. The grip takes ← and →; the drag is the
+		// shortcut.
 		const { fixture, library } = await setup({
 			show: { playlist: [HARBOUR, PINE] },
 		});
 		await bankShown(fixture);
 
-		screen.getAllByRole('button', { name: 'Move later' })[0]?.click();
+		fireEvent.keyDown(
+			screen.getByRole('button', { name: /^Move Harbour at dusk/ }),
+			{ key: 'ArrowRight' },
+		);
 
 		await waitFor(() => {
 			fixture.detectChanges();
@@ -294,7 +308,7 @@ describe('BackgroundsPage', () => {
 		});
 		await bankShown(fixture);
 
-		expect(screen.getByText(/not there right now/)).toBeVisible();
+		expect(screen.getByText(/not there right now/i)).toBeVisible();
 		expect(library.show().playlist).toHaveLength(1);
 	});
 
@@ -391,7 +405,10 @@ describe('BackgroundsPage', () => {
 			).toBeVisible();
 		});
 
-		screen.getAllByRole('button', { name: 'Move later' })[0]?.click();
+		fireEvent.keyDown(
+			screen.getByRole('button', { name: /^Move Harbour at dusk/ }),
+			{ key: 'ArrowRight' },
+		);
 
 		await waitFor(() => {
 			fixture.detectChanges();

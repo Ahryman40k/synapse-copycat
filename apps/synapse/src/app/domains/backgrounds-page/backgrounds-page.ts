@@ -1,36 +1,28 @@
 import {
-	CdkDrag,
-	type CdkDragDrop,
-	CdkDragHandle,
-	CdkDropList,
-} from '@angular/cdk/drag-drop';
-import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	effect,
 	inject,
-	untracked,
 } from '@angular/core';
 import {
 	EVERY_MINUTES,
 	FIT_LABELS,
 	type Fit,
 	type GroupId,
-	type Listed,
 	type Order,
 } from '@synapse-copycat/backend-api';
 import {
 	Button,
-	Paginator,
 	Panel,
 	Select,
 	SliderComponent,
 	SwitchComponent,
 } from '@synapse-copycat/ui';
 import { AmbiencePreview } from '../../core/components/ambience-preview/ambience-preview';
+import { WallpaperPlaylist } from '../../core/components/wallpaper-playlist/wallpaper-playlist';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
+import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 
 /**
  * Wallpapers, the colours in them, and the groups they drive.
@@ -62,14 +54,12 @@ import { WallpapersStore } from '../../core/stores/wallpapers-store';
 	imports: [
 		AmbiencePreview,
 		Button,
-		CdkDrag,
-		CdkDragHandle,
-		CdkDropList,
-		Paginator,
 		Panel,
 		Select,
 		SliderComponent,
 		SwitchComponent,
+		WallpaperBank,
+		WallpaperPlaylist,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -79,28 +69,8 @@ export class BackgroundsPage {
 
 	protected readonly show = this.#library.show;
 	protected readonly bank = this.#library.bank;
-	protected readonly entries = this.#library.entries;
-	protected readonly available = this.#library.available;
-
-	/** What a large-thumbnail grid reads well in — the paginator's choices. */
-	protected readonly pageSizes = [20, 50, 100] as const;
-
 	protected readonly optionsOpen = this.#library.optionsOpen;
 
-	protected readonly bankPageIndex = this.#library.bankPageIndex;
-	protected readonly bankPageSize = this.#library.bankPageSize;
-
-	/**
-	 * The page of the shelf on screen. The paginator only counts; slicing is
-	 * the consumer's job — see `syn-paginator`.
-	 */
-	protected readonly shelf = computed(() => {
-		const size = this.bankPageSize() ?? this.pageSizes[0];
-		const start = this.bankPageIndex() * size;
-		return this.available().slice(start, start + size);
-	});
-	protected readonly thumbnails = this.#library.thumbnails;
-	protected readonly reading = this.#library.reading;
 	protected readonly chosen = this.#library.chosen;
 	protected readonly setters = this.#library.setters;
 	protected readonly cache = this.#library.cache;
@@ -124,31 +94,9 @@ export class BackgroundsPage {
 	constructor() {
 		// Read once when the tab opens. Nothing in this call decodes an image —
 		// listing a folder is a readdir — so the grid appears immediately and
-		// the pictures arrive into it.
+		// the pictures arrive into it. The bank and the show each fetch their
+		// own thumbnails.
 		void this.#library.load();
-
-		// ⚠️ `untracked`, or this never settles: `warm` reads the thumbnails it
-		// has already got, which would make every arriving picture re-run the
-		// effect. The bank is the only thing worth reacting to.
-		//
-		// The visible page only: two hundred pictures used to mean two hundred
-		// decodes before the last tile arrived. Now it is one page's worth, and
-		// the next page is fetched when it is turned to.
-		//
-		// ⚠️ The show as well as the shelf. The bank hides what the show has
-		// taken, so a picture in the show is on no page of it — warming the
-		// shelf alone left every show entry without a thumbnail after a reload,
-		// except the ones added since (they were warmed while still in the
-		// bank). The show first: it is the smaller list and the one in view.
-		effect(() => {
-			const paths = [
-				...this.entries()
-					.filter((entry) => entry.state === 'present')
-					.map((entry) => entry.path),
-				...this.shelf().map((listed) => listed.path),
-			];
-			untracked(() => void this.#library.warm(paths));
-		});
 	}
 
 	/** What the chosen picture's palette would look like on a device. */
@@ -188,58 +136,8 @@ export class BackgroundsPage {
 		return this.show().targets.includes(id);
 	}
 
-	// ── the bank ──────────────────────────────────────────────────────────────
-
-	protected addFolder(): Promise<void> {
-		return this.#library.addFolder();
-	}
-
-	protected removeFolder(folder: string): Promise<void> {
-		return this.#library.removeFolder(folder);
-	}
-
-	// ── the playlist ──────────────────────────────────────────────────────────
-
 	protected toggleOptions(): void {
 		this.#library.toggleOptions();
-	}
-
-	protected onBankPage(index: number): void {
-		this.#library.setBankPage(index);
-	}
-
-	protected onBankPageSize(size: number | undefined): void {
-		this.#library.setBankPageSize(size);
-	}
-
-	protected add(listed: Listed): Promise<void> {
-		return this.#library.addToPlaylist(listed.path);
-	}
-
-	protected drop(path: string): Promise<void> {
-		return this.#library.removeFromPlaylist(path);
-	}
-
-	/**
-	 * ⚠️ Doubled by buttons, always. The CDK has no keyboard equivalent for
-	 * dragging and neither does the platform, so an arrangement reachable only
-	 * by pointer is not reachable at all for some readers.
-	 */
-	protected reorder(event: CdkDragDrop<string[]>): Promise<void> {
-		return this.#library.reorder(event.previousIndex, event.currentIndex);
-	}
-
-	protected moveUp(index: number): Promise<void> {
-		return index > 0
-			? this.#library.reorder(index, index - 1)
-			: Promise.resolve();
-	}
-
-	protected moveDown(index: number): Promise<void> {
-		const last = this.show().playlist.length - 1;
-		return index < last
-			? this.#library.reorder(index, index + 1)
-			: Promise.resolve();
 	}
 
 	// ── the arrangement ───────────────────────────────────────────────────────

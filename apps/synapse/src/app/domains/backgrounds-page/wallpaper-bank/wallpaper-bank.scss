@@ -1,0 +1,94 @@
+// Structure only — the colour lives in _wallpaper-bank.theme.scss.
+
+// Its own parts stacked, so nothing inside needs its own margins — the same
+// rhythm as the panel the page puts it in.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+p {
+  margin: 0;
+}
+
+// A row of controls, wrapping when there is no room.
+.wallpaper-bank__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wallpaper-bank__folders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.wallpaper-bank__path {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  // A long path truncates at the front: the folder is the end of it, and the
+  // home directory is the part nobody needs to read.
+  direction: rtl;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallpaper-bank__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.wallpaper-bank__image {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wallpaper-bank__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+
+  border: 1px solid;
+  border-radius: 0.5rem;
+  background: none;
+  font: inherit;
+  text-align: left;
+
+  img,
+  .wallpaper-bank__placeholder {
+    display: block;
+    width: 100%;
+    // A fixed box, so a portrait and a landscape make the same tile — and so
+    // the grid does not jump as the pictures land in it one by one.
+    height: 7rem;
+    object-fit: cover;
+    border-radius: 0.25rem;
+  }
+}
+
+.wallpaper-bank__name {
+  font-weight: 500;
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

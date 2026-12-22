@@ -314,8 +314,8 @@ export const WallpapersStore = signalStore(
 			},
 
 			/**
-			 * The colours of one image, fetched once. Called whenever the head
-			 * of the show changes; a picture already decoded is not asked again.
+			 * The colours of one image, fetched once. Called for every picture
+			 * of the show; a picture already decoded is not asked again.
 			 */
 			async palette(path: string): Promise<void> {
 				if (store.palettes()[path]) return;
@@ -414,9 +414,17 @@ export const WallpapersStore = signalStore(
 	// and a load must not re-run itself.
 	withHooks({
 		onInit(store) {
+			// Every picture of the show, each row showing its colours — not just
+			// the head's. In order and one at a time, like the thumbnails: a
+			// decode each, and the head (the one the panel is about) first.
 			effect(() => {
-				const path = store.chosen();
-				if (path) untracked(() => void store.palette(path));
+				const paths = store
+					.entries()
+					.filter((entry) => entry.state === 'present')
+					.map((entry) => entry.path);
+				untracked(async () => {
+					for (const path of paths) await store.palette(path);
+				});
 			});
 		},
 	}),

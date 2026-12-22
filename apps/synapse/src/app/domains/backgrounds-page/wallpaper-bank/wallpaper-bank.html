@@ -1,0 +1,101 @@
+<div class="wallpaper-bank__row">
+  <button syn-button type="button" (click)="addFolder()">Add a folder…</button>
+  @if (reading()) {
+    <span class="wallpaper-bank__quiet">Reading…</span>
+  }
+</div>
+
+@if (show().directories.length) {
+  <ul class="wallpaper-bank__folders">
+    @for (folder of show().directories; track folder) {
+      <li>
+        <span class="wallpaper-bank__path">{{ folder }}</span>
+        <button
+          syn-button
+          variant="ghost"
+          type="button"
+          [attr.aria-label]="'Remove ' + folder"
+          (click)="removeFolder(folder)"
+        >
+          Remove
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <!--
+    Said plainly rather than hidden behind a disabled control: on the browser
+    path there is no native picker at all, and that is security, not a gap.
+  -->
+  <p class="wallpaper-bank__quiet">
+    No folder yet. The picker is your desktop's own — a web page is not allowed
+    to open one, so this part needs the installed application.
+  </p>
+}
+
+<!--
+  The shelf, not the whole bank: a picture that joins the show leaves this grid.
+  It comes back the moment it is taken out of the show — `available` is
+  computed, nothing is moved.
+-->
+@if (available().length) {
+  <section class="wallpaper-bank__grid">
+    @for (listed of shelf(); track listed.path) {
+      <div class="wallpaper-bank__image">
+        <!--
+          A picture, not a control. Its one action is the button underneath.
+        -->
+        <div class="wallpaper-bank__tile">
+          <!--
+            The picture arrives after the tile, one at a time. The empty box
+            holds its place so the grid does not jump as they land.
+          -->
+          @if (thumbnails()[listed.path]; as uri) {
+            <img [src]="uri" alt="" />
+          } @else {
+            <span class="wallpaper-bank__placeholder" aria-hidden="true"></span>
+          }
+          <span class="wallpaper-bank__name">{{ listed.name }}</span>
+        </div>
+
+        <!--
+          Never disabled, never "In the show": a playlisted picture is not on
+          this shelf at all, so the button has exactly one thing to say.
+        -->
+        <button
+          syn-button
+          variant="secondary"
+          type="button"
+          (click)="add(listed)"
+        >
+          Add to the show
+        </button>
+      </div>
+    }
+  </section>
+
+  <!--
+    Only once there is more than one page's worth at the smallest size — a
+    paginator over twelve pictures would be furniture.
+  -->
+  @if (available().length > pageSizes[0]) {
+    <syn-paginator
+      [length]="available().length"
+      [pageSizeOptions]="pageSizes"
+      [pageIndex]="pageIndex()"
+      (pageIndexChange)="onPage($event)"
+      [pageSize]="pageSize()"
+      (pageSizeChange)="onPageSize($event)"
+      ariaLabel="Bank pages"
+    />
+  }
+} @else if (bank().length) {
+  <p class="wallpaper-bank__quiet">
+    Everything those folders hold is in the show.
+  </p>
+} @else if (show().directories.length && !reading()) {
+  <p class="wallpaper-bank__quiet">
+    Nothing in those folders this can read. It looks for images, and does not
+    walk into subfolders.
+  </p>
+}
