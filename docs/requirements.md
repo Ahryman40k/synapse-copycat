@@ -1,6 +1,7 @@
 # Synapse — requirements register
 
-> Derived from the code at commit `6f08ba2` and from the maintainer's
+> Derived from the code at commit `6f08ba2`, kept up to date with every
+> visible change since (see the working agreement in `AGENTS.md` §14), and from the maintainer's
 > [feature inventory](../apps/docsite/product/features.md), which is the
 > authoritative per-mode status record (browser/mock · Tauri+fake · real
 > hardware) with source references and tickets. This register is the
@@ -21,17 +22,20 @@ shown is what the hardware does, and what is missing says so.
 
 ## 2. Discovery and inventory
 
-| ID    | Requirement                                                                                                                          | State                                       |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| DEC-1 | Enumerate Razer devices through the OpenRazer daemon (D-Bus, session bus)                                                            | ✅                                          |
-| DEC-2 | Discover Twinkly strips by sweeping the subnet (UDP 5555 + HTTP `gestalt`)                                                           | ⚠️ unverified on a real strip               |
-| DEC-3 | Identify every participant by a stable name — a Razer serial, or `twinkly-<mac>` (survives a DHCP lease change)                      | ✅                                          |
-| DEC-4 | Let the user switch each discovery source on/off (Chroma, Twinkly, Govee); off means **no traffic**, and the preference persists     | ✅                                          |
-| DEC-5 | Follow Razer plug/unplug live (D-Bus hotplug signals → one event carrying the fresh list, bursts settled over 300 ms)                | ⚠️ unverified on hardware                   |
-| DEC-6 | Follow Twinkly arrival/departure by periodic re-sweep (15 s), only while the source switch allows it, emitting only on a real change | ⚠️ unverified on hardware                   |
-| DEC-7 | One failing device never blanks the dashboard — it is skipped and logged                                                             | ✅                                          |
-| DEC-8 | Discover each device's actual capabilities (D-Bus introspection), so controls can exist only where the hardware answers              | ✅ (`capabilities` command)                 |
-| DEC-9 | Govee / Hue / Nanoleaf sources                                                                                                       | ❌ deferred — switch shown disabled, honest |
+| ID     | Requirement                                                                                                                                                                                                       | State                                       |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| DEC-1  | Enumerate Razer devices through the OpenRazer daemon (D-Bus, session bus)                                                                                                                                         | ✅                                          |
+| DEC-2  | Discover Twinkly strips by sweeping the subnet (UDP 5555 + HTTP `gestalt`)                                                                                                                                        | ⚠️ unverified on a real strip               |
+| DEC-3  | Identify every participant by a stable name — a Razer serial, or `twinkly-<mac>` (survives a DHCP lease change)                                                                                                   | ✅                                          |
+| DEC-4  | Let the user switch each discovery source on/off (Chroma, Twinkly, Govee); off means **no traffic**, and the preference persists                                                                                  | ✅                                          |
+| DEC-5  | Follow Razer plug/unplug live (D-Bus hotplug signals → one event carrying the fresh list, bursts settled over 300 ms)                                                                                             | ⚠️ unverified on hardware                   |
+| DEC-6  | Follow Twinkly arrival/departure by periodic re-sweep (15 s), only while the source switch allows it, emitting only on a real change; an interface that re-subscribes (a reload) is sent the current list at once | ⚠️ unverified on hardware                   |
+| DEC-7  | One failing device never blanks the dashboard — it is skipped and logged                                                                                                                                          | ✅                                          |
+| DEC-8  | Discover each device's actual capabilities (D-Bus introspection), so controls can exist only where the hardware answers                                                                                           | ✅ (`capabilities` command)                 |
+| DEC-9  | Govee / Hue / Nanoleaf sources — landscape and candidates in the docsite's [lighting landscape](../apps/docsite/technical/lighting-landscape.md)                                                                  | ❌ deferred — switch shown disabled, honest |
+| DEC-10 | A device that changes product id with its link (wireless receiver vs cable) keeps one picture — an alias table maps the ids to the one pictured                                                                   | ✅ (Basilisk Ultimate only so far)          |
+| DEC-11 | Report what the machine has, on the settings page: desktop and session kind (Wayland/X11), the OpenRazer daemon (version and device count, or why it is unavailable), the Twinkly support and the strips found    | ✅                                          |
+| DEC-12 | Track each participant's presence over time (present / unreadable / absent, since when) in the backend, and show an absent one dimmed in its group rather than as if it were driven                               | ❌ designed, not built                      |
 
 ## 3. Groups and ambiences
 
@@ -78,16 +82,19 @@ shown is what the hardware does, and what is missing says so.
 
 ## 6. Wallpapers and slideshow
 
-| ID    | Requirement                                                                                                                         | State                                         |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| WAL-1 | Pick a wallpaper folder once (native dialog); remembered between runs                                                               | ✅                                            |
-| WAL-2 | List the folder with a thumbnail and a 5-colour palette per image — deterministic OKLab splitting, never a raw path across the IPC  | ✅                                            |
-| WAL-3 | Apply an image's palette to a group's ambience (held still — the mapping to the picture is the point)                               | ✅                                            |
-| WAL-4 | Detect which desktop wallpaper-setter exists (GNOME, KDE, XFCE, swww, Hyprpaper, feh) and say so; an empty list is an honest answer | ⚠️ setter execution untested on live desktops |
-| WAL-5 | Actually set the desktop wallpaper, reporting which setter did it — a separate gesture from applying the palette to the lighting    | ⚠️ untested on live desktops                  |
-| WAL-6 | Slideshow: arrange a playlist from the bank and rotate on a timer **with the window closed**                                        | ✅                                            |
-| WAL-7 | On battery, the slideshow holds the current image                                                                                   | ✅ (unit-tested without a battery)            |
-| WAL-8 | The arrangement persists in its own file, rewritten on every change                                                                 | ✅                                            |
+| ID     | Requirement                                                                                                                                                                                                                                                | State                                                 |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| WAL-1  | Pick a wallpaper folder once (native dialog); remembered between runs                                                                                                                                                                                      | ✅                                                    |
+| WAL-2  | List the folder with a thumbnail and a 5-colour palette per image — deterministic OKLab splitting, never a raw path across the IPC                                                                                                                         | ✅                                                    |
+| WAL-2a | The palette is picked in one of three styles behind one factory — faithful (each cluster's mean), chromatic (greys left out), **vivid** (hues pushed to the sRGB edge at an LED-friendly lightness, the default) — and a picture with no colour stays grey | ✅ (`palette` crate, `compare` example to judge them) |
+| WAL-3  | Apply an image's palette to a group's ambience (held still — the mapping to the picture is the point)                                                                                                                                                      | ✅                                                    |
+| WAL-4  | Detect which desktop wallpaper-setter exists (GNOME, KDE, XFCE, swww, Hyprpaper, feh) and say so; an empty list is an honest answer                                                                                                                        | ⚠️ setter execution untested on live desktops         |
+| WAL-5  | Actually set the desktop wallpaper, reporting which setter did it — a separate gesture from applying the palette to the lighting                                                                                                                           | ⚠️ untested on live desktops                          |
+| WAL-6  | Slideshow: arrange a playlist from the bank and rotate on a timer **with the window closed**                                                                                                                                                               | ✅                                                    |
+| WAL-7  | On battery, the slideshow holds the current image                                                                                                                                                                                                          | ✅ (unit-tested without a battery)                    |
+| WAL-8  | The arrangement persists in its own file, rewritten on every change                                                                                                                                                                                        | ✅                                                    |
+| WAL-9  | The bank shows only what the show has not taken, a page at a time (20 / 50 / 100 per page)                                                                                                                                                                 | ✅                                                    |
+| WAL-12 | The page's configuration (when it plays, on battery, thumbnails kept, what this machine has) sits behind its own Options button, two columns wide                                                                                                          | ✅                                                    |
 
 ## 7. External control (MCP)
 
@@ -124,6 +131,12 @@ shown is what the hardware does, and what is missing says so.
 - Per-device colours driving the theme (today: the first group wins) — open design question.
 - Live refresh of achieved Hz on the cards (today: on reload) — ticket `0002`.
 - Resubscribing to hotplug after a daemon restart without relaunching — ticket `0011`.
+- Presence tracking (DEC-12): the backend would own a registry fed by the
+  initial enumeration, the hotplug signals and the sweeps, and push it as one
+  event; the tiles of absent participants would be dimmed instead of driven
+  into the void. A Twinkly streamed over UDP gives no error when it is
+  unplugged, which is why today it stays shown as if it were driven.
+- Choosing the palette style from the interface (today a constant, `vivid`).
 - Macros, on-board profiles, firmware updates: not planned.
 
 ---
