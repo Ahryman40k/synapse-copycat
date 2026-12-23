@@ -10,6 +10,7 @@
 @use '../../lib/paginator/paginator.theme' as paginator;
 @use '../../lib/swatches/swatches.theme' as swatches;
 @use '../../lib/cell-grid/cell-grid.theme' as cell-grid;
+@use '../../lib/number-field/number-field.theme' as number-field;
 @use '../../lib/panel/panel.theme' as panel;
 @use '../../lib/select/select.theme' as select;
 @use '../../lib/slider/_slider.theme.scss' as slider;
@@ -31,6 +32,7 @@
   @include paginator.apply($theme);
   @include swatches.apply($theme);
   @include cell-grid.apply($theme);
+  @include number-field.apply($theme);
   @include panel.apply($theme);
   @include select.apply($theme);
   @include slider.apply($theme);

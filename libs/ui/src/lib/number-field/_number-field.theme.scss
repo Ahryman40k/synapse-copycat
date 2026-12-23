@@ -1,0 +1,36 @@
+// Colour only — every dimension lives in number-field.scss.
+
+/// $theme is accepted for compatibility with `ui.scss`, which still passes the
+/// legacy map to the components that have not migrated yet. Unused here.
+@mixin apply($theme: null) {
+  syn-number-field {
+    color: var(--syn-on-surface);
+  }
+
+  syn-number-field .syn-number-field__label,
+  syn-number-field .syn-number-field__unit {
+    color: var(--syn-on-surface-variant);
+  }
+
+  syn-number-field .syn-number-field__input {
+    background-color: var(--syn-surface-variant);
+    color: var(--syn-on-surface);
+    border-color: color-mix(
+      in srgb,
+      var(--syn-primary) 45%,
+      var(--syn-surface-container)
+    );
+
+    &:not(:disabled):hover {
+      border-color: var(--syn-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+  }
+
+  syn-number-field.syn-number-field--disabled {
+    opacity: 0.35;
+  }
+}

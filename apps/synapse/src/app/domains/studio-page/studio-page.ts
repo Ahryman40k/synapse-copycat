@@ -16,6 +16,7 @@ import {
 import {
 	Button,
 	CellGrid,
+	NumberField,
 	Panel,
 	Select,
 	type SelectOption,
@@ -66,6 +67,7 @@ const BLENDS: readonly SelectOption[] = [
 		AmbiencePreview,
 		Button,
 		CellGrid,
+		NumberField,
 		Panel,
 		Select,
 		SliderComponent,
@@ -269,6 +271,24 @@ export class StudioPage implements OnInit {
 
 	protected layerOpacity(percent: number): void {
 		this.#studio.editLayer(this.layerIndex(), { opacity: percent / 100 });
+	}
+
+	// ── keeping time ──────────────────────────────────────────────────────
+
+	protected onKeepTime(on: boolean): void {
+		this.#studio.setTempo(on ? (this.draft().tempo ?? 120) : null);
+	}
+
+	protected onTempo(bpm: number): void {
+		this.#studio.setTempo(bpm);
+	}
+
+	protected onInTime(on: boolean): void {
+		this.#studio.setBeats(on ? (this.effect()?.beats ?? 4) : null);
+	}
+
+	protected onBeats(beats: number): void {
+		this.#studio.setBeats(beats);
 	}
 
 	// ── effects ───────────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ import {
 	type GroupStatus,
 	mockGroups,
 	provideBackendApi,
+	still,
 	unusedCommands,
 	withMock,
 } from '@synapse-copycat/backend-api';
@@ -203,5 +204,61 @@ describe('StudioPage', () => {
 		expect(
 			TestBed.inject(StudioStore).currentLayer()?.selection.shapes?.['6x22'],
 		).toEqual({ kind: 'all' });
+	});
+
+	it('keeps effects in time: the tempo writes their speeds', async () => {
+		const { user, view } = await setup();
+		const studio = TestBed.inject(StudioStore);
+		studio.setAmbience({
+			...still('#00ff00'),
+			motion: { type: 'pulse', period: 2000 },
+		});
+		await view.fixture.whenStable();
+
+		await user.click(screen.getByRole('switch', { name: 'Keep time' }));
+		expect(
+			screen.getByRole('spinbutton', { name: 'Tempo, beats per minute' }),
+		).toHaveValue(120);
+
+		await user.click(
+			screen.getByRole('switch', { name: 'In time with the tempo' }),
+		);
+		// Four beats at 120 bpm: two seconds a breath.
+		expect(studio.currentEffect()?.ambience.motion).toEqual({
+			type: 'pulse',
+			period: 2000,
+		});
+
+		fireEvent.change(
+			screen.getByRole('spinbutton', { name: 'Tempo, beats per minute' }),
+			{ target: { value: '60' } },
+		);
+		await view.fixture.whenStable();
+		expect(studio.currentEffect()?.ambience.motion).toEqual({
+			type: 'pulse',
+			period: 4000,
+		});
+	});
+
+	it('lets a speed moved by hand leave the tempo', async () => {
+		const { view } = await setup();
+		const studio = TestBed.inject(StudioStore);
+		studio.setTempo(120);
+		studio.setAmbience({
+			...still('#00ff00'),
+			motion: { type: 'pulse', period: 1000 },
+		});
+		studio.setBeats(2);
+		expect(studio.currentEffect()?.ambience.motion).toEqual({
+			type: 'pulse',
+			period: 1000,
+		});
+
+		studio.setAmbience({
+			...still('#00ff00'),
+			motion: { type: 'pulse', period: 1700 },
+		});
+		await view.fixture.whenStable();
+		expect(studio.currentEffect()?.beats).toBeNull();
 	});
 });

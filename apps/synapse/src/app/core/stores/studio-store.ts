@@ -21,6 +21,7 @@ import {
 	single,
 	still,
 } from '@synapse-copycat/backend-api';
+import { cycleSeconds, inTime } from '../models/tempo';
 
 /**
  * The studio: the composition being built, and the library it is saved to.
@@ -292,10 +293,72 @@ export const StudioStore = signalStore(
 				);
 			},
 
+			/**
+			 * The effect's ambience, from the panel. An effect keeping time
+			 * stays in time when its motion changes kind; a speed moved by hand
+			 * is a choice to leave the tempo, and the beats are let go.
+			 */
 			setAmbience(ambience: Ambience): void {
+				const tempo = store.draft().tempo;
+				effects((all) =>
+					all.map((effect, i) => {
+						if (i !== store.effect()) return effect;
+						if (!tempo || !effect.beats) return { ...effect, ambience };
+						const timed = inTime(ambience, cycleSeconds(tempo, effect.beats));
+						if (ambience.motion.type !== effect.ambience.motion.type) {
+							return { ...effect, ambience: timed };
+						}
+						return JSON.stringify(timed) === JSON.stringify(ambience)
+							? { ...effect, ambience }
+							: { ...effect, ambience, beats: null };
+					}),
+				);
+			},
+
+			/**
+			 * The composition's tempo, or none. Every effect keeping time is
+			 * rewritten at once — that is what keeping time together means.
+			 */
+			setTempo(tempo: number | null): void {
+				patchState(store, ({ draft }) => ({
+					draft: {
+						...draft,
+						tempo,
+						layers: tempo
+							? draft.layers.map((layer) => ({
+									...layer,
+									effects: layer.effects.map((effect) =>
+										effect.beats
+											? {
+													...effect,
+													ambience: inTime(
+														effect.ambience,
+														cycleSeconds(tempo, effect.beats),
+													),
+												}
+											: effect,
+									),
+								}))
+							: draft.layers,
+					},
+				}));
+			},
+
+			/** One cycle every `beats` beats for the current effect, or free. */
+			setBeats(beats: number | null): void {
+				const tempo = store.draft().tempo;
 				effects((all) =>
 					all.map((effect, i) =>
-						i === store.effect() ? { ...effect, ambience } : effect,
+						i !== store.effect()
+							? effect
+							: {
+									...effect,
+									beats,
+									ambience:
+										beats && tempo
+											? inTime(effect.ambience, cycleSeconds(tempo, beats))
+											: effect.ambience,
+								},
 					),
 				);
 			},

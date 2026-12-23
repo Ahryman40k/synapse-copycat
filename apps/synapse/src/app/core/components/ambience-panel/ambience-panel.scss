@@ -91,3 +91,8 @@ h2 {
   align-self: center;
   font-size: 0.8125rem;
 }
+
+// The exact figure sits beside its slider at its own width.
+.ambience-panel__settings > .ambience-panel__exact {
+  flex: 0 0 auto;
+}

@@ -83,6 +83,17 @@
           [disabled]="disabled()"
           (valueChange)="onPaletteDrift($event)"
         ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Palette drift, exactly"
+          [value]="palette.turnsPerSecond"
+          [min]="0"
+          [max]="4"
+          [step]="0.001"
+          unit="turns / s"
+          [disabled]="disabled()"
+          (valueChange)="exact('drift', $event)"
+        ></syn-number-field>
       </div>
     }
 
@@ -94,6 +105,17 @@
           [disabled]="disabled()"
           (valueChange)="onRainbow('turnsPerSecond', $event)"
         ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Rainbow speed, exactly"
+          [value]="rainbow.turnsPerSecond"
+          [min]="0"
+          [max]="4"
+          [step]="0.001"
+          unit="turns / s"
+          [disabled]="disabled()"
+          (valueChange)="exact('rainbow', $event)"
+        ></syn-number-field>
         <syn-slider
           ariaLabel="Rainbow spread"
           [value]="percent(rainbow.repeats)"
@@ -129,6 +151,17 @@
           [disabled]="disabled()"
           (valueChange)="onWave('lapsPerSecond', $event)"
         ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Wave speed, exactly"
+          [value]="wave.lapsPerSecond"
+          [min]="0"
+          [max]="4"
+          [step]="0.001"
+          unit="crossings / s"
+          [disabled]="disabled()"
+          (valueChange)="exact('wave', $event)"
+        ></syn-number-field>
         <syn-slider
           ariaLabel="Wave width"
           [min]="1"
@@ -170,6 +203,17 @@
           [disabled]="disabled()"
           (valueChange)="onTwinkle($event)"
         ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Twinkle length, exactly"
+          [value]="stars.twinkle / 1000"
+          [min]="0.05"
+          [max]="10"
+          [step]="0.01"
+          unit="s"
+          [disabled]="disabled()"
+          (valueChange)="exact('twinkle', $event)"
+        ></syn-number-field>
       </div>
     }
 
@@ -181,6 +225,17 @@
         [disabled]="disabled()"
         (valueChange)="onPulse($event)"
       ></syn-slider>
+      <syn-number-field
+        class="ambience-panel__exact"
+        ariaLabel="Pulse period, exactly"
+        [value]="pulseSeconds()"
+        [min]="0.05"
+        [max]="60"
+        [step]="0.01"
+        unit="s"
+        [disabled]="disabled()"
+        (valueChange)="exact('pulse', $event)"
+      ></syn-number-field>
     }
   </div>
 
@@ -227,6 +282,17 @@
           [disabled]="disabled()"
           (valueChange)="onReactionTime('key', $event)"
         ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Key fade, exactly"
+          [value]="reaction.key / 1000"
+          [min]="0"
+          [max]="10"
+          [step]="0.01"
+          unit="s"
+          [disabled]="disabled()"
+          (valueChange)="exact('key', $event)"
+        ></syn-number-field>
       </div>
 
       <div class="ambience-panel__settings">
@@ -248,6 +314,17 @@
             [disabled]="disabled()"
             (valueChange)="onSpread('speed', $event)"
           ></syn-slider>
+          <syn-number-field
+            class="ambience-panel__exact"
+            ariaLabel="Spread speed, exactly"
+            [value]="spread.speed"
+            [min]="0"
+            [max]="10"
+            [step]="0.01"
+            unit="widths / s"
+            [disabled]="disabled()"
+            (valueChange)="exact('spreadSpeed', $event)"
+          ></syn-number-field>
           <syn-slider
             ariaLabel="Spread width"
             [min]="1"
@@ -266,6 +343,17 @@
             [disabled]="disabled()"
             (valueChange)="onReactionTime('fade', $event)"
           ></syn-slider>
+          <syn-number-field
+            class="ambience-panel__exact"
+            ariaLabel="Spread fade, exactly"
+            [value]="reaction.fade / 1000"
+            [min]="0"
+            [max]="10"
+            [step]="0.01"
+            unit="s"
+            [disabled]="disabled()"
+            (valueChange)="exact('fade', $event)"
+          ></syn-number-field>
         }
       </div>
 

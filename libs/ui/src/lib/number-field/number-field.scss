@@ -1,0 +1,49 @@
+// Structure only — every colour lives in _number-field.theme.scss.
+
+:host {
+  display: inline-block;
+}
+
+.syn-number-field__control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.syn-number-field__label:empty {
+  display: none;
+}
+
+.syn-number-field__box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.syn-number-field__input {
+  box-sizing: border-box;
+  width: var(--syn-number-field-width, 6rem);
+  padding: 0.375rem 0.5rem;
+  border: 1px solid;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.syn-number-field__unit {
+  font-size: 0.85em;
+  white-space: nowrap;
+}

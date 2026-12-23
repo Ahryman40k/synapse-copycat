@@ -1,0 +1,22 @@
+<label class="syn-number-field__control">
+  <span class="syn-number-field__label"><ng-content /></span>
+  <span class="syn-number-field__box">
+    <input
+      class="syn-number-field__input"
+      type="number"
+      inputmode="decimal"
+      [value]="shown()"
+      [attr.min]="bound(min())"
+      [attr.max]="bound(max())"
+      [attr.step]="step()"
+      [disabled]="disabled()"
+      [attr.aria-label]="ariaLabel()"
+      (change)="onChange($event)"
+    />
+    @if (unit()) {
+      <span class="syn-number-field__unit" aria-hidden="true">{{
+        unit()
+      }}</span>
+    }
+  </span>
+</label>

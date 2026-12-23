@@ -110,3 +110,16 @@ h2 {
     margin-inline-end: auto;
   }
 }
+
+.studio-page__tempo,
+.studio-page__beats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.studio-page__beats {
+  display: flex;
+  margin-bottom: 0.75rem;
+}

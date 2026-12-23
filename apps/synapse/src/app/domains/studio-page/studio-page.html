@@ -52,6 +52,31 @@
     New
   </button>
 
+  <!--
+    The composition's tempo. Effects set to keep time take their speeds from
+    it, so changing it moves them all together.
+  -->
+  <span class="studio-page__tempo">
+    <syn-switch
+      labelPosition="before"
+      [checked]="!!draft().tempo"
+      (checkedChange)="onKeepTime($event)"
+    >
+      Keep time
+    </syn-switch>
+    @if (draft().tempo; as tempo) {
+      <syn-number-field
+        ariaLabel="Tempo, beats per minute"
+        [value]="tempo"
+        [min]="20"
+        [max]="300"
+        [step]="0.5"
+        unit="bpm"
+        (valueChange)="onTempo($event)"
+      ></syn-number-field>
+    }
+  </span>
+
   <span class="studio-page__give">
     <syn-select
       ariaLabel="Group to give it to"
@@ -247,6 +272,28 @@
         >
           Blend
         </syn-select>
+        @if (draft().tempo) {
+          <div class="studio-page__beats">
+            <syn-switch
+              labelPosition="before"
+              [checked]="!!effect.beats"
+              (checkedChange)="onInTime($event)"
+            >
+              In time with the tempo
+            </syn-switch>
+            @if (effect.beats; as beats) {
+              <syn-number-field
+                ariaLabel="Beats per cycle"
+                [value]="beats"
+                [min]="0.25"
+                [max]="64"
+                [step]="0.25"
+                unit="beats per cycle"
+                (valueChange)="onBeats($event)"
+              ></syn-number-field>
+            }
+          </div>
+        }
         <ambience-panel
           [ambience]="effect.ambience"
           (ambienceChange)="onAmbience($event)"

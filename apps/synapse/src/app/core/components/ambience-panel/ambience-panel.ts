@@ -18,6 +18,7 @@ import {
 	type SelectOption,
 	ColorPicker,
 	DirectionPicker,
+	NumberField,
 	Panel,
 	Select,
 	SliderComponent,
@@ -106,6 +107,17 @@ const BRIGHTNESS_SOURCES: readonly SelectOption[] = [
 	{ value: 'circadian', label: 'Follow the hour' },
 ];
 
+/** The speeds that take an exact figure beside their slider. */
+type ExactSpeed =
+	| 'drift'
+	| 'rainbow'
+	| 'wave'
+	| 'twinkle'
+	| 'pulse'
+	| 'key'
+	| 'fade'
+	| 'spreadSpeed';
+
 /** What a source starts as when it is first chosen. */
 const DEFAULTS = {
 	colour: {
@@ -147,6 +159,7 @@ const DEFAULTS = {
 		SwitchComponent,
 		ColorPicker,
 		DirectionPicker,
+		NumberField,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -445,6 +458,55 @@ export class AmbiencePanel {
 		this.#patch({
 			brightness: { ...brightness, [field]: this.#hundredth(value) },
 		});
+	}
+
+	/**
+	 * A speed typed exactly, in its own unit — turns or crossings per second,
+	 * seconds — rather than the slider's whole steps. May go past the
+	 * slider's end: the slider says roughly, this says exactly.
+	 */
+	protected exact(field: ExactSpeed, value: number): void {
+		const colour = this.colour();
+		const motion = this.motion();
+		switch (field) {
+			case 'drift':
+			case 'rainbow':
+				this.#patch({ colour: { ...colour, turnsPerSecond: value } });
+				return;
+			case 'wave':
+				if (motion.type === 'wave') {
+					this.#patch({ motion: { ...motion, lapsPerSecond: value } });
+				}
+				return;
+			case 'twinkle':
+				if (motion.type === 'starlight') {
+					this.#patch({
+						motion: { ...motion, twinkle: Math.max(50, value * 1000) },
+					});
+				}
+				return;
+			case 'pulse':
+				this.#patch({
+					motion: { type: 'pulse', period: Math.max(1, value * 1000) },
+				});
+				return;
+			case 'key':
+			case 'fade':
+				this.#patchReaction({ [field]: Math.round(value * 1000) });
+				return;
+			case 'spreadSpeed': {
+				const spread = this.travelling();
+				if (spread)
+					this.#patchReaction({ spread: { ...spread, speed: value } });
+				return;
+			}
+		}
+	}
+
+	/** The pulse's period in seconds, for its exact figure. */
+	protected pulseSeconds(): number {
+		const motion = this.motion();
+		return motion.type === 'pulse' ? motion.period / 1000 : 2;
 	}
 
 	// ── reading a source back onto a slider ───────────────────────────────────

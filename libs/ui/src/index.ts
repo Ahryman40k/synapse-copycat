@@ -8,6 +8,7 @@ export * from './lib/color-picker/color-picker';
 export * from './lib/direction-picker/direction-picker';
 export * from './lib/key-capture/key-capture';
 export * from './lib/masonry/masonry';
+export * from './lib/number-field/number-field';
 export * from './lib/paginator/paginator';
 export * from './lib/panel/panel';
 export * from './lib/select/select';

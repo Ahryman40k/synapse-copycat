@@ -1,0 +1,38 @@
+{/* number-field.mdx */}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './number-field.stories.ts';
+
+<Meta of={stories} />
+
+# NumberField
+
+An exact figure, typed — beside a slider, or alone.
+
+```html
+<syn-number-field
+  [(value)]="speed"
+  [min]="0"
+  [max]="4"
+  [step]="0.01"
+  unit="per s"
+>
+  Wave speed
+</syn-number-field>
+```
+
+<Canvas of={stories.Default} />
+
+## Settled, not typed
+
+`value` changes on Enter or when the field is left — never on each keystroke:
+"0." is not a figure anyone meant, and a running device should not be sent it
+on the way to "0.25". A figure is kept to the precision of `step`, brought
+back inside `min` and `max`, and anything that is not a number puts the last
+figure back.
+
+## A real number input
+
+Spin buttons, the arrow keys and a numeric keyboard on a phone come with it.
+The unit is shown after the field and hidden from screen readers: put it in
+the label when it matters to the meaning.

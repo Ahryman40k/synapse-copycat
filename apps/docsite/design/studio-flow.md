@@ -84,6 +84,12 @@ Today's speeds are sliders over a range. Two additions:
   in beats instead of seconds — "one crossing every 2 beats" — so layers keep
   time with each other, and changing the tempo moves them all together.
 
+**As built**: the tempo is the composition's, and "in beats" is per effect —
+one cycle every N beats, for everything running in it (a drifting palette, a
+wave, a pulse, a twinkle). The studio writes the speeds; the engine never
+hears of beats. A speed moved by hand afterwards is a choice to leave the
+tempo, and the effect lets its beats go.
+
 ## The page
 
 ```
