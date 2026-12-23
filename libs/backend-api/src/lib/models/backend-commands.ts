@@ -4,6 +4,7 @@ import type { InputStatus } from './machine';
 import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
+import type { Composition } from './composition';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
 import type { CacheSize, Listed, Slideshow, SlideshowStep } from './slideshow';
@@ -316,6 +317,40 @@ export type BackendCommands = {
 
 	remove_group: {
 		args: { id: GroupId };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	/**
+	 * Gives a group a studio composition — a copy, drawn at once by a running
+	 * group. Like other colours, it ends the group's following the show.
+	 */
+	set_group_composition: {
+		args: { id: GroupId; composition: Composition };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	// ── the studio ────────────────────────────────────────────────────────────
+	//
+	// Compositions kept by name in `compositions.json`. Nothing here is
+	// referenced by a group: giving one is a copy.
+
+	compositions: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Composition[];
+	};
+
+	/** Replaces one of the same name; refused without a name. */
+	save_composition: {
+		args: { composition: Composition };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	remove_composition: {
+		args: { name: string };
 		options: Record<string, never>;
 		returnType: null;
 	};

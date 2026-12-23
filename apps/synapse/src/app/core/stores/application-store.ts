@@ -12,6 +12,7 @@ import type {
 	Ambience,
 	Cadence,
 	CapabilityResponse,
+	Composition,
 	GroupId,
 	GroupOutcome,
 	ParticipantId,
@@ -794,6 +795,22 @@ export const ApplicationStore = signalStore(
 		): Promise<GroupOutcome> {
 			const outcome = await attempt(() =>
 				backendApi.invoke('set_group_ambience', { id, ambience }),
+			);
+			await this.getGroups();
+			return outcome;
+		},
+
+		/**
+		 * Give a group a studio composition — a copy: editing the saved one
+		 * later does not reach it. Ends its following the show, as other
+		 * colours do.
+		 */
+		async setGroupComposition(
+			id: GroupId,
+			composition: Composition,
+		): Promise<GroupOutcome> {
+			const outcome = await attempt(() =>
+				backendApi.invoke('set_group_composition', { id, composition }),
 			);
 			await this.getGroups();
 			return outcome;

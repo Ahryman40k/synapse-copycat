@@ -4,6 +4,7 @@ use crate::capability::{AnyCapabilityRequest, AnyCapabilityResponse};
 use crate::discovery::TwinklyDevice;
 use crate::razer::engine::ambience::Ambience;
 use crate::razer::engine::cadence::Cadence;
+use crate::razer::engine::composition::Composition;
 use crate::razer::engine::group::{GroupError, GroupId, GroupStatus, ParticipantId};
 use crate::wallpapers::WallpaperSetter;
 use openrazer::{
@@ -369,6 +370,53 @@ pub async fn set_group_ambience(
     state.set_group_ambience(id, ambience).await?;
 
     if recoloured && service.release(id).await {
+        announce(&app, &service).await;
+    }
+    Ok(())
+}
+
+// ── the studio ──────────────────────────────────────────────────────────────
+
+/// The compositions saved in the studio, in the order they were first saved.
+#[tauri::command]
+pub async fn compositions(
+    library: State<'_, crate::studio::Library>,
+) -> Result<Vec<Composition>, String> {
+    Ok(library.list().await)
+}
+
+/// Saves a composition under its name, replacing one of the same name.
+#[tauri::command]
+pub async fn save_composition(
+    composition: Composition,
+    library: State<'_, crate::studio::Library>,
+) -> Result<(), String> {
+    library.save(composition).await
+}
+
+#[tauri::command]
+pub async fn remove_composition(
+    name: String,
+    library: State<'_, crate::studio::Library>,
+) -> Result<(), String> {
+    library.remove(&name).await
+}
+
+/// Gives a group a composition — a copy: editing the saved one later does not
+/// reach it.
+///
+/// ⚠️ Like other colours (`set_group_ambience`), it ends the group's following
+/// the show: the next picture would otherwise paint over it.
+#[tauri::command]
+pub async fn set_group_composition(
+    id: GroupId,
+    composition: Composition,
+    state: State<'_, RazerState>,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    app: tauri::AppHandle,
+) -> Result<(), GroupError> {
+    state.set_group_composition(id, composition).await?;
+    if service.release(id).await {
         announce(&app, &service).await;
     }
     Ok(())

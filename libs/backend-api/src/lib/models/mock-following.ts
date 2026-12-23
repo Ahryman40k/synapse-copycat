@@ -35,6 +35,7 @@ async function answer<T>(entry: unknown, args: unknown): Promise<T> {
  */
 export function withShowFollowing(mock: Mock): Mock {
 	const setAmbience = mock.set_group_ambience;
+	const setComposition = mock.set_group_composition;
 	return {
 		...mock,
 		set_group_ambience: async (args) => {
@@ -54,6 +55,20 @@ export function withShowFollowing(mock: Mock): Mock {
 						},
 					});
 				}
+			}
+			return result;
+		},
+		// A composition replaces the colours whatever they were.
+		set_group_composition: async (args) => {
+			const result = await answer<null>(setComposition, args);
+			const show = await answer<Slideshow>(mock.slideshow, {});
+			if (show.targets.includes(args.id)) {
+				await answer(mock.set_slideshow, {
+					show: {
+						...show,
+						targets: show.targets.filter((id) => id !== args.id),
+					},
+				});
 			}
 			return result;
 		},

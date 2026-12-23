@@ -1,4 +1,5 @@
 import { still } from './ambience';
+import { leadOf } from './composition';
 import type { Mock } from './mock';
 import type { Group, GroupError, GroupStatus, ParticipantId } from './group';
 
@@ -30,6 +31,7 @@ export function mockGroups(
 	| 'rename_group'
 	| 'set_group_members'
 	| 'set_group_ambience'
+	| 'set_group_composition'
 	| 'set_group_cadence'
 	| 'start_group'
 	| 'stop_group'
@@ -130,7 +132,16 @@ export function mockGroups(
 			return update(id, { members });
 		},
 
-		set_group_ambience: ({ id, ambience }) => update(id, { ambience }),
+		// Editing the card's ambience goes back to one, as the backend does.
+		set_group_ambience: ({ id, ambience }) =>
+			update(id, { ambience, composition: null }),
+
+		// A copy; its lead speaks for the group.
+		set_group_composition: ({ id, composition }) =>
+			update(id, {
+				composition,
+				ambience: leadOf(composition) ?? find(id).ambience,
+			}),
 
 		set_group_cadence: ({ id, cadence }) => update(id, { cadence }),
 

@@ -5,6 +5,7 @@ use tokio::sync::Mutex;
 use crate::capability::{TwinklyPool, TWINKLY_CATALOGUE};
 use crate::razer::engine::ambience::{Ambience, ColourSource, PaletteOrigin};
 use crate::razer::engine::cadence::Cadence;
+use crate::razer::engine::composition::Composition;
 use crate::razer::engine::frame::Rgb;
 use crate::razer::engine::group::{Conductor, GroupError, GroupId, GroupStatus, ParticipantId};
 use crate::razer::persistence;
@@ -307,6 +308,17 @@ impl RazerState {
         ambience: Ambience,
     ) -> Result<(), GroupError> {
         self.with_groups(|conductor| conductor.set_ambience(id, ambience))
+            .await
+    }
+
+    /// Give a group a composition from the studio — a copy, drawn at once
+    /// by a running group.
+    pub async fn set_group_composition(
+        &self,
+        id: GroupId,
+        composition: Composition,
+    ) -> Result<(), GroupError> {
+        self.with_groups(|conductor| conductor.set_composition(id, composition))
             .await
     }
 

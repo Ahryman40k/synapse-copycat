@@ -6,6 +6,7 @@ mod lifecycle;
 mod mcp;
 pub mod razer;
 pub mod slideshow;
+mod studio;
 mod wallpapers;
 mod watch;
 
@@ -59,6 +60,7 @@ pub fn run() {
         })
         .manage(state)
         .manage(slideshow)
+        .manage(studio::Library::load())
         .manage(watch::TwinklyWatch::default())
         // The folder picker is the one native dialog this application needs.
         // `dialog:allow-open` in the capability, and nothing else — a save
@@ -96,6 +98,11 @@ pub fn run() {
             commands::start_group,
             commands::stop_group,
             commands::remove_group,
+            // ── the studio ──
+            commands::compositions,
+            commands::save_composition,
+            commands::remove_composition,
+            commands::set_group_composition,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

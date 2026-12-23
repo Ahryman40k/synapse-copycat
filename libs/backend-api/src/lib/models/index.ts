@@ -14,6 +14,7 @@ export * from './mock-following';
 export * from './mock-groups';
 export * from './mock-wallpapers';
 export * from './mock-slideshow';
+export * from './mock-studio';
 export * from './mock-twinkly';
 export * from './twinkly';
 export * from './validate';

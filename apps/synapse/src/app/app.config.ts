@@ -10,6 +10,7 @@ import {
 	type Mock,
 	mockGroups,
 	mockSlideshow,
+	mockStudio,
 	withShowFollowing,
 	mockTwinkly,
 	mockWallpapers,
@@ -210,6 +211,9 @@ export function makeAppConfig(config: Config) {
 				// what the browser path is for; the rotation is the backend's
 				// to prove against the fake daemon.
 				...mockSlideshow(),
+
+				// The studio's library, in memory: kept by name, gone on reload.
+				...mockStudio(),
 			} satisfies Mock)
 		: undefined;
 
