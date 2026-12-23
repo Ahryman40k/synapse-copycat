@@ -12,31 +12,85 @@ h1 {
 }
 
 h2 {
-  margin: 0;
+  margin: 0 0 0.5rem;
   font-size: 1rem;
   text-transform: uppercase;
 }
 
 .studio-page__lead {
-  margin: 0 0 1.5rem;
-  max-width: 44rem;
+  margin: 0 0 1rem;
+  max-width: 48rem;
 }
 
-// The preview takes the room; the controls sit beside it where there is width
-// for both, and under it where there is not.
+// One line of verbs over the work: name, save, open, start over, give.
+.studio-page__bar {
+  // A panel is a column by default; this one is a line of verbs.
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.studio-page__name {
+  min-width: 14rem;
+}
+
+.studio-page__give {
+  display: inline-flex;
+  align-items: end;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.studio-page__status {
+  flex-basis: 100%;
+  margin: 0;
+  min-height: 1.2em;
+}
+
+// The stacks on the left, narrow; the bench — preview and settings — wide.
 .studio-page__work {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  grid-template-columns: minmax(14rem, 20rem) 1fr;
   gap: 1rem;
   align-items: start;
+
+  @media (max-width: 52rem) {
+    grid-template-columns: 1fr;
+  }
 }
 
-.studio-page__scope {
-  max-width: 44rem;
-  margin-bottom: 1.5rem;
+.studio-page__stacks,
+.studio-page__bench {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 }
 
-.studio-page__pending {
-  margin-top: 1.5rem;
-  max-width: 44rem;
+.studio-page__shape {
+  margin-bottom: 0.75rem;
+}
+
+.studio-page__layer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+
+  h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+.studio-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.studio-page__effect > syn-select {
+  display: block;
+  margin-bottom: 0.75rem;
 }

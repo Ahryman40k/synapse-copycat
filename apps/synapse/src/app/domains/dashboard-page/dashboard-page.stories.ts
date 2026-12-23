@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { Component, inject, signal } from '@angular/core';
 import {
 	type Mock,
@@ -161,6 +162,7 @@ export const Default: Story = {
 	decorators: [
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(
 					withMock(backend(['XX0000000088', 'XX0000000226', 'XX0000000C02'])),
 				),
@@ -190,6 +192,7 @@ export const LevelCards: Story = {
 	decorators: [
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(
 					withMock(backend(['XX0000000088', 'XX0000000226', 'XX0000000C02'])),
 				),
@@ -248,6 +251,7 @@ export const Wrapping: Story = {
 		),
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(withMock(backend(['XX0000000088', 'XX0000000226']))),
 			],
 		}),
@@ -307,6 +311,7 @@ export const Capped: Story = {
 		),
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(withMock(backend(['XX0000000088', 'XX0000000226']))),
 			],
 		}),
@@ -348,7 +353,7 @@ export const Capped: Story = {
 export const NoGroups: Story = {
 	decorators: [
 		applicationConfig({
-			providers: [provideBackendApi(withMock(backend([])))],
+			providers: [provideRouter([]), provideBackendApi(withMock(backend([])))],
 		}),
 	],
 	play: async ({ canvasElement }) => {
@@ -373,6 +378,7 @@ export const CreatingAGroup: Story = {
 	decorators: [
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(withMock(backend(['XX0000000088', 'XX0000000226']))),
 			],
 		}),
@@ -429,6 +435,7 @@ export const Releasing: Story = {
 	decorators: [
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(withMock(backend(['XX0000000088', 'XX0000000226']))),
 			],
 		}),
@@ -461,7 +468,10 @@ export const Tuning: Story = {
 	name: 'Renaming and pacing a group',
 	decorators: [
 		applicationConfig({
-			providers: [provideBackendApi(withMock(backend(['XX0000000088'])))],
+			providers: [
+				provideRouter([]),
+				provideBackendApi(withMock(backend(['XX0000000088']))),
+			],
 		}),
 	],
 	play: async ({ canvasElement }) => {
@@ -501,6 +511,7 @@ export const Dragging: Story = {
 	decorators: [
 		applicationConfig({
 			providers: [
+				provideRouter([]),
 				provideBackendApi(withMock(backend(['XX0000000088', 'XX0000000226']))),
 			],
 		}),

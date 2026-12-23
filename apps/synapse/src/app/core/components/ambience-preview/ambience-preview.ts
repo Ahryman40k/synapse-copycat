@@ -11,9 +11,12 @@ import {
 import {
 	type Ambience,
 	at,
-	composeMatrix,
+	type Composition,
+	composeLayers,
 	lasts,
 	type Press,
+	single,
+	still,
 	type Struck,
 } from '@synapse-copycat/backend-api';
 import { keyPosition } from '../../models/key-matrix';
@@ -47,7 +50,29 @@ import { keyPosition } from '../../models/key-matrix';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AmbiencePreview {
-	readonly ambience = input.required<Ambience>();
+	/** One ambience — what a group card shows. */
+	readonly ambience = input<Ambience | undefined>(undefined);
+
+	/**
+	 * Layers from the studio, drawn instead of `ambience` when given — what a
+	 * group holding a composition, and the studio itself, show.
+	 */
+	readonly composition = input<Composition | null | undefined>(undefined);
+
+	/** What is drawn: the composition, or the ambience as one. */
+	protected readonly drawn = computed(
+		() => this.composition() ?? single(this.ambience() ?? still('#000000')),
+	);
+
+	/** How long a press matters for, the longest of the reactions in it. */
+	readonly #lasts = computed(() => {
+		const reactions = this.drawn()
+			.layers.filter((layer) => layer.visible)
+			.flatMap((layer) => layer.effects)
+			.map((effect) => effect.ambience.reaction)
+			.filter((reaction) => !!reaction);
+		return reactions.length ? Math.max(...reactions.map(lasts)) : null;
+	});
 
 	/** How many cells to draw. Not a device's width — a legible one. */
 	readonly columns = input(24);
@@ -71,16 +96,16 @@ export class AmbiencePreview {
 	readonly #presses = signal<readonly { struck: Struck; at: number }[]>([]);
 
 	protected readonly cells = computed(() => {
-		const ambience = this.ambience();
 		const now = this.seconds();
-		const reaction = ambience.reaction;
-		const presses: Press[] = reaction
-			? this.#presses()
-					.map(({ struck, at: when }) => ({ struck, age: now - when }))
-					.filter(({ age }) => age >= 0 && age <= lasts(reaction))
-			: [];
-		return composeMatrix(
-			ambience,
+		const lasting = this.#lasts();
+		const presses: Press[] =
+			lasting !== null
+				? this.#presses()
+						.map(({ struck, at: when }) => ({ struck, age: now - when }))
+						.filter(({ age }) => age >= 0 && age <= lasting)
+				: [];
+		return composeLayers(
+			this.drawn(),
 			this.rows(),
 			this.columns(),
 			at(now),
@@ -95,7 +120,7 @@ export class AmbiencePreview {
 	 * on a strip, the whole strip answers.
 	 */
 	protected onKey(event: KeyboardEvent): void {
-		if (!this.ambience().reaction || event.repeat) return;
+		if (this.#lasts() === null || event.repeat) return;
 		const place = this.rows() >= 6 ? keyPosition(event.code) : undefined;
 		this.#press(
 			place
@@ -106,7 +131,7 @@ export class AmbiencePreview {
 
 	/** A click on the preview is a click on a mouse: the whole device. */
 	protected onClick(): void {
-		if (this.ambience().reaction) this.#press({ kind: 'whole' });
+		if (this.#lasts() !== null) this.#press({ kind: 'whole' });
 	}
 
 	#press(struck: Struck): void {

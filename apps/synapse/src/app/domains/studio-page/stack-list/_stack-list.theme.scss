@@ -1,0 +1,13 @@
+// Colour only — every dimension lives in stack-list.scss.
+
+@mixin apply($theme: null) {
+  stack-list .stack-list__row--selected {
+    border-color: var(--syn-primary);
+    background-color: var(--syn-surface-variant);
+  }
+
+  stack-list .stack-list__grip,
+  stack-list .stack-list__eye {
+    color: var(--syn-on-surface-variant);
+  }
+}

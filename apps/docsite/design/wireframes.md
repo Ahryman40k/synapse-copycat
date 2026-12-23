@@ -322,30 +322,29 @@ without duplicating the explanation.
 ## Effect studio {#studio}
 
 ```
-┌───────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────┐
 │ Effect studio                                                │
-│ Author a colour source and add it to the list. …             │
-│                                                                │
-│ ┌ COLOUR ONLY ───────────────────────────────────────────┐  │
-│ │ An effect here decides colour and nothing else. …        │  │
-│ └────────────────────────────────────────────────────────────┘  │
-│                                                                │
-│ ┌ PREVIEW ─────────────────┐   ┌ AMBIENCE (same panel) ──┐   │
-│ │ (60-column live strip)    │   │ Colour / Motion /        │   │
-│ └───────────────────────────┘   │ Brightness                │   │
-│                                    └───────────────────────────┘   │
-│                                                                │
-│ ┌ NOT YET ───────────────────────────────────────────────┐  │
-│ │ What is above is a bench, not the studio. …               │  │
-│ └────────────────────────────────────────────────────────────┘  │
-└───────────────────────────────────────────────────────────┘
+│ Build a composition: layers, each stacking effects. …        │
+│ ┌──────────────────────────────────────────────────────────┐ │
+│ │ Name [Night desk ]  [Save]  Open [▾]  [New]  Give to [▾] [Give] │
+│ │ Saved Night desk.                                          │ │
+│ └──────────────────────────────────────────────────────────┘ │
+│ ┌ LAYERS ─────────────┐  ┌ PREVIEW  On [Keyboard 6×22 ▾] ──┐ │
+│ │ ⠿ ◉ WASD glow    ✕ │  │ (the composition, running)       │ │
+│ │ ⠿ ◉ Ambience     ✕ │  └──────────────────────────────────┘ │
+│ │ [+ Layer]           │  ┌ LAYER ───────────────────────────┐ │
+│ └─────────────────────┘  │ name · blend · opacity            │ │
+│ ┌ EFFECTS OF WASD ────┐  └──────────────────────────────────┘ │
+│ │ ⠿ 2. #ff0000 · still│  ┌ EFFECT 2 ────────────────────────┐ │
+│ │ ⠿ 1. Rainbow · wave │  │ blend · the ambience panel        │ │
+│ │ [+ Effect]          │  └──────────────────────────────────┘ │
+│ └─────────────────────┘                                        │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-**Matches**: exactly, and it is the one page in the product framed entirely
-around a future capability with no attempt to pretend otherwise — the
-pattern the per-device dialog above should be copying, not a gap.
-
-**Diverges**: none found.
+**As built** (2026-12-22): see [the effect studio](/design/studio-flow).
+Stacks are listed top first; the grip is a button that takes ↑ and ↓. The
+selection of LEDs per layer is drawn on the preview (step 4).
 
 ---
 

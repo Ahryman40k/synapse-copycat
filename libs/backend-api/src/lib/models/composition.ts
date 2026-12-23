@@ -202,6 +202,29 @@ export function composeLayers(
 	tick: Tick,
 	presses: readonly Press[] = [],
 ): string[][] {
+	// The common case — a plain ambience — drawn without blending a pixel:
+	// every group card runs this sixty times a second.
+	const [only, ...rest] = composition.layers;
+	if (
+		only &&
+		rest.length === 0 &&
+		only.visible &&
+		only.opacity >= 1 &&
+		only.effects.length === 1 &&
+		only.effects[0]?.blend !== 'multiply' &&
+		maskOf(only.selection, rows, columns)?.every(Boolean)
+	) {
+		const [effect] = only.effects;
+		if (
+			effect &&
+			(only.blend === 'over' ||
+				only.blend === 'lighter' ||
+				only.blend === 'add')
+		) {
+			return composeMatrix(effect.ambience, rows, columns, tick, presses);
+		}
+	}
+
 	const frame = Array.from({ length: rows }, () => Array(columns).fill(BLACK));
 	for (const layer of composition.layers) {
 		if (!layer.visible || layer.effects.length === 0 || layer.opacity <= 0) {

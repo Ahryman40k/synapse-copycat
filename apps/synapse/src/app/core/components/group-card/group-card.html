@@ -134,6 +134,7 @@
   <!-- A keyboard's proportions: enough rows to see a wave go up or across. -->
   <ambience-preview
     [ambience]="ambience()"
+    [composition]="group().composition"
     [rows]="6"
     [ariaLabel]="group().name + ' preview'"
   ></ambience-preview>
@@ -150,6 +151,26 @@
     </summary>
 
     <div class="group-card__settings-body">
+      <!--
+        A composition from the studio is edited there. The ambience below is
+        still offered, and choosing one is choosing to go back to one.
+      -->
+      @if (group().composition; as composition) {
+        <p class="group-card__composition">
+          Composed in the studio — {{ layerCount() }}.
+          <a routerLink="/studio" [queryParams]="{ group: group().id }">
+            Open it in the studio
+          </a>
+          · Changing the ambience below goes back to a single one.
+        </p>
+      } @else {
+        <p class="group-card__composition">
+          <a routerLink="/studio" [queryParams]="{ group: group().id }">
+            Build on it in the studio
+          </a>
+        </p>
+      }
+
       <!--
         A request, not a promise: a device that cannot afford the rate skips
         ticks of its own accord rather than slowing the group, which is what

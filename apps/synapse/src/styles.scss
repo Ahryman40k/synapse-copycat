@@ -6,6 +6,8 @@
 @use '../../../libs/ui/src/styles/_theming.scss' as theme;
 @use '../src/app/domains/dashboard-page/_dashboard-page.theme.scss' as dashboard;
 @use '../src/app/domains/studio-page/_studio-page.theme.scss' as studio-page;
+@use '../src/app/domains/studio-page/stack-list/_stack-list.theme.scss' as
+  stack-list;
 @use '../src/app/domains/backgrounds-page/_backgrounds-page.theme.scss' as
   backgrounds-page;
 @use '../src/app/appbar/_appbar.theme.scss' as appbar;
@@ -112,6 +114,7 @@ $theme-dark: theme.create-theme-dark(
   @include theme.apply($theme-dark);
   @include dashboard.apply($theme-dark);
   @include studio-page.apply($theme-dark);
+  @include stack-list.apply($theme-dark);
   @include backgrounds-page.apply($theme-dark);
   @include appbar.apply($theme-dark);
   @include pagebar.apply($theme-dark);

@@ -3,7 +3,12 @@ import type {
 	Device,
 	GroupStatus,
 } from '@synapse-copycat/backend-api';
-import { rainbowColour, still } from '@synapse-copycat/backend-api';
+import {
+	effectOf,
+	rainbowColour,
+	single,
+	still,
+} from '@synapse-copycat/backend-api';
 import {
 	applicationConfig,
 	componentWrapperDecorator,
@@ -21,6 +26,8 @@ const meta: Meta<GroupCard> = {
 	component: GroupCard,
 	title: 'Synapse application / Components / group card',
 	decorators: [
+		// The links to the studio and the show need a router.
+		applicationConfig({ providers: [provideRouter([])] }),
 		componentWrapperDecorator(
 			(story) => `<div style="padding:1rem; max-width:34rem">${story}</div>`,
 		),
@@ -166,6 +173,61 @@ export const FollowsTheShow: Story = {
 		await expect(
 			canvas.getByRole('link', { name: 'the show' }).getAttribute('href'),
 		).toMatch(/backgrounds$/);
+	},
+};
+
+/**
+ * Given a composition in the studio: the card names it and draws it, and
+ * sends its editing back there. The ambience panel stays, and choosing one is
+ * choosing to go back to a single ambience.
+ */
+export const Composed: Story = {
+	name: 'Holding a composition',
+	args: {
+		status: {
+			...desk,
+			group: {
+				...desk.group,
+				composition: {
+					...single(desk.group.ambience, 'Night desk'),
+					layers: [
+						...single(desk.group.ambience).layers,
+						{
+							name: 'WASD',
+							visible: true,
+							blend: 'over',
+							opacity: 1,
+							selection: {
+								shapes: {
+									'6x24': {
+										kind: 'cells',
+										cells: [
+											[2, 2],
+											[3, 1],
+											[3, 2],
+											[3, 3],
+										],
+									},
+								},
+								otherwise: false,
+							},
+							effects: [effectOf(still('#ff0000'))],
+						},
+					],
+				},
+			},
+		},
+		catalogue: CATALOGUE,
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByText('«Night desk» · 2 layers')).toBeVisible();
+		await userEvent.click(canvas.getByText('«Night desk» · 2 layers'));
+		await expect(
+			canvas
+				.getByRole('link', { name: 'Open it in the studio' })
+				.getAttribute('href'),
+		).toMatch(/studio\?group=0$/);
 	},
 };
 

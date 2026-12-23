@@ -20,8 +20,13 @@
 
   group-card h3,
   group-card .group-card__summary,
+  group-card .group-card__composition,
   group-card .group-card__none {
     color: var(--syn-on-surface-variant);
+  }
+
+  group-card .group-card__composition a {
+    color: var(--syn-primary);
   }
 
   group-card .group-card__settings summary::before {

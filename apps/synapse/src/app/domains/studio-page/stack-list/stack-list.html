@@ -1,0 +1,83 @@
+<ol
+  class="stack-list__rows"
+  cdkDropList
+  [attr.aria-label]="noun() + 's, top first'"
+  (cdkDropListDropped)="dropped($event)"
+>
+  @for (row of rows(); track row.index) {
+    <li
+      class="stack-list__row"
+      cdkDrag
+      [class.stack-list__row--selected]="row.index === selected()"
+      [class.stack-list__row--hidden]="row.visible === false"
+    >
+      <button
+        type="button"
+        class="stack-list__grip"
+        cdkDragHandle
+        [attr.data-index]="row.index"
+        [attr.aria-label]="
+          'Move ' +
+          row.name +
+          ', ' +
+          noun() +
+          ' ' +
+          (row.index + 1) +
+          ' of ' +
+          items().length
+        "
+        aria-describedby="stack-list-keys"
+        (keydown)="onGripKey($event, row.index)"
+      >
+        ⠿
+      </button>
+
+      @if (row.visible !== undefined) {
+        <button
+          type="button"
+          class="stack-list__eye"
+          [attr.aria-label]="'Show ' + row.name"
+          [attr.aria-pressed]="row.visible"
+          (click)="visibility.emit(row.index)"
+        >
+          {{ row.visible ? '◉' : '○' }}
+        </button>
+      }
+
+      <button
+        type="button"
+        class="stack-list__name"
+        [attr.aria-current]="row.index === selected() ? 'true' : null"
+        (click)="choose.emit(row.index)"
+      >
+        {{ row.name }}
+      </button>
+
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        class="stack-list__remove"
+        [disabled]="items().length === 1"
+        [attr.aria-label]="'Remove ' + row.name"
+        (click)="remove.emit(row.index)"
+      >
+        ✕
+      </button>
+    </li>
+  }
+</ol>
+
+<button
+  syn-button
+  variant="secondary"
+  type="button"
+  class="stack-list__add"
+  (click)="add.emit()"
+>
+  + {{ noun() === 'layer' ? 'Layer' : 'Effect' }}
+</button>
+
+<p id="stack-list-keys" class="cdk-visually-hidden">
+  Drag by the grip, or focus the grip and use the up and down arrow keys.
+</p>

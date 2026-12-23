@@ -1,56 +1,189 @@
 <h1>Effect studio</h1>
 
 <p class="studio-page__lead">
-  Author a colour source and add it to the list. There are three built in — one
-  colour, a rainbow, a palette — and what is built here becomes another choice
-  on any group card.
+  Build a composition: layers, each landing on what is beneath it, each stacking
+  effects — an effect is an ambience, the colour, motion, brightness and
+  reaction a group card already offers. Save it by name, and give it to a group.
 </p>
 
-<syn-panel class="studio-page__scope">
-  <h2>Colour only</h2>
-  <p>
-    An effect here decides colour and nothing else. That is not a limitation: it
-    means the source composes with every motion and every brightness that exists
-    — and with the ones added later — without knowing about any of them. An
-    effect that decided all three would be a fourth kind of thing that only
-    works on its own.
+<syn-panel class="studio-page__bar">
+  <syn-text-field
+    class="studio-page__name"
+    placeholder="Night desk"
+    [value]="draft().name"
+    (valueChange)="rename($event)"
+  >
+    Name
+  </syn-text-field>
+
+  <button
+    syn-button
+    type="button"
+    [disabled]="!named()"
+    [attr.title]="named() ? null : 'Name it to save it'"
+    (click)="save()"
+  >
+    Save
+  </button>
+
+  @if (saved()) {
+    <button
+      syn-button
+      variant="ghost"
+      type="button"
+      [attr.aria-label]="'Remove ' + draft().name + ' from the library'"
+      (click)="removeSaved()"
+    >
+      Remove from the library
+    </button>
+  }
+
+  <syn-select
+    ariaLabel="Open a saved composition"
+    [options]="library()"
+    [disabled]="library().length === 0"
+    [value]="undefined"
+    (valueChange)="open($event)"
+  >
+    Open
+  </syn-select>
+
+  <button syn-button variant="secondary" type="button" (click)="startOver()">
+    New
+  </button>
+
+  <span class="studio-page__give">
+    <syn-select
+      ariaLabel="Group to give it to"
+      [options]="groups()"
+      [disabled]="groups().length === 0"
+      [value]="target()"
+      (valueChange)="chosenTarget.set($event)"
+    >
+      Give to
+    </syn-select>
+    <button
+      syn-button
+      variant="secondary"
+      type="button"
+      [disabled]="!target()"
+      (click)="give()"
+    >
+      Give
+    </button>
+  </span>
+
+  <p class="studio-page__status" role="status">
+    @if (problem()) {
+      <span class="studio-page__problem">{{ problem() }}</span>
+    } @else {
+      {{ status() }}
+    }
   </p>
 </syn-panel>
 
 <div class="studio-page__work">
-  <syn-panel>
-    <h2>Preview</h2>
-    <!--
-      Wider than a card's, and running rather than frozen: judging a source
-      against a motion is the reason to be on this page rather than on the
-      dashboard.
-    -->
-    <ambience-preview
-      class="studio-page__preview"
-      [ambience]="ambience()"
-      [rows]="9"
-      [columns]="60"
-      ariaLabel="The ambience being built"
-    ></ambience-preview>
-  </syn-panel>
+  <div class="studio-page__stacks">
+    <syn-panel>
+      <h2 id="studio-layers">Layers</h2>
+      <stack-list
+        aria-labelledby="studio-layers"
+        noun="layer"
+        [items]="layers()"
+        [selected]="layerIndex()"
+        (choose)="chooseLayer($event)"
+        (add)="addLayer()"
+        (remove)="removeLayer($event)"
+        (move)="moveLayer($event)"
+        (visibility)="toggleLayer($event)"
+      ></stack-list>
+    </syn-panel>
 
-  <ambience-panel
-    [ambience]="ambience()"
-    (ambienceChange)="onAmbience($event)"
-  ></ambience-panel>
+    @if (layer(); as layer) {
+      <syn-panel>
+        <h2>Effects of {{ layer.name }}</h2>
+        <stack-list
+          noun="effect"
+          [items]="effects()"
+          [selected]="effectIndex()"
+          (choose)="chooseEffect($event)"
+          (add)="addEffect()"
+          (remove)="removeEffect($event)"
+          (move)="moveEffect($event)"
+        ></stack-list>
+      </syn-panel>
+    }
+  </div>
+
+  <div class="studio-page__bench">
+    <syn-panel>
+      <h2>Preview</h2>
+      <syn-select
+        class="studio-page__shape"
+        ariaLabel="Preview on"
+        [options]="shapes"
+        [(value)]="shape"
+      >
+        On
+      </syn-select>
+      <!--
+        Running rather than frozen: judging a layer against a motion is the
+        reason to be here. On a keyboard the computer's keys light their own
+        place, so a reaction can be tried with nothing plugged in.
+      -->
+      <ambience-preview
+        class="studio-page__preview"
+        [composition]="draft()"
+        [rows]="geometry().rows"
+        [columns]="geometry().columns"
+        ariaLabel="The composition being built"
+      ></ambience-preview>
+    </syn-panel>
+
+    @if (layer(); as layer) {
+      <syn-panel class="studio-page__layer">
+        <h2>Layer</h2>
+        <syn-text-field [value]="layer.name" (committed)="renameLayer($event)">
+          Layer name
+        </syn-text-field>
+        <syn-select
+          ariaLabel="How the layer lands on what is beneath"
+          [options]="blends"
+          [value]="layer.blend"
+          (valueChange)="layerBlend($event)"
+        >
+          Blend
+        </syn-select>
+        <div class="studio-page__field">
+          <span>Opacity {{ (layer.opacity * 100).toFixed(0) }}%</span>
+          <syn-slider
+            [min]="0"
+            [max]="100"
+            [step]="1"
+            ariaLabel="Layer opacity"
+            [value]="layer.opacity * 100"
+            (valueChange)="layerOpacity($event)"
+          ></syn-slider>
+        </div>
+      </syn-panel>
+    }
+
+    @if (effect(); as effect) {
+      <syn-panel class="studio-page__effect">
+        <h2>Effect {{ effectIndex() + 1 }}</h2>
+        <syn-select
+          ariaLabel="How the effect lands on the effects beneath it"
+          [options]="blends"
+          [value]="effect.blend"
+          (valueChange)="effectBlend($event)"
+        >
+          Blend
+        </syn-select>
+        <ambience-panel
+          [ambience]="effect.ambience"
+          (ambienceChange)="onAmbience($event)"
+        ></ambience-panel>
+      </syn-panel>
+    }
+  </div>
 </div>
-
-<!--
-  Said on the page, not only in a commit message. A workspace that quietly
-  forgets what was made in it is worse than one that says it will.
--->
-<syn-panel class="studio-page__pending">
-  <h2>Not yet</h2>
-  <p>
-    What is above is a bench, not the studio: the three existing channels, shown
-    at a size where a wave can be judged. Authoring needs a way to express a
-    source beyond the built-in ones, and somewhere for the backend to keep it.
-    Neither exists, and a save button that forgets on the next restart would be
-    worse than this paragraph.
-  </p>
-</syn-panel>

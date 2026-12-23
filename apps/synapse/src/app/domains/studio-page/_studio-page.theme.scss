@@ -9,8 +9,11 @@
   }
 
   studio-page .studio-page__lead,
-  studio-page .studio-page__scope p,
-  studio-page .studio-page__pending p {
+  studio-page .studio-page__status {
     color: var(--syn-on-surface-variant);
+  }
+
+  studio-page .studio-page__problem {
+    color: var(--syn-error);
   }
 }

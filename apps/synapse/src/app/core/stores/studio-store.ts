@@ -1,29 +1,110 @@
-import { inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { moveItemInArray } from '@angular/cdk/drag-drop';
+import { computed, inject } from '@angular/core';
 import {
+	patchState,
+	signalStore,
+	withComputed,
+	withMethods,
+	withState,
+} from '@ngrx/signals';
+import {
+	type Ambience,
 	BackendApi,
+	type Blend,
 	Composition,
+	type Effect,
+	effectOf,
+	everything,
+	type Layer,
 	parsedList,
+	single,
+	still,
 } from '@synapse-copycat/backend-api';
 
 /**
- * The studio's library: the compositions saved by name.
+ * The studio: the composition being built, and the library it is saved to.
  *
  * **Its own store**, like the wallpapers': what is saved in the studio is not
  * application state the dashboard needs, and a group holds a copy of what it
  * was given, never a reference into this list.
+ *
+ * The draft lives here rather than in the page so that leaving the studio
+ * for the dashboard and coming back finds the work where it was left.
  */
 type StudioState = {
 	library: Composition[];
 	/** What the last save or removal refused with, if it did. */
 	problem: string | null;
+	draft: Composition;
+	/** Index into `draft.layers` — bottom is 0. */
+	layer: number;
+	/** Index into that layer's effects — bottom is 0. */
+	effect: number;
 };
+
+const clamp = (index: number, length: number) =>
+	Math.max(0, Math.min(index, length - 1));
+
+/** What a new composition starts as: one layer, one effect, everywhere. */
+export const freshDraft = (): Composition => single(still('#00ff00'), '');
 
 export const StudioStore = signalStore(
 	{ providedIn: 'root' },
-	withState<StudioState>({ library: [], problem: null }),
-	withMethods((store, backendApi = inject(BackendApi)) => ({
-		async getLibrary(): Promise<Composition[]> {
+	withState<StudioState>({
+		library: [],
+		problem: null,
+		draft: freshDraft(),
+		layer: 0,
+		effect: 0,
+	}),
+	withComputed((store) => ({
+		currentLayer: computed<Layer | undefined>(
+			() => store.draft().layers[store.layer()],
+		),
+		currentEffect: computed<Effect | undefined>(
+			() => store.draft().layers[store.layer()]?.effects[store.effect()],
+		),
+		/** Whether the draft's name is one the library already holds. */
+		saved: computed(() =>
+			store.library().some((kept) => kept.name === store.draft().name),
+		),
+	})),
+	withMethods((store, backendApi = inject(BackendApi)) => {
+		/** Replaces the draft's layers through `change`, keeping the rest. */
+		const layers = (change: (layers: Layer[]) => Layer[]) =>
+			patchState(store, ({ draft }) => ({
+				draft: { ...draft, layers: change([...draft.layers]) },
+			}));
+
+		/** Edits one layer, by index. */
+		const editLayer = (index: number, change: (layer: Layer) => Layer) =>
+			layers((all) =>
+				all.map((layer, i) => (i === index ? change(layer) : layer)),
+			);
+
+		/** Edits the current layer's effects. */
+		const effects = (change: (effects: Effect[]) => Effect[]) =>
+			editLayer(store.layer(), (layer) => ({
+				...layer,
+				effects: change([...layer.effects]),
+			}));
+
+		const attempt = async (run: () => Promise<unknown>): Promise<boolean> => {
+			try {
+				await run();
+				patchState(store, { problem: null });
+				return true;
+			} catch (thrown) {
+				patchState(store, {
+					problem: thrown instanceof Error ? thrown.message : String(thrown),
+				});
+				return false;
+			} finally {
+				await getLibrary();
+			}
+		};
+
+		const getLibrary = async (): Promise<Composition[]> => {
 			try {
 				// Parsed, per item: one composition this build cannot read must
 				// not cost the reader the others.
@@ -37,35 +118,135 @@ export const StudioStore = signalStore(
 				console.warn('[synapse] could not read the compositions', reason);
 			}
 			return store.library();
-		},
+		};
 
-		/** Saves under its name, replacing one of the same name. */
-		async save(composition: Composition): Promise<boolean> {
-			return this.attempt(() =>
-				backendApi.invoke('save_composition', { composition }),
-			);
-		},
+		return {
+			getLibrary,
 
-		async remove(name: string): Promise<boolean> {
-			return this.attempt(() =>
-				backendApi.invoke('remove_composition', { name }),
-			);
-		},
+			/** Saves under its name, replacing one of the same name. */
+			save: (composition: Composition = store.draft()) =>
+				attempt(() => backendApi.invoke('save_composition', { composition })),
 
-		async attempt(run: () => Promise<unknown>): Promise<boolean> {
-			try {
-				await run();
-				patchState(store, { problem: null });
-				return true;
-			} catch (thrown) {
+			remove: (name: string) =>
+				attempt(() => backendApi.invoke('remove_composition', { name })),
+
+			// ── the draft ─────────────────────────────────────────────────────
+
+			/** Starts from a composition — one from the library, or a group's. */
+			open(composition: Composition): void {
 				patchState(store, {
-					problem: thrown instanceof Error ? thrown.message : String(thrown),
+					draft: structuredClone(composition),
+					layer: clamp(
+						composition.layers.length - 1,
+						composition.layers.length,
+					),
+					effect: 0,
+					problem: null,
 				});
-				return false;
-			} finally {
-				await this.getLibrary();
-			}
-		},
-	})),
+			},
+
+			startOver(): void {
+				patchState(store, { draft: freshDraft(), layer: 0, effect: 0 });
+			},
+
+			rename(name: string): void {
+				patchState(store, ({ draft }) => ({ draft: { ...draft, name } }));
+			},
+
+			selectLayer(index: number): void {
+				patchState(store, {
+					layer: clamp(index, store.draft().layers.length),
+					effect: 0,
+				});
+			},
+
+			selectEffect(index: number): void {
+				patchState(store, {
+					effect: clamp(index, store.currentLayer()?.effects.length ?? 0),
+				});
+			},
+
+			/** A new layer on top, covering everything, and selected. */
+			addLayer(): void {
+				const count = store.draft().layers.length;
+				layers((all) => [
+					...all,
+					{
+						name: `Layer ${count + 1}`,
+						visible: true,
+						blend: 'over',
+						opacity: 1,
+						selection: everything(),
+						effects: [effectOf(still('#ffffff'))],
+					},
+				]);
+				patchState(store, { layer: count, effect: 0 });
+			},
+
+			removeLayer(index: number): void {
+				layers((all) => all.filter((_, i) => i !== index));
+				patchState(store, ({ draft, layer }) => ({
+					layer: clamp(layer > index ? layer - 1 : layer, draft.layers.length),
+					effect: 0,
+				}));
+			},
+
+			moveLayer(from: number, to: number): void {
+				layers((all) => {
+					moveItemInArray(all, from, to);
+					return all;
+				});
+				patchState(store, { layer: to });
+			},
+
+			editLayer(index: number, change: Partial<Layer>): void {
+				editLayer(index, (layer) => ({ ...layer, ...change }));
+			},
+
+			/** A new effect on top of the current layer, and selected. */
+			addEffect(): void {
+				const count = store.currentLayer()?.effects.length ?? 0;
+				effects((all) => [
+					...all,
+					{ ...effectOf(still('#ffffff')), blend: 'lighter' as Blend },
+				]);
+				patchState(store, { effect: count });
+			},
+
+			removeEffect(index: number): void {
+				effects((all) => all.filter((_, i) => i !== index));
+				patchState(store, ({ effect }) => ({
+					effect: clamp(
+						effect > index ? effect - 1 : effect,
+						store.currentLayer()?.effects.length ?? 0,
+					),
+				}));
+			},
+
+			moveEffect(from: number, to: number): void {
+				effects((all) => {
+					moveItemInArray(all, from, to);
+					return all;
+				});
+				patchState(store, { effect: to });
+			},
+
+			editEffect(index: number, change: Partial<Effect>): void {
+				effects((all) =>
+					all.map((effect, i) =>
+						i === index ? { ...effect, ...change } : effect,
+					),
+				);
+			},
+
+			setAmbience(ambience: Ambience): void {
+				effects((all) =>
+					all.map((effect, i) =>
+						i === store.effect() ? { ...effect, ambience } : effect,
+					),
+				);
+			},
+		};
+	}),
 );
 export type StudioStore = InstanceType<typeof StudioStore>;

@@ -192,8 +192,18 @@ export class GroupCard {
 	 * nowhere else to come from, because one tag decided both what was drawn
 	 * and what was written. Now it has.
 	 */
+	/** "3 layers", for a group holding a composition. */
+	protected readonly layerCount = computed(() => {
+		const count = this.group().composition?.layers.length ?? 0;
+		return `${count} layer${count === 1 ? '' : 's'}`;
+	});
+
 	/** The channels in words, in the order the panel presents them. */
 	protected readonly summary = computed(() => {
+		const composition = this.group().composition;
+		if (composition) {
+			return `${composition.name ? `«${composition.name}»` : 'A composition'} · ${this.layerCount()}`;
+		}
 		const { colour, motion, brightness, reaction } = this.ambience();
 		return [
 			describeColour(colour),
