@@ -2,6 +2,7 @@ export * from './lib/battery/battery';
 export * from './lib/button/button';
 export * from './lib/button-group/button-group';
 export * from './lib/card/card';
+export * from './lib/cell-grid/cell-grid';
 export * from './lib/checkbox/checkbox';
 export * from './lib/color-picker/color-picker';
 export * from './lib/direction-picker/direction-picker';

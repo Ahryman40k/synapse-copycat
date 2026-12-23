@@ -1,0 +1,48 @@
+{/* cell-grid.mdx */}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './cell-grid.stories.ts';
+
+<Meta of={stories} />
+
+# CellGrid
+
+A grid of cells to pick from — one by one, by dragging across them, or from
+the keyboard.
+
+```html
+<syn-cell-grid
+  ariaLabel="Keys"
+  [rows]="6"
+  [columns]="22"
+  [labels]="keyNames"
+  [(selected)]="chosen"
+/>
+```
+
+`selected` is flat, row by row: `rows × columns` booleans.
+
+<Canvas of={stories.Default} />
+
+## Pointer
+
+Pressing a cell flips it, and dragging carries that same state across every
+cell passed over: a drag that starts on an empty cell selects, one that starts
+on a chosen cell clears — never both at once.
+
+## Keyboard
+
+The grid is **one tab stop**; the cursor is announced through
+`aria-activedescendant`. The arrows move it, Home and End go to the ends of
+the row, Space or Enter flips the cell under it, and Shift with an arrow
+carries the cursor cell's state to the next one — a keyboard drag.
+
+<Canvas of={stories.FromTheKeyboard} />
+
+## Size
+
+Cells are at least 1.75 rem tall. Change it from outside — it is layout:
+
+```html
+<syn-cell-grid style="--syn-cell-grid-cell-height: 1rem" … />
+```

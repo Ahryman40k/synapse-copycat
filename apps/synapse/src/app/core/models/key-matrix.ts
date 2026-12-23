@@ -160,3 +160,81 @@ export function keyPosition(
 ): readonly [number, number] | undefined {
 	return POSITIONS.get(code);
 }
+
+/** What a key is called on its cap, short enough for a cell. */
+const CAPS: Readonly<Record<string, string>> = {
+	Escape: 'Esc',
+	Backquote: '`',
+	Minus: '-',
+	Equal: '=',
+	Backspace: '⌫',
+	Tab: 'Tab',
+	BracketLeft: '[',
+	BracketRight: ']',
+	Backslash: '\\',
+	CapsLock: 'Caps',
+	Semicolon: ';',
+	Quote: "'",
+	Enter: 'Enter',
+	ShiftLeft: 'Shift',
+	ShiftRight: 'Shift',
+	Comma: ',',
+	Period: '.',
+	Slash: '/',
+	ControlLeft: 'Ctrl',
+	ControlRight: 'Ctrl',
+	MetaLeft: 'Super',
+	MetaRight: 'Super',
+	AltLeft: 'Alt',
+	AltRight: 'AltGr',
+	Space: 'Space',
+	ContextMenu: 'Menu',
+	ArrowUp: '↑',
+	ArrowDown: '↓',
+	ArrowLeft: '←',
+	ArrowRight: '→',
+	PrintScreen: 'PrtSc',
+	ScrollLock: 'ScrLk',
+	Pause: 'Pause',
+	Insert: 'Ins',
+	Delete: 'Del',
+	Home: 'Home',
+	End: 'End',
+	PageUp: 'PgUp',
+	PageDown: 'PgDn',
+	NumLock: 'Num',
+	NumpadDivide: '/',
+	NumpadMultiply: '*',
+	NumpadSubtract: '-',
+	NumpadAdd: '+',
+	NumpadEnter: 'Enter',
+	NumpadDecimal: '.',
+};
+
+/** A key's name, from its `KeyboardEvent.code`: `KeyW` is W, `Digit1` is 1. */
+export function keyName(code: string): string {
+	return (
+		CAPS[code] ??
+		code
+			.replace(/^Key/, '')
+			.replace(/^Digit/, '')
+			.replace(/^Numpad/, 'Num ')
+	);
+}
+
+/**
+ * The name of the key in every cell of a full-size board's matrix, flat and
+ * row by row — `undefined` where no key sits. For a grid of `rows × columns`.
+ */
+export function keyLabels(
+	rows: number,
+	columns: number,
+): (string | undefined)[] {
+	const labels: (string | undefined)[] = Array(rows * columns).fill(undefined);
+	for (const [code, [row, column]] of POSITIONS) {
+		if (row < rows && column < columns) {
+			labels[row * columns + column] = keyName(code);
+		}
+	}
+	return labels;
+}

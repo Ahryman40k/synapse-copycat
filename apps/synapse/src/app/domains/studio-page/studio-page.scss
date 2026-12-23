@@ -94,3 +94,19 @@ h2 {
   display: block;
   margin-bottom: 0.75rem;
 }
+
+.studio-page__hint {
+  margin: 0;
+  font-size: 0.85em;
+}
+
+.studio-page__lands-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  > span {
+    margin-inline-end: auto;
+  }
+}

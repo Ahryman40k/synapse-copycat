@@ -73,3 +73,26 @@ export const Composing: Story = {
 		).toBeVisible();
 	},
 };
+
+/**
+ * A layer over four keys: picked on the keyboard drawn key by key, the
+ * preview above showing only those lit.
+ */
+export const WhereItLands: Story = {
+	name: 'Picking the keys a layer lands on',
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', { name: '+ Layer' }),
+		);
+		await userEvent.click(canvas.getByRole('button', { name: 'None' }));
+		for (const key of ['W', 'A', 'S', 'D']) {
+			await userEvent.click(canvas.getByRole('gridcell', { name: key }));
+		}
+		await expect(canvas.getByText('4 of 132')).toBeVisible();
+		await expect(canvas.getByRole('gridcell', { name: 'W' })).toHaveAttribute(
+			'aria-selected',
+			'true',
+		);
+	},
+};

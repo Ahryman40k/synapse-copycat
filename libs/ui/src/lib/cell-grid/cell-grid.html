@@ -1,0 +1,25 @@
+<!--
+  Rows of gridcells, as the grid role asks. The focus stays on the host and
+  the cursor is announced through aria-activedescendant: one tab stop for a
+  132-cell keyboard, not 132.
+-->
+@for (row of grid(); track $index) {
+  <div class="syn-cell-grid__row" role="row">
+    @for (cell of row; track cell.index) {
+      <div
+        class="syn-cell-grid__cell"
+        role="gridcell"
+        [id]="cell.id"
+        [attr.aria-label]="cell.label"
+        [attr.aria-selected]="isSelected(cell.index)"
+        [class.syn-cell-grid__cell--cursor]="
+          focused() && cursor() === cell.index
+        "
+        (pointerdown)="onPointerDown($event, cell.index)"
+        (pointerenter)="onPointerEnter(cell.index)"
+      >
+        {{ cell.short }}
+      </div>
+    }
+  </div>
+}

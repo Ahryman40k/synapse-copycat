@@ -1,0 +1,27 @@
+// Colour only — every dimension lives in cell-grid.scss.
+
+/// $theme is accepted for compatibility with `ui.scss`, which still passes the
+/// legacy map to the components that have not migrated yet. Unused here.
+@mixin apply($theme: null) {
+  syn-cell-grid {
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+
+    .syn-cell-grid__cell {
+      border-color: var(--syn-outline);
+      color: var(--syn-on-surface-variant);
+      background-color: var(--syn-surface-container);
+    }
+
+    .syn-cell-grid__cell[aria-selected='true'] {
+      border-color: var(--syn-primary);
+      background-color: var(--syn-primary);
+      color: var(--syn-on-primary);
+    }
+
+    .syn-cell-grid__cell--cursor {
+      outline-color: var(--syn-on-surface);
+    }
+  }
+}

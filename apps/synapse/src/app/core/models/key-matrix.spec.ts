@@ -1,4 +1,4 @@
-import { keyPosition } from './key-matrix';
+import { keyLabels, keyName, keyPosition } from './key-matrix';
 
 describe('key matrix', () => {
 	// The same keys and cells are asserted in `src-tauri/src/input/keymap.rs`.
@@ -17,5 +17,19 @@ describe('key matrix', () => {
 
 	it('has no place for a key the board lacks', () => {
 		expect(keyPosition('MediaPlayPause')).toBeUndefined();
+	});
+
+	it('names keys as their caps do', () => {
+		expect(keyName('KeyW')).toBe('W');
+		expect(keyName('Digit1')).toBe('1');
+		expect(keyName('Escape')).toBe('Esc');
+		expect(keyName('F5')).toBe('F5');
+	});
+
+	it('labels every cell of the matrix that has a key', () => {
+		const labels = keyLabels(6, 22);
+		expect(labels).toHaveLength(132);
+		expect(labels[2 * 22 + 3]).toBe('W');
+		expect(labels[0]).toBeUndefined();
 	});
 });

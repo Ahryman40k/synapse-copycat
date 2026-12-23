@@ -12,6 +12,7 @@ import {
 	BackendApi,
 	type Blend,
 	Composition,
+	type Cover,
 	type Effect,
 	effectOf,
 	everything,
@@ -201,6 +202,58 @@ export const StudioStore = signalStore(
 
 			editLayer(index: number, change: Partial<Layer>): void {
 				editLayer(index, (layer) => ({ ...layer, ...change }));
+			},
+
+			/**
+			 * What the current layer covers on one shape of device. A mask that
+			 * takes everything or nothing is stored as such — a 132-cell list of
+			 * `true` says less than "all", and survives a resize worse.
+			 */
+			setCover(shape: string, mask: readonly boolean[], columns: number): void {
+				const cover: Cover = mask.every(Boolean)
+					? { kind: 'all' }
+					: !mask.some(Boolean)
+						? { kind: 'none' }
+						: {
+								kind: 'cells',
+								cells: mask.flatMap((on, i) =>
+									on
+										? [
+												[Math.floor(i / columns), i % columns] as [
+													number,
+													number,
+												],
+											]
+										: [],
+								),
+							};
+				editLayer(store.layer(), (layer) => ({
+					...layer,
+					selection: {
+						...layer.selection,
+						shapes: { ...layer.selection.shapes, [shape]: cover },
+					},
+				}));
+			},
+
+			/** This shape follows `otherwise` again, like any it does not name. */
+			forgetShape(shape: string): void {
+				editLayer(store.layer(), (layer) => {
+					const rest = Object.fromEntries(
+						Object.entries(layer.selection.shapes ?? {}).filter(
+							([named]) => named !== shape,
+						),
+					);
+					return { ...layer, selection: { ...layer.selection, shapes: rest } };
+				});
+			},
+
+			/** On a shape the layer does not name: the whole device, or nothing. */
+			setOtherwise(otherwise: boolean): void {
+				editLayer(store.layer(), (layer) => ({
+					...layer,
+					selection: { ...layer.selection, otherwise },
+				}));
 			},
 
 			/** A new effect on top of the current layer, and selected. */

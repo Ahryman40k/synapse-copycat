@@ -174,4 +174,34 @@ describe('StudioPage', () => {
 			'All devices',
 		);
 	});
+
+	it('picks the keys a layer lands on, kept for the shape', async () => {
+		const { user, view } = await setup();
+		await user.click(screen.getByRole('button', { name: '+ Layer' }));
+		await user.click(screen.getByRole('button', { name: 'None' }));
+		expect(screen.getByText('0 of 132')).toBeVisible();
+
+		fireEvent.pointerDown(screen.getByRole('gridcell', { name: 'W' }), {
+			button: 0,
+		});
+		fireEvent.pointerUp(window);
+		await view.fixture.whenStable();
+
+		expect(screen.getByText('1 of 132')).toBeVisible();
+		const layer = TestBed.inject(StudioStore).currentLayer();
+		expect(layer?.selection.shapes?.['6x22']).toEqual({
+			kind: 'cells',
+			cells: [[2, 3]],
+		});
+		// Every other shape still follows "otherwise" — the whole device.
+		expect(layer?.selection.otherwise).toBe(true);
+	});
+
+	it('stores everything as "all", not as a list of cells', async () => {
+		const { user } = await setup();
+		await user.click(screen.getByRole('button', { name: 'All' }));
+		expect(
+			TestBed.inject(StudioStore).currentLayer()?.selection.shapes?.['6x22'],
+		).toEqual({ kind: 'all' });
+	});
 });

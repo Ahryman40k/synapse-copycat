@@ -1,0 +1,35 @@
+// Structure only — every colour lives in _cell-grid.theme.scss.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  user-select: none;
+  touch-action: none;
+  outline-offset: 2px;
+}
+
+.syn-cell-grid__row {
+  display: grid;
+  grid-template-columns: repeat(var(--syn-cell-grid-columns, 1), 1fr);
+  gap: 2px;
+}
+
+.syn-cell-grid__cell {
+  // Square-ish, never smaller than something a finger can hit at the sizes
+  // this is meant for.
+  min-height: var(--syn-cell-grid-cell-height, 1.75rem);
+  border-radius: 0.25rem;
+  border: 1px solid;
+  display: grid;
+  place-items: center;
+  font-size: 0.6rem;
+  line-height: 1;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.syn-cell-grid__cell--cursor {
+  outline: 2px solid;
+  outline-offset: 1px;
+}

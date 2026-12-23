@@ -168,6 +168,74 @@
       </syn-panel>
     }
 
+    @if (layer(); as layer) {
+      <syn-panel class="studio-page__lands">
+        <h2>Where {{ layer.name }} lands — {{ geometry().label }}</h2>
+        <!--
+          The shape is the preview's: what is picked here is kept for every
+          device of that shape, so a selection made for one keyboard lands on
+          the same keys of another.
+        -->
+        <syn-cell-grid
+          [ariaLabel]="'Cells ' + layer.name + ' covers'"
+          aria-describedby="studio-lands-keys"
+          [rows]="geometry().rows"
+          [columns]="geometry().columns"
+          [labels]="cellLabels()"
+          [selected]="mask()"
+          (selectedChange)="onCells($event)"
+        ></syn-cell-grid>
+        <p class="studio-page__hint" id="studio-lands-keys">
+          Press a cell, or drag across several. From the keyboard: the arrows
+          move, Space picks, Shift with an arrow carries the pick along.
+        </p>
+        <div class="studio-page__lands-actions">
+          <span>{{ coverCount() }} of {{ mask().length }}</span>
+          <button
+            syn-button
+            variant="secondary"
+            type="button"
+            (click)="coverAll()"
+          >
+            All
+          </button>
+          <button
+            syn-button
+            variant="secondary"
+            type="button"
+            (click)="coverNone()"
+          >
+            None
+          </button>
+          <button
+            syn-button
+            variant="secondary"
+            type="button"
+            (click)="invert()"
+          >
+            Invert
+          </button>
+          @if (shapeNamed()) {
+            <button
+              syn-button
+              variant="ghost"
+              type="button"
+              (click)="forgetShape()"
+            >
+              Same as other shapes
+            </button>
+          }
+        </div>
+        <syn-switch
+          labelPosition="before"
+          [checked]="layer.selection.otherwise"
+          (checkedChange)="onOtherwise($event)"
+        >
+          On shapes not picked here, cover the whole device
+        </syn-switch>
+      </syn-panel>
+    }
+
     @if (effect(); as effect) {
       <syn-panel class="studio-page__effect">
         <h2>Effect {{ effectIndex() + 1 }}</h2>

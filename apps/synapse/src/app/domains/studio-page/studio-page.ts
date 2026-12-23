@@ -10,18 +10,22 @@ import { ActivatedRoute } from '@angular/router';
 import {
 	type Ambience,
 	type Blend,
+	maskOf,
 	single,
 } from '@synapse-copycat/backend-api';
 import {
 	Button,
+	CellGrid,
 	Panel,
 	Select,
 	type SelectOption,
 	SliderComponent,
+	SwitchComponent,
 	TextField,
 } from '@synapse-copycat/ui';
 import { AmbiencePanel } from '../../core/components/ambience-panel/ambience-panel';
 import { AmbiencePreview } from '../../core/components/ambience-preview/ambience-preview';
+import { keyLabels } from '../../core/models/key-matrix';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { StudioStore } from '../../core/stores/studio-store';
 import { StackList, type StackMove } from './stack-list/stack-list';
@@ -61,10 +65,12 @@ const BLENDS: readonly SelectOption[] = [
 		AmbiencePanel,
 		AmbiencePreview,
 		Button,
+		CellGrid,
 		Panel,
 		Select,
 		SliderComponent,
 		StackList,
+		SwitchComponent,
 		TextField,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +93,56 @@ export class StudioPage implements OnInit {
 	protected readonly geometry = computed(
 		() => SHAPES.find((shape) => shape.value === this.shape()) ?? SHAPES[0],
 	);
+
+	// ── where the layer lands ───────────────────────────────────────────────
+
+	/** The keys' names on a keyboard; a cell's place on anything else. */
+	protected readonly cellLabels = computed(() => {
+		const { rows, columns } = this.geometry();
+		return rows >= 6 ? keyLabels(rows, columns) : [];
+	});
+
+	/** Whether the current layer names this shape, or follows `otherwise`. */
+	protected readonly shapeNamed = computed(
+		() => !!this.layer()?.selection.shapes?.[this.shape()],
+	);
+
+	/** What the current layer covers on the previewed shape, cell by cell. */
+	protected readonly mask = computed(() => {
+		const layer = this.layer();
+		const { rows, columns } = this.geometry();
+		const count = rows * columns;
+		if (!layer) return Array<boolean>(count).fill(false);
+		return maskOf(layer.selection, rows, columns) ?? Array(count).fill(false);
+	});
+
+	protected readonly coverCount = computed(
+		() => this.mask().filter(Boolean).length,
+	);
+
+	protected onCells(mask: readonly boolean[]): void {
+		this.#studio.setCover(this.shape(), mask, this.geometry().columns);
+	}
+
+	protected coverAll(): void {
+		this.onCells(this.mask().map(() => true));
+	}
+
+	protected coverNone(): void {
+		this.onCells(this.mask().map(() => false));
+	}
+
+	protected invert(): void {
+		this.onCells(this.mask().map((on) => !on));
+	}
+
+	protected forgetShape(): void {
+		this.#studio.forgetShape(this.shape());
+	}
+
+	protected onOtherwise(otherwise: boolean): void {
+		this.#studio.setOtherwise(otherwise);
+	}
 
 	/** What happened last, said where a screen reader hears it. */
 	protected readonly status = signal('');

@@ -9,6 +9,7 @@
 @use '../../lib/key-capture/_key-capture.theme.scss' as key-capture;
 @use '../../lib/paginator/paginator.theme' as paginator;
 @use '../../lib/swatches/swatches.theme' as swatches;
+@use '../../lib/cell-grid/cell-grid.theme' as cell-grid;
 @use '../../lib/panel/panel.theme' as panel;
 @use '../../lib/select/select.theme' as select;
 @use '../../lib/slider/_slider.theme.scss' as slider;
@@ -29,6 +30,7 @@
   @include key-capture.apply($theme);
   @include paginator.apply($theme);
   @include swatches.apply($theme);
+  @include cell-grid.apply($theme);
   @include panel.apply($theme);
   @include select.apply($theme);
   @include slider.apply($theme);
