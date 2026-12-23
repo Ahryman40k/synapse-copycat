@@ -27,6 +27,7 @@ use crate::capability::TwinklyPool;
 
 use super::ambience::Ambience;
 use super::cadence::Cadence;
+use super::composition::Composition;
 use super::{DeviceStatus, Engine, Skipped};
 
 pub type GroupId = u32;
@@ -45,12 +46,27 @@ pub struct Group {
     pub id: GroupId,
     pub name: String,
     pub members: Vec<ParticipantId>,
+    /// The plain ambience the card edits — and, when the group holds a
+    /// richer composition, the one that speaks for it (its lead).
     pub ambience: Ambience,
+    /// Layers from the studio, drawn instead of `ambience` when present.
+    /// Absent from every group saved before there was a studio.
+    #[serde(default)]
+    pub composition: Option<Composition>,
     pub cadence: Cadence,
     /// Whether it should be drawing. Kept here rather than inferred from a
     /// running engine, so a group can be prepared and left off — an evening
     /// ambience set up in the afternoon.
     pub started: bool,
+}
+
+impl Group {
+    /// What its engine draws: the composition, or the ambience as one.
+    pub fn drawn(&self) -> Composition {
+        self.composition
+            .clone()
+            .unwrap_or_else(|| Composition::single(self.ambience.clone()))
+    }
 }
 
 /// A group, and how it is going if it is running.
@@ -113,6 +129,7 @@ impl Conductor {
             name: "All devices".into(),
             members: participants,
             ambience,
+            composition: None,
             cadence: Cadence::default(),
             started: true,
         });
@@ -181,6 +198,7 @@ impl Conductor {
             name: name.into(),
             members,
             ambience,
+            composition: None,
             cadence: Cadence::default(),
             started: false,
         });
@@ -214,13 +232,41 @@ impl Conductor {
 
     /// Changes what a group shows. Takes effect at once when it is running —
     /// this is the one change the engine can absorb without rebuilding.
+    ///
+    /// A plain ambience replaces a composition the group held: the card
+    /// edits one ambience, and editing it there is choosing to go back to one.
     pub fn set_ambience(&mut self, id: GroupId, ambience: Ambience) -> Result<(), GroupError> {
         self.require(id)?;
-        self.group_mut(id).ambience = ambience.clone();
-        if let Some(engine) = self.running.get(&id) {
-            engine.set_ambience(ambience);
-        }
+        let group = self.group_mut(id);
+        group.ambience = ambience;
+        group.composition = None;
+        self.push(id);
         Ok(())
+    }
+
+    /// Gives a group a composition from the studio — a copy: editing the
+    /// saved one later does not reach it. Its lead becomes the ambience that
+    /// speaks for it.
+    pub fn set_composition(
+        &mut self,
+        id: GroupId,
+        composition: Composition,
+    ) -> Result<(), GroupError> {
+        self.require(id)?;
+        let group = self.group_mut(id);
+        if let Some(lead) = composition.lead() {
+            group.ambience = lead.clone();
+        }
+        group.composition = Some(composition);
+        self.push(id);
+        Ok(())
+    }
+
+    /// Tells a running group's engine what to draw now.
+    fn push(&self, id: GroupId) {
+        if let (Some(engine), Some(group)) = (self.running.get(&id), self.group(id)) {
+            engine.set_composition(group.drawn());
+        }
     }
 
     /// Changes a group's rate. Applies on the next start: the cadence is the
@@ -259,7 +305,7 @@ impl Conductor {
             backend,
             strips,
             &group.members,
-            group.ambience,
+            group.drawn(),
             group.cadence,
         )
         .await;
@@ -488,5 +534,44 @@ mod tests {
 
         // A stale id from the interface must not silently address a new group.
         assert_ne!(first, second);
+    }
+
+    #[test]
+    fn a_composition_is_drawn_and_its_lead_speaks_for_the_group() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        let blue = Ambience::still(Rgb::new(0, 0, 255));
+        let mut night = Composition::single(blue.clone());
+        night.name = "Night desk".into();
+
+        conductor.set_composition(id, night.clone()).unwrap();
+        let group = conductor.group(id).unwrap();
+        assert_eq!(group.ambience, blue);
+        assert_eq!(group.drawn(), night);
+    }
+
+    #[test]
+    fn editing_the_ambience_on_the_card_goes_back_to_one() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        conductor
+            .set_composition(id, Composition::single(Ambience::still(Rgb::BLACK)))
+            .unwrap();
+
+        conductor.set_ambience(id, red()).unwrap();
+        let group = conductor.group(id).unwrap();
+        assert_eq!(group.composition, None);
+        assert_eq!(group.drawn(), Composition::single(red()));
+    }
+
+    #[test]
+    fn a_group_saved_before_compositions_reads_as_its_ambience() {
+        let json = r##"{"id":1,"name":"Desk","members":["kbd"],
+            "ambience":{"colour":{"type":"palette","colours":["#ff0000"],"turnsPerSecond":0,"repeats":0},
+                        "motion":{"type":"none"},"brightness":{"type":"fixed","level":1}},
+            "cadence":"normal","started":true}"##;
+        let group: Group = serde_json::from_str(json).unwrap();
+        assert_eq!(group.composition, None);
+        assert_eq!(group.drawn(), Composition::single(group.ambience.clone()));
     }
 }

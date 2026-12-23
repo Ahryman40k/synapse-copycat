@@ -15,6 +15,7 @@ use tokio::sync::watch;
 use app_lib::capability::TwinklyPool;
 use app_lib::razer::engine::ambience::{Ambience, Direction, MotionSource};
 use app_lib::razer::engine::cadence::{Achieved, Cadence};
+use app_lib::razer::engine::composition::Composition;
 use app_lib::razer::engine::frame::{Geometry, Rgb};
 use app_lib::razer::engine::runner::Runner;
 use openrazer::backend::{dbus::DbusBackend, DeviceBackend};
@@ -81,7 +82,7 @@ async fn runs_until_the_ambience_channel_closes() {
     let runner = Runner::attach(Some(backend), &no_strips(), HUNTSMAN)
         .await
         .unwrap();
-    let (ambience, receiver) = watch::channel(moving());
+    let (ambience, receiver) = watch::channel(Composition::single(moving()));
 
     let task = tokio::spawn(runner.run(receiver, Cadence::Normal, None));
     tokio::time::sleep(Duration::from_millis(200)).await;
@@ -102,7 +103,7 @@ async fn reports_what_the_cadence_actually_cost() {
     let runner = Runner::attach(Some(backend), &no_strips(), HUNTSMAN)
         .await
         .unwrap();
-    let (ambience, receiver) = watch::channel(moving());
+    let (ambience, receiver) = watch::channel(Composition::single(moving()));
     let (report, mut achieved) = watch::channel(Achieved {
         requested: Cadence::Normal,
         per_frame: Duration::ZERO,
@@ -141,7 +142,7 @@ async fn reports_what_the_cadence_actually_cost() {
 #[ignore = "needs the fake daemon: scripts/openrazer-fake.sh start"]
 async fn drives_a_whole_setup_at_once() {
     let backend = backend().await;
-    let (ambience, receiver) = watch::channel(moving());
+    let (ambience, receiver) = watch::channel(Composition::single(moving()));
 
     let mut tasks = Vec::new();
     for serial in [HUNTSMAN, KRAKEN, GOLIATHUS, "XX0000000088", "XX000000022B"] {
@@ -179,14 +180,17 @@ async fn follows_the_ambience_when_it_changes() {
     let runner = Runner::attach(Some(backend), &no_strips(), HUNTSMAN)
         .await
         .unwrap();
-    let (ambience, receiver) = watch::channel(Ambience::still(Rgb::new(255, 0, 0)));
+    let (ambience, receiver) =
+        watch::channel(Composition::single(Ambience::still(Rgb::new(255, 0, 0))));
 
     let task = tokio::spawn(runner.run(receiver, Cadence::Normal, None));
     tokio::time::sleep(Duration::from_millis(100)).await;
 
     // A still ambience sends nothing after its first frame; changing it has to
     // wake the drawing up again rather than leave the old picture in place.
-    ambience.send(Ambience::still(Rgb::new(0, 0, 255))).unwrap();
+    ambience
+        .send(Composition::single(Ambience::still(Rgb::new(0, 0, 255))))
+        .unwrap();
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert!(!task.is_finished());
 

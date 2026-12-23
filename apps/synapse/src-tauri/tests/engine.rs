@@ -13,6 +13,7 @@ use std::time::Duration;
 use app_lib::capability::TwinklyPool;
 use app_lib::razer::engine::ambience::{Ambience, Direction, MotionSource};
 use app_lib::razer::engine::cadence::Cadence;
+use app_lib::razer::engine::composition::Composition;
 use app_lib::razer::engine::frame::Rgb;
 use app_lib::razer::engine::Engine;
 use openrazer::backend::{dbus::DbusBackend, DeviceBackend};
@@ -56,7 +57,7 @@ async fn drives_every_device_it_is_given() {
         Some(backend),
         &no_strips(),
         &serials,
-        moving(),
+        Composition::single(moving()),
         Cadence::Normal,
     )
     .await;
@@ -87,7 +88,7 @@ async fn a_device_it_cannot_reach_is_skipped_not_fatal() {
         Some(backend),
         &no_strips(),
         &serials,
-        moving(),
+        Composition::single(moving()),
         Cadence::Normal,
     )
     .await;
@@ -111,14 +112,14 @@ async fn changing_the_ambience_is_one_send() {
         Some(backend),
         &no_strips(),
         &serials,
-        Ambience::still(Rgb::new(255, 0, 0)),
+        Composition::single(Ambience::still(Rgb::new(255, 0, 0))),
         Cadence::Normal,
     )
     .await;
 
     tokio::time::sleep(Duration::from_millis(100)).await;
-    engine.set_ambience(moving());
-    assert_eq!(engine.ambience(), moving());
+    engine.set_composition(Composition::single(moving()));
+    assert_eq!(engine.composition(), Composition::single(moving()));
 
     tokio::time::sleep(Duration::from_millis(200)).await;
     engine.stop().await;
@@ -133,7 +134,7 @@ async fn reports_what_each_device_costs() {
         Some(backend),
         &no_strips(),
         &serials,
-        moving(),
+        Composition::single(moving()),
         Cadence::Normal,
     )
     .await;
@@ -198,7 +199,7 @@ async fn dropping_the_engine_stops_the_drawing() {
             Some(backend.clone()),
             &no_strips(),
             &serials,
-            moving(),
+            Composition::single(moving()),
             Cadence::Normal,
         )
         .await;

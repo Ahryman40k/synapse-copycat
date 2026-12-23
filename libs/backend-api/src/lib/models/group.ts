@@ -3,14 +3,17 @@ import {
 	boolean,
 	type InferOutput,
 	literal,
+	nullable,
 	number,
 	object,
+	optional,
 	picklist,
 	safeParse,
 	string,
 	union,
 } from 'valibot';
 import { Ambience } from './ambience';
+import { Composition } from './composition';
 
 /**
  * Groups: who shows which ambience.
@@ -45,7 +48,13 @@ export const Group = object({
 	id: GroupId,
 	name: string(),
 	members: array(ParticipantId),
+	/**
+	 * The plain ambience the card edits — and, when the group holds a richer
+	 * composition, the one that speaks for it (its lead).
+	 */
 	ambience: Ambience,
+	/** Layers from the studio, drawn instead of `ambience` when present. */
+	composition: optional(nullable(Composition)),
 	cadence: Cadence,
 	/** Whether it should be drawing. Survives a restart. */
 	started: boolean(),

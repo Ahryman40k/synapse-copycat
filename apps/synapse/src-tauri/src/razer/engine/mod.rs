@@ -38,6 +38,7 @@
 
 pub mod ambience;
 pub mod cadence;
+pub mod composition;
 pub mod frame;
 pub mod group;
 pub mod painter;
@@ -55,8 +56,8 @@ use openrazer::backend::DeviceBackend;
 
 use crate::capability::TwinklyPool;
 
-use ambience::Ambience;
 use cadence::{Achieved, Cadence};
+use composition::Composition;
 use runner::Runner;
 
 /// One device the engine is driving, and how it is going.
@@ -76,7 +77,7 @@ pub struct DeviceStatus {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
-    pub ambience: Ambience,
+    pub composition: Composition,
     pub cadence: Cadence,
     pub devices: Vec<DeviceStatus>,
     pub skipped: Vec<Skipped>,
@@ -103,7 +104,7 @@ struct Attached {
 /// send and no bookkeeping — and dropping the engine drops that sender, which
 /// is how the tasks learn to stop. There is no way to leave one running.
 pub struct Engine {
-    ambience: watch::Sender<Ambience>,
+    composition: watch::Sender<Composition>,
     cadence: Cadence,
     attached: Vec<Attached>,
     skipped: Vec<Skipped>,
@@ -119,10 +120,10 @@ impl Engine {
         backend: Option<Arc<dyn DeviceBackend>>,
         strips: &TwinklyPool,
         serials: &[String],
-        ambience: Ambience,
+        composition: Composition,
         cadence: Cadence,
     ) -> Self {
-        let (sender, receiver) = watch::channel(ambience);
+        let (sender, receiver) = watch::channel(composition);
         let mut attached = Vec::new();
         let mut skipped = Vec::new();
         let group: Arc<[String]> = Arc::from(serials);
@@ -158,7 +159,7 @@ impl Engine {
         }
 
         Self {
-            ambience: sender,
+            composition: sender,
             cadence,
             attached,
             skipped,
@@ -166,14 +167,14 @@ impl Engine {
     }
 
     /// Changes what every device is showing. One send, no per-device work.
-    pub fn set_ambience(&self, ambience: Ambience) {
+    pub fn set_composition(&self, composition: Composition) {
         // Fails only when every receiver is gone, which means every runner has
         // already stopped — nothing left to tell.
-        let _ = self.ambience.send(ambience);
+        let _ = self.composition.send(composition);
     }
 
-    pub fn ambience(&self) -> Ambience {
-        self.ambience.borrow().clone()
+    pub fn composition(&self) -> Composition {
+        self.composition.borrow().clone()
     }
 
     pub fn cadence(&self) -> Cadence {
@@ -203,7 +204,7 @@ impl Engine {
 
     pub fn status(&self) -> Status {
         Status {
-            ambience: self.ambience(),
+            composition: self.composition(),
             cadence: self.cadence,
             devices: self.statuses(),
             skipped: self.skipped.clone(),
@@ -216,7 +217,7 @@ impl Engine {
     /// not wait, so a caller that needs the devices quiet before doing
     /// something else should call this.
     pub async fn stop(self) {
-        drop(self.ambience);
+        drop(self.composition);
         for device in self.attached {
             let _ = device.task.await;
         }
@@ -226,6 +227,7 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambience::Ambience;
     use frame::Rgb;
 
     /// No backend is needed to build one by hand, which is the point: the
@@ -234,9 +236,10 @@ mod tests {
     async fn an_engine_with_no_devices_still_holds_an_ambience() {
         // What the first run looks like before anything is plugged in: the
         // wizard has to let an ambience be chosen with nothing to show it on.
-        let (sender, _receiver) = watch::channel(Ambience::still(Rgb::new(1, 2, 3)));
+        let (sender, _receiver) =
+            watch::channel(Composition::single(Ambience::still(Rgb::new(1, 2, 3))));
         let engine = Engine {
-            ambience: sender,
+            composition: sender,
             cadence: Cadence::Normal,
             attached: Vec::new(),
             skipped: Vec::new(),
@@ -245,7 +248,8 @@ mod tests {
         assert_eq!(engine.device_count(), 0);
         assert!(engine.statuses().is_empty());
 
-        engine.set_ambience(Ambience::still(Rgb::new(9, 9, 9)));
-        assert_eq!(engine.ambience(), Ambience::still(Rgb::new(9, 9, 9)));
+        let nine = Composition::single(Ambience::still(Rgb::new(9, 9, 9)));
+        engine.set_composition(nine.clone());
+        assert_eq!(engine.composition(), nine);
     }
 }

@@ -22,6 +22,7 @@ use crate::capability::{convert, TwinklyPool};
 
 use super::ambience::{Ambience, Tick};
 use super::cadence::{Achieved, Cadence};
+use super::composition::Composition;
 use super::frame::{Frame, Geometry, Rgb};
 use super::painter::{Canvas, Painter};
 
@@ -201,7 +202,7 @@ impl Runner {
     /// trips on a keyboard and two on a mouse.
     pub async fn run(
         mut self,
-        mut ambience: watch::Receiver<Ambience>,
+        mut ambience: watch::Receiver<Composition>,
         cadence: Cadence,
         report: Option<watch::Sender<Achieved>>,
     ) {
@@ -270,7 +271,11 @@ impl Runner {
         self.rest().await;
     }
 
-    async fn show(&mut self, ambience: &Ambience, elapsed: Duration) -> Result<(), BackendError> {
+    async fn show(
+        &mut self,
+        ambience: &Composition,
+        elapsed: Duration,
+    ) -> Result<(), BackendError> {
         let tick = Tick {
             elapsed,
             day_fraction: day_fraction(),
@@ -278,10 +283,10 @@ impl Runner {
 
         // Only an ambience that reacts asks for presses — and asking is what
         // keeps the input nodes open at all (see `crate::input`).
-        let presses = match &ambience.reaction {
-            Some(reaction) => {
+        let presses = match ambience.reacts_for() {
+            Some(lasts) => {
                 crate::input::want();
-                crate::input::recent(&self.serial, &self.group, reaction.lasts())
+                crate::input::recent(&self.serial, &self.group, lasts)
             }
             None => Vec::new(),
         };
@@ -368,7 +373,10 @@ impl Runner {
         // so a matrix and a single LED are both handled without a second way
         // of saying black.
         let _ = self
-            .show(&Ambience::still(Rgb::new(0, 0, 0)), Duration::ZERO)
+            .show(
+                &Composition::single(Ambience::still(Rgb::new(0, 0, 0))),
+                Duration::ZERO,
+            )
             .await;
     }
 }
