@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
+	benchTheming,
 	type Mock,
 	mockGroups,
 	mockSlideshow,
@@ -146,6 +147,10 @@ export function makeAppConfig(config: Config) {
 					desktop: { desktop: 'niri', kind: 'wayland' },
 					openrazer: { state: 'running', version: '3.12.4', devices: 6 },
 				},
+
+				// Who makes the bench's colours follow the wallpaper: DMS, in its
+				// dynamic theme — the decision the backend printed there.
+				theming: benchTheming(),
 
 				// The bench's screens: a 32:9 Samsung on, the laptop panel off —
 				// the switched-off one is what the list is for. A compositor

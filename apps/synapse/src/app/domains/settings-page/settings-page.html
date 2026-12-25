@@ -24,6 +24,16 @@
     (compositorChange)="onCompositorChange($event)"
   ></machine-panel>
 
+  <!--
+    Beside how the wallpaper is set: who, if anyone, makes the desktop's
+    colours follow it. The panel shows the decision and its reasoning; the
+    section is named here.
+  -->
+  <syn-panel>
+    <h2>Desktop colours</h2>
+    <theming-panel [decision]="theming()"></theming-panel>
+  </syn-panel>
+
   <wallpaper-setter-panel
     [setters]="setters()"
     [choice]="setterChoice()"

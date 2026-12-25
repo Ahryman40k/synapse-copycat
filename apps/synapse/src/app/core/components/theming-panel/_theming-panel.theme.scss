@@ -1,0 +1,34 @@
+// Colour only — every dimension lives in theming-panel.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  theming-panel {
+    color: var(--syn-on-surface);
+
+    h3,
+    .theming-panel__headline {
+      color: var(--syn-primary);
+    }
+
+    .theming-panel__rule,
+    .theming-panel__detail,
+    .theming-panel__fact--absent {
+      color: var(--syn-on-surface-variant);
+    }
+
+    .theming-panel__step {
+      background-color: var(--syn-surface-container);
+    }
+
+    // The winner stands out by its frame, not by red or green: a strategy
+    // that passes is a fact to read, not a failure.
+    .theming-panel__step--chosen {
+      outline-color: var(--syn-primary);
+    }
+
+    .theming-panel__step--passes {
+      color: var(--syn-on-surface-variant);
+    }
+  }
+}

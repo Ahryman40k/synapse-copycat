@@ -671,7 +671,7 @@ pub fn available_on(
 /// Whether a process of this name runs — read from `/proc`, so no `pgrep`
 /// is needed. Only the current user's processes matter, and those are
 /// readable.
-fn running(name: &str) -> bool {
+pub fn running(name: &str) -> bool {
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return false;
     };
@@ -682,7 +682,7 @@ fn running(name: &str) -> bool {
 
 /// Whether a program is on `PATH`. Written out rather than shelling to `which`,
 /// which is itself a program that may not be there.
-fn on_path(program: &str) -> bool {
+pub fn on_path(program: &str) -> bool {
     let Ok(path) = std::env::var("PATH") else {
         return false;
     };

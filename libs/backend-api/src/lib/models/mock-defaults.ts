@@ -1,5 +1,6 @@
 import type { Mock } from './mock';
 import { emptySlideshow } from './slideshow';
+import { browserTheming } from './mock-theming';
 import { mockGroups } from './mock-groups';
 import { mockStudio } from './mock-studio';
 import { mockTwinkly } from './mock-twinkly';
@@ -49,6 +50,7 @@ export function unusedCommands(): Mock {
 		},
 		// Nothing to ask in a browser either: no session, so no compositor.
 		displays: { state: 'unknown', desktop: null },
+		theming: browserTheming(),
 		// No input nodes in a browser: the preview hears the page's keys instead.
 		input_access: { state: 'unsupported', devices: [] },
 		...mockGroups([]),

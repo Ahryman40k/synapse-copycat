@@ -24,7 +24,7 @@ mod setters;
 pub use choice::{set_with, Choice, CUSTOM};
 pub use displays::{displays, Compositor, Display, Mode};
 pub use session::{session, session_from, Session};
-pub use setters::{available, Fit, Setter, Step};
+pub use setters::{available, on_path, running, Fit, Setter, Step};
 
 use std::path::Path;
 

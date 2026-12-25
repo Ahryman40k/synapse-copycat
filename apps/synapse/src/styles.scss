@@ -65,6 +65,8 @@
   about-panel;
 @use '../src/app/core/components/machine-panel/_machine-panel.theme.scss' as
   machine-panel;
+@use '../src/app/core/components/theming-panel/_theming-panel.theme.scss' as
+  theming-panel;
 @use '../src/app/core/components/wallpaper-setter-panel/_wallpaper-setter-panel.theme.scss'
   as wallpaper-setter-panel;
 @use '../src/app/core/components/wallpaper-playlist/_wallpaper-playlist.theme.scss'
@@ -145,6 +147,7 @@ $theme-dark: theme.create-theme-dark(
   @include language-panel.apply($theme-dark);
   @include about-panel.apply($theme-dark);
   @include machine-panel.apply($theme-dark);
+  @include theming-panel.apply($theme-dark);
   @include wallpaper-setter-panel.apply($theme-dark);
   @include wallpaper-playlist.apply($theme-dark);
   @include wallpaper-bank.apply($theme-dark);

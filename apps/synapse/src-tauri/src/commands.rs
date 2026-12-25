@@ -608,6 +608,17 @@ pub async fn displays(compositor: Option<String>) -> Result<Displays, BackendErr
     })
 }
 
+/// Who makes the desktop's colours follow the wallpaper on this machine, and
+/// why — the context found, every strategy's verdict, the one chosen and the
+/// role it gives Synapse. The algorithm is `libs/theming`; this only runs it
+/// off the async workers, since it reads `/proc` and a few files.
+#[tauri::command]
+pub async fn theming() -> Result<theming::Decision, BackendError> {
+    tokio::task::spawn_blocking(theming::detect)
+        .await
+        .map_err(|error| BackendError::Transport(error.to_string()))
+}
+
 #[cfg(test)]
 mod machine_tests {
     use super::*;

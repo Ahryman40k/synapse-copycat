@@ -48,6 +48,7 @@ export default defineConfig({
 						{ text: 'How it is built', link: '/technical/' },
 						{ text: 'The rendering engine', link: '/technical/engine' },
 						{ text: 'The protocol libraries', link: '/technical/protocols' },
+						{ text: 'Desktop colours', link: '/technical/theming' },
 						{
 							text: 'The lighting landscape',
 							link: '/technical/lighting-landscape',

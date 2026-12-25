@@ -93,6 +93,22 @@ shows. DankMaterialShell's systemd unit, for one, starts with every session —
 on GNOME it used to take the picture, say yes, and change nothing. To force
 another tool anyway, name it in the settings.
 
+## When the desktop's colours do not follow
+
+Settings → **Desktop colours** says who, on this machine, turns the wallpaper
+into the desktop's colours — and how it decided, line by line.
+
+- **DankMaterialShell** does it in its **dynamic** theme: choose it in DMS's
+  own settings (Theme & Colours). On a fixed theme the wallpaper changes and
+  the colours stay.
+- **KDE Plasma** does it with "Accent colour from wallpaper" (System Settings ›
+  Colours & Themes).
+- With **neither**, matugen can do it, given templates in
+  `~/.config/matugen/config.toml` — Synapse will run it (not yet: today it
+  only says so).
+
+[How the decision is made](/technical/theming).
+
 ## Without a device
 
 Two ways, both real:

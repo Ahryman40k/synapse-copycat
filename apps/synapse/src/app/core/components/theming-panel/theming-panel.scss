@@ -1,0 +1,87 @@
+// Structure only — every colour lives in _theming-panel.theme.scss.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+h3 {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+.theming-panel__verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.theming-panel__rule {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.theming-panel__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.theming-panel__fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+
+  dt {
+    flex: 0 0 9rem;
+    font-weight: 600;
+  }
+
+  dd {
+    flex: 1 1 12rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.theming-panel__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+// Label and mark on one line, the reason under them.
+.theming-panel__step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.theming-panel__label {
+  font-weight: 600;
+}
+
+.theming-panel__mark {
+  margin-left: auto;
+  font-size: 0.875rem;
+}
+
+.theming-panel__reason {
+  flex: 1 1 100%;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+// The winner's frame — its colour is in the theme file.
+.theming-panel__step--chosen {
+  outline-width: 2px;
+  outline-style: solid;
+}

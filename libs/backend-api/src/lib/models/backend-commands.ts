@@ -8,6 +8,7 @@ import type { Composition } from './composition';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
 import type { CacheSize, Listed, Slideshow, SlideshowStep } from './slideshow';
+import type { ThemingDecision } from './theming';
 import type { WallpaperSetter } from './wallpaper';
 
 export type BackendCommands = {
@@ -194,6 +195,17 @@ export type BackendCommands = {
 		args: { compositor: string | null };
 		options: Record<string, never>;
 		returnType: Displays;
+	};
+
+	/**
+	 * Who makes the desktop's colours follow the wallpaper on this machine:
+	 * the context found, every strategy's verdict in the order asked, the one
+	 * chosen and the role it gives Synapse (delegate, drive, advise).
+	 */
+	theming: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: ThemingDecision;
 	};
 
 	/**

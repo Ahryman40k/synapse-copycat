@@ -1,0 +1,44 @@
+@if (verdict(); as verdict) {
+  <p class="theming-panel__verdict" role="status">
+    <strong class="theming-panel__headline">{{ verdict.headline }}</strong>
+    <span class="theming-panel__detail">{{ verdict.detail }}</span>
+  </p>
+
+  <h3>What was found</h3>
+  <dl class="theming-panel__facts">
+    @for (fact of facts(); track fact.what) {
+      <div class="theming-panel__fact">
+        <dt>{{ fact.what }}</dt>
+        <dd [class.theming-panel__fact--absent]="!fact.found">
+          {{ fact.state }}
+        </dd>
+      </div>
+    }
+  </dl>
+
+  <h3>How it was decided</h3>
+  <p class="theming-panel__rule">
+    Asked in this order — owners of the colours first, then tools; the first
+    that claims is chosen.
+  </p>
+  <!--
+    An ordered list because the order is the algorithm: reading it top to
+    bottom is reading the decision.
+  -->
+  <ol class="theming-panel__steps" aria-label="Strategies, in the order asked">
+    @for (step of steps(); track step.strategy) {
+      <li
+        class="theming-panel__step"
+        [class.theming-panel__step--chosen]="step.outcome === 'chosen'"
+        [class.theming-panel__step--passes]="step.outcome === 'passes'"
+        [attr.aria-current]="step.outcome === 'chosen' ? 'step' : null"
+      >
+        <span class="theming-panel__label">{{ step.label }}</span>
+        <span class="theming-panel__mark">{{ mark(step) }}</span>
+        <span class="theming-panel__reason">{{ step.reason }}</span>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="theming-panel__verdict">Not known yet</p>
+}

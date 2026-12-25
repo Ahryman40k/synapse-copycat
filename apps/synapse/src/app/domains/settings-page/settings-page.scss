@@ -16,6 +16,13 @@ h1 {
   text-transform: uppercase;
 }
 
+// The sections whose frame the page draws itself (theming-panel).
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
 .settings-page__panels {
   display: grid;
   gap: 1em;

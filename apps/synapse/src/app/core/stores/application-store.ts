@@ -23,6 +23,7 @@ import {
 	Displays,
 	InputStatus,
 	Machine,
+	ThemingDecision,
 	ParticipantId as ParticipantIdSchema,
 	parsedList,
 	parsedValue,
@@ -283,6 +284,12 @@ export type ApplicationState = {
 	inputStatus: InputStatus | undefined;
 
 	/**
+	 * Who makes the desktop's colours follow the wallpaper, and the whole
+	 * reasoning — decided in Rust (`libs/theming`). `undefined` until asked.
+	 */
+	theming: ThemingDecision | undefined;
+
+	/**
 	 * The displays, switched-off ones included, as the compositor listed them.
 	 * `undefined` until asked, or when the answer was unreadable.
 	 */
@@ -317,6 +324,7 @@ export const INITIAL_STATE: ApplicationState = {
 	language: LANGUAGE_DEFAULT,
 	machine: undefined,
 	inputStatus: undefined,
+	theming: undefined,
 	displays: undefined,
 	compositor: readCompositor(
 		typeof localStorage === 'undefined' ? undefined : localStorage,
@@ -444,6 +452,20 @@ export const ApplicationStore = signalStore(
 				if (machine) patchState(store, { machine });
 			} catch (error) {
 				console.warn('[synapse] could not read the machine', error);
+			}
+		},
+
+		/** Ask who makes the desktop's colours follow the wallpaper. */
+		async getTheming(): Promise<void> {
+			try {
+				const theming = parsedValue(
+					ThemingDecision,
+					await backendApi.invoke('theming', {}),
+					'theming',
+				);
+				if (theming) patchState(store, { theming });
+			} catch (error) {
+				console.warn('[synapse] could not decide the theming', error);
 			}
 		},
 

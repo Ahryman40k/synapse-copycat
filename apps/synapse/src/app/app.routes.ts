@@ -53,6 +53,8 @@ export const machineResolver: ResolveFn<Machine | undefined> = () => {
 	store.getDisplays();
 	// And whether presses are heard: a group that reacts may have started.
 	store.getInputAccess();
+	// And who follows the wallpaper: a shell started, or its theme switched.
+	store.getTheming();
 	return store.machine();
 };
 

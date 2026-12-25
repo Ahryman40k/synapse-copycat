@@ -3,7 +3,8 @@
 /// $theme is accepted for compatibility with the call in styles.scss, which
 /// still passes the legacy map. Unused here.
 @mixin apply($theme: null) {
-  settings-page h1 {
+  settings-page h1,
+  settings-page h2 {
     color: var(--syn-primary);
   }
 }

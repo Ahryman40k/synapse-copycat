@@ -83,6 +83,7 @@ pub fn run() {
             commands::wallpaper_setters,
             commands::machine,
             commands::displays,
+            commands::theming,
             commands::set_wallpaper,
             commands::watch_twinkly,
             commands::run_capability,

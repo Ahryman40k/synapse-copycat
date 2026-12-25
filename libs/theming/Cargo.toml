@@ -1,0 +1,12 @@
+[package]
+name = "theming"
+version = "0.1.0"
+description = "Decide who makes the desktop's colours follow the wallpaper, from what the machine runs"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+wallpaper = { path = "../wallpaper" }
