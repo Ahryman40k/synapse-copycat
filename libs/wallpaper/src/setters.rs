@@ -182,6 +182,21 @@ impl Setter {
         }
     }
 
+    /// Whether this is a desktop that draws its own background, where nothing
+    /// else drawn can be seen. sway is not one: it draws through swaybg, and a
+    /// shell's layer goes over that.
+    fn draws_the_desktop(self) -> bool {
+        matches!(
+            self,
+            Setter::Gnome
+                | Setter::Cinnamon
+                | Setter::Mate
+                | Setter::Kde
+                | Setter::Xfce
+                | Setter::Lxqt
+        )
+    }
+
     /// Find a setter by the name it shows.
     pub fn from_name(name: &str) -> Option<Self> {
         Self::all()
@@ -611,10 +626,45 @@ pub(crate) fn run_named(name: &str, step: &Step) -> Result<()> {
 /// Which setters this machine can actually use, most appropriate first.
 pub fn available() -> Vec<Setter> {
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    available_on(&desktop, &running, &on_path)
+}
+
+/// The same, over any desktop, process list and `PATH` — so a test needs no
+/// session.
+///
+/// **The desktop decides first.** A desktop that draws its own background —
+/// GNOME, KDE, XFCE… — is the only one that can change it: what a shell or a
+/// daemon draws goes on a layer that desktop does not show (GNOME has no
+/// layer-shell at all), and the root window feh paints is hidden under it. So
+/// there, its own setter is the whole answer, whatever else is running.
+///
+/// ⚠️ Found on a GNOME session: DankMaterialShell's systemd unit starts with
+/// every session, not only niri's. Ranked first because it was running, it
+/// took the picture, said yes, and nothing changed on screen.
+///
+/// Only on a compositor with no background of its own — niri, Hyprland,
+/// sway — do the shells and daemons come in, in `Setter::all`'s order.
+pub fn available_on(
+    desktop: &str,
+    running: &dyn Fn(&str) -> bool,
+    installed: &dyn Fn(&str) -> bool,
+) -> Vec<Setter> {
+    let belongs = |setter: &Setter| setter.belongs_to(desktop, running);
+    let usable = |setter: &Setter| installed(setter.program());
+
+    let own: Vec<Setter> = Setter::all()
+        .iter()
+        .copied()
+        .filter(|setter| setter.draws_the_desktop() && belongs(setter))
+        .collect();
+    if !own.is_empty() {
+        return own.into_iter().filter(usable).collect();
+    }
+
     Setter::all()
         .iter()
         .copied()
-        .filter(|setter| setter.belongs_to(&desktop, &running) && on_path(setter.program()))
+        .filter(|setter| !setter.draws_the_desktop() && belongs(setter) && usable(setter))
         .collect()
 }
 
@@ -861,6 +911,45 @@ mod tests {
         assert!(Setter::Swww.belongs_to("Hyprland", &|name| name == "swww-daemon"));
         assert!(Setter::Awww.belongs_to("niri", &|name| name == "awww-daemon"));
         assert!(!Setter::Awww.belongs_to("niri", &|name| name == "swww-daemon"));
+    }
+
+    #[test]
+    fn on_gnome_only_gnome_sets_it_whatever_else_runs() {
+        // The session this was found on: GNOME, with DankMaterialShell's unit
+        // started anyway. Its IPC said yes and GNOME showed nothing new.
+        let everything = |_: &str| true;
+        assert_eq!(
+            available_on("GNOME", &everything, &everything),
+            [Setter::Gnome]
+        );
+        assert_eq!(
+            available_on("KDE", &|name| name == "swww-daemon", &everything),
+            [Setter::Kde]
+        );
+    }
+
+    #[test]
+    fn a_desktop_without_its_tool_finds_nothing_rather_than_a_stranger() {
+        // No gsettings on a GNOME session is broken, and saying "nothing
+        // found" is the truth — feh would paint a window no one sees.
+        let none_installed = |_: &str| false;
+        let runs_dms = |name: &str| name == "dms";
+        assert!(available_on("GNOME", &runs_dms, &none_installed).is_empty());
+    }
+
+    #[test]
+    fn on_a_bare_compositor_the_shell_comes_first() {
+        let installed = |_: &str| true;
+        let runs_dms = |name: &str| name == "dms";
+        let found = available_on("niri", &runs_dms, &installed);
+        assert_eq!(found[0], Setter::Dms);
+        assert!(!found.contains(&Setter::Gnome));
+        // sway draws its own through swaybg, and a shell goes over that.
+        assert_eq!(available_on("sway", &runs_dms, &installed)[0], Setter::Dms);
+        assert_eq!(
+            available_on("sway", &nothing_runs, &installed)[0],
+            Setter::Sway
+        );
     }
 
     #[test]
