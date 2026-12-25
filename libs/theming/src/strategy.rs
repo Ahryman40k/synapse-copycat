@@ -1,6 +1,6 @@
 //! Stage 2 — the shape every strategy has.
 
-use crate::Context;
+use crate::{Context, Evidence};
 use serde::Serialize;
 
 /// Which strategy — a stable name the interface can key on.
@@ -62,4 +62,10 @@ pub trait Strategy: Sync {
     fn examine(&self, context: &Context) -> Verdict;
     /// What Synapse does if this strategy wins. Only asked of the winner.
     fn role(&self, context: &Context) -> Role;
+    /// What would show the owner followed a wallpaper — the files it
+    /// rewrites. `None` when there is nothing to watch: a strategy that
+    /// advises, or an owner whose work cannot be seen from outside yet.
+    fn evidence(&self, _context: &Context) -> Option<Evidence> {
+        None
+    }
 }

@@ -1,5 +1,6 @@
 pub mod capability;
 mod commands;
+mod desktop_colours;
 mod discovery;
 mod input;
 mod lifecycle;
@@ -62,6 +63,7 @@ pub fn run() {
         .manage(slideshow)
         .manage(studio::Library::load())
         .manage(watch::TwinklyWatch::default())
+        .manage(desktop_colours::Observed::default())
         // The folder picker is the one native dialog this application needs.
         // `dialog:allow-open` in the capability, and nothing else — a save
         // dialog it has no use for is a permission it should not hold.

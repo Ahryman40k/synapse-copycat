@@ -10,6 +10,9 @@ import type {
 	ThemingExamined,
 } from '@synapse-copycat/backend-api';
 
+/** The check after a wallpaper, in words — `ok` false when it casts doubt. */
+type Proof = { state: string; ok: boolean };
+
 /** One fact of the context: what it is about, and what was found. */
 type Fact = { what: string; state: string; found: boolean };
 
@@ -68,6 +71,40 @@ export class ThemingPanel {
 		}
 	});
 
+	/**
+	 * Whether the owner really followed the last wallpaper — the decision
+	 * checked against what happened (THM-7). Absent when there is nothing to
+	 * watch: a strategy that advises has no owner to check.
+	 */
+	protected readonly proof = computed<Proof | undefined>(() => {
+		const decision = this.decision();
+		if (!decision?.evidence) return undefined;
+		const observed = decision.observed;
+		if (!observed) {
+			return {
+				state: `Not checked yet — the next wallpaper Synapse sets will show whether ${decision.evidence.owner} follows it.`,
+				ok: true,
+			};
+		}
+		switch (observed.state) {
+			case 'followed':
+				return {
+					state: `Seen: ${observed.owner} rewrote its colours ${seconds(observed.afterMs)} after the last wallpaper.`,
+					ok: true,
+				};
+			case 'notFollowed':
+				return {
+					state: `Not seen: ${observed.owner} did not rewrite its colours within ${seconds(observed.waitedMs)} of the last wallpaper — its theme may not be what its settings say.`,
+					ok: false,
+				};
+			case 'bypassed':
+				return {
+					state: `The last wallpaper was set by ${observed.setter}, which ${observed.owner} does not see — choose ${observed.through} under Desktop wallpaper.`,
+					ok: false,
+				};
+		}
+	});
+
 	/** Stage 1 — what was found on the machine. */
 	protected readonly facts = computed<Fact[]>(() => {
 		const context = this.decision()?.context;
@@ -99,6 +136,12 @@ export class ThemingPanel {
 				return 'Passes';
 		}
 	}
+}
+
+/** `3 s`, `0.4 s` — to the tenth under ten seconds, whole above. */
+function seconds(ms: number): string {
+	const s = ms / 1000;
+	return `${s < 10 ? Math.round(s * 10) / 10 : Math.round(s)} s`;
 }
 
 /** The context as lines a reader can check against their machine. */

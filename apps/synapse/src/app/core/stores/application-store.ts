@@ -1030,6 +1030,13 @@ export const ApplicationStore = signalStore(
 				void this.getGroups();
 			});
 
+			// A wallpaper was set and the owner of the desktop's colours was
+			// watched: the settings page shows whether it followed.
+			await backendApi.listen('theming_changed', (report) => {
+				const theming = parsedValue(ThemingDecision, report, 'theming_changed');
+				if (theming) patchState(store, { theming });
+			});
+
 			await backendApi.listen('twinkly_devices_changed', (found) => {
 				if (!store.sources().twinkly) return;
 				patchState(store, { discovered: toStrips(found) });

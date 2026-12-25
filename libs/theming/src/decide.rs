@@ -5,7 +5,7 @@
 //! the whole reasoning — including what would have been chosen next.
 
 use crate::strategies::*;
-use crate::{Context, Kind, Role, Strategy, Verdict};
+use crate::{Context, Evidence, Kind, Role, Strategy, Verdict};
 use serde::Serialize;
 
 /// The order is the policy. Why each sits where it does:
@@ -50,6 +50,9 @@ pub struct Decision {
     pub context: Context,
     pub chosen: Kind,
     pub role: Role,
+    /// What would prove the chosen owner followed — `None` when there is
+    /// nothing to watch.
+    pub evidence: Option<Evidence>,
     /// Every strategy, in [`ORDER`], with its verdict.
     pub examined: Vec<Examined>,
 }
@@ -81,6 +84,7 @@ fn decide_among(context: &Context, order: &[&dyn Strategy]) -> Decision {
         context: context.clone(),
         chosen: winner.kind(),
         role: winner.role(context),
+        evidence: winner.evidence(context),
         examined,
     }
 }
@@ -167,10 +171,10 @@ mod tests {
         assert_eq!(json["examined"][0]["strategy"], "dmsDynamic");
         assert_eq!(json["examined"][0]["verdict"], "claims");
         assert!(json["examined"][0]["reason"].is_string());
-        assert_eq!(
-            json["context"]["dms"],
-            serde_json::json!({ "theme": "dynamic" })
-        );
+        assert_eq!(json["context"]["dms"]["theme"], "dynamic");
+        assert!(json["context"]["dms"]["colours"].is_string());
+        assert_eq!(json["evidence"]["through"], "DankMaterialShell");
+        assert!(json["evidence"]["files"].is_array());
         assert_eq!(json["context"]["session"]["desktop"], "Hyprland");
         assert!(json["context"]["kdeAccentFromWallpaper"].is_null());
     }

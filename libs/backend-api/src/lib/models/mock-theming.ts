@@ -1,7 +1,9 @@
 import type {
 	ThemingContext,
 	ThemingDecision,
+	ThemingEvidence,
 	ThemingExamined,
+	ThemingObservation,
 	ThemingRole,
 	ThemingStrategy,
 } from './theming';
@@ -38,6 +40,10 @@ export function themingDecision(
 		{ claims: boolean; reason: string }
 	>,
 	role: ThemingRole,
+	proof: {
+		evidence: ThemingEvidence | null;
+		observed: ThemingObservation | null;
+	} = { evidence: null, observed: null },
 ): ThemingDecision {
 	const examined: ThemingExamined[] = [
 		...(Object.keys(verdicts) as Exclude<ThemingStrategy, 'unassisted'>[]).map(
@@ -60,7 +66,7 @@ export function themingDecision(
 	const chosen =
 		examined.find((step) => step.verdict === 'claims')?.strategy ??
 		'unassisted';
-	return { context, chosen, role, examined };
+	return { context, chosen, role, examined, ...proof };
 }
 
 const pass = (reason: string) => ({ claims: false, reason });
@@ -97,16 +103,35 @@ export function browserTheming(): ThemingDecision {
 	);
 }
 
+const DMS_COLOURS = '/home/you/.cache/DankMaterialShell/dms-colors.json';
+
+/** What proves DMS followed — its colour file, through its own setter. */
+export const DMS_EVIDENCE: ThemingEvidence = {
+	owner: 'DankMaterialShell',
+	through: 'DankMaterialShell',
+	files: [DMS_COLOURS],
+};
+
 /**
  * The bench, as `cargo run -p theming --example detect` printed it: Arch,
- * DankMaterialShell in its dynamic theme, matugen without templates.
+ * DankMaterialShell in its dynamic theme, matugen without templates — and,
+ * by default, DMS seen rewriting its colours three seconds after a
+ * wallpaper, as it did there.
  */
-export function benchTheming(desktop = 'niri'): ThemingDecision {
+export function benchTheming(
+	desktop = 'niri',
+	observed: ThemingObservation | null = {
+		state: 'followed',
+		owner: 'DankMaterialShell',
+		file: DMS_COLOURS,
+		afterMs: 3000,
+	},
+): ThemingDecision {
 	return themingDecision(
 		{
 			os: { id: 'arch', name: 'Arch Linux' },
 			session: { desktop, kind: 'wayland' },
-			dms: { theme: 'dynamic' },
+			dms: { theme: 'dynamic', colours: DMS_COLOURS },
 			kdeAccentFromWallpaper: null,
 			gsettings: true,
 			matugen: { configured: false },
@@ -124,5 +149,6 @@ export function benchTheming(desktop = 'niri'): ThemingDecision {
 			),
 		},
 		{ mode: 'delegate', owner: 'DankMaterialShell' },
+		{ evidence: DMS_EVIDENCE, observed },
 	);
 }

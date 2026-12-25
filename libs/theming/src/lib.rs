@@ -32,17 +32,24 @@
 //! decides alone. Running matugen behind the back of a DankMaterialShell in
 //! dynamic mode would have two writers on the same files.
 //!
-//! ⚠️ **This decides; it does not act yet.** A strategy's role says what
-//! Synapse *would* do — delegate, drive a tool, or advise. Acting on it after
-//! each wallpaper is the next step (requirements THM-3…).
+//! **Then the proof** (`observe.rs`): a strategy that delegates also gives its
+//! [`Evidence`] — the files its owner rewrites. After each wallpaper Synapse
+//! sets, [`watch`] checks they changed, and says so: followed, not followed,
+//! or bypassed (set by a tool the owner does not see). A belief built from
+//! settings is confirmed, or contradicted, by what happened (THM-7).
+//!
+//! ⚠️ **Driving a tool is not done yet.** A `drive` role says what Synapse
+//! *would* run (THM-5, THM-6).
 
 mod context;
 mod decide;
+mod observe;
 mod strategies;
 mod strategy;
 
 pub use context::{Context, Dms, Matugen, Os, Probe, System};
 pub use decide::{decide, Decision, Examined, ORDER};
+pub use observe::{bypassed, changed, watch, Evidence, Observation, WAIT};
 pub use strategy::{Kind, Role, Strategy, Verdict};
 
 /// Gather the context from this machine and decide.

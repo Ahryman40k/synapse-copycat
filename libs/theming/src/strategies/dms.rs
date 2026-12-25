@@ -7,7 +7,7 @@
 //! wallpaper through DMS at 15:45:56, DMS rewrote niri's and Hyprland's
 //! colours at 15:45:59.
 
-use crate::{Context, Kind, Role, Strategy, Verdict};
+use crate::{Context, Evidence, Kind, Role, Strategy, Verdict};
 
 const DYNAMIC: &str = "dynamic";
 
@@ -36,6 +36,16 @@ impl Strategy for DmsDynamic {
         Role::Delegate {
             owner: "DankMaterialShell".into(),
         }
+    }
+    /// DMS follows the pictures *it* draws, and rewrites `dms-colors.json`
+    /// each time (then niri's, Hyprland's… includes from it).
+    fn evidence(&self, context: &Context) -> Option<Evidence> {
+        let colours = context.dms.as_ref()?.colours.clone()?;
+        Some(Evidence {
+            owner: "DankMaterialShell".into(),
+            through: wallpaper::Setter::Dms.name().into(),
+            files: vec![colours],
+        })
     }
 }
 
@@ -90,10 +100,26 @@ mod tests {
     }
 
     #[test]
+    fn dynamic_is_proved_by_its_colour_file_through_its_own_setter() {
+        let evidence = DmsDynamic.evidence(&with_dms("dynamic")).unwrap();
+        assert_eq!(evidence.through, "DankMaterialShell");
+        assert_eq!(
+            evidence.files,
+            vec![std::path::PathBuf::from(
+                "/home/you/.cache/DankMaterialShell/dms-colors.json"
+            )]
+        );
+        assert_eq!(DmsFixed.evidence(&with_dms("custom")), None);
+    }
+
+    #[test]
     fn fixed_claims_any_other_theme_and_unreadable_settings() {
         assert!(DmsFixed.examine(&with_dms("custom")).claims());
         let unreadable = Context {
-            dms: Some(crate::Dms { theme: None }),
+            dms: Some(crate::Dms {
+                theme: None,
+                colours: None,
+            }),
             ..on("niri")
         };
         assert!(DmsFixed.examine(&unreadable).claims());

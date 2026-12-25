@@ -1,6 +1,10 @@
 import {
 	array,
 	boolean,
+	integer,
+	minValue,
+	number,
+	pipe,
 	type InferOutput,
 	literal,
 	nullable,
@@ -53,7 +57,13 @@ export const ThemingContext = object({
 	os: nullable(object({ id: string(), name: string() })),
 	session: object({ desktop: nullable(string()), kind: nullable(string()) }),
 	/** Null when DankMaterialShell does not run. */
-	dms: nullable(object({ theme: nullable(string()) })),
+	dms: nullable(
+		object({
+			theme: nullable(string()),
+			/** Where it writes the colours it derives — what proves it followed. */
+			colours: nullable(string()),
+		}),
+	),
 	kdeAccentFromWallpaper: nullable(boolean()),
 	gsettings: boolean(),
 	/** Null when matugen is not installed. */
@@ -70,12 +80,60 @@ export const ThemingExamined = object({
 });
 export type ThemingExamined = InferOutput<typeof ThemingExamined>;
 
-/** The whole decision — stage 3. */
+/**
+ * What would prove the chosen owner followed a wallpaper: the files it
+ * rewrites, and the setter it sees — a picture set by any other escapes it.
+ */
+export const ThemingEvidence = object({
+	owner: string(),
+	through: string(),
+	files: array(string()),
+});
+export type ThemingEvidence = InferOutput<typeof ThemingEvidence>;
+
+const Milliseconds = pipe(number(), integer(), minValue(0));
+
+/**
+ * What was seen after the last wallpaper Synapse set (`observe.rs`) — the
+ * belief checked against what happened.
+ */
+export const ThemingObservation = variant('state', [
+	/** The owner rewrote its colours, this long after the wallpaper. */
+	object({
+		state: literal('followed'),
+		owner: string(),
+		file: string(),
+		afterMs: Milliseconds,
+	}),
+	/** Set through the owner, and nothing changed within the wait. */
+	object({
+		state: literal('notFollowed'),
+		owner: string(),
+		waitedMs: Milliseconds,
+	}),
+	/** Set by another tool, which the owner does not see. */
+	object({
+		state: literal('bypassed'),
+		owner: string(),
+		setter: string(),
+		through: string(),
+	}),
+]);
+export type ThemingObservation = InferOutput<typeof ThemingObservation>;
+
+/** The whole decision — stage 3 — and the proof, once there is one. */
 export const ThemingDecision = object({
 	context: ThemingContext,
 	chosen: ThemingStrategy,
 	role: ThemingRole,
+	/** Null when the chosen strategy has nothing to watch. */
+	evidence: nullable(ThemingEvidence),
 	/** Every strategy, in the order asked. */
 	examined: array(ThemingExamined),
+	/**
+	 * Null until a wallpaper was set since the application started, or when
+	 * there is nothing to watch.
+	 */
+	observed: nullable(ThemingObservation),
 });
 export type ThemingDecision = InferOutput<typeof ThemingDecision>;

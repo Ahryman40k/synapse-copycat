@@ -101,6 +101,9 @@ into the desktop's colours — and how it decided, line by line.
 - **DankMaterialShell** does it in its **dynamic** theme: choose it in DMS's
   own settings (Theme & Colours). On a fixed theme the wallpaper changes and
   the colours stay.
+  DMS only follows the pictures it draws itself: under **Desktop wallpaper**,
+  keep DankMaterialShell. After each wallpaper the page says whether DMS was
+  seen rewriting its colours — or which tool set the picture behind its back.
 - **KDE Plasma** does it with "Accent colour from wallpaper" (System Settings ›
   Colours & Themes).
 - With **neither**, matugen can do it, given templates in

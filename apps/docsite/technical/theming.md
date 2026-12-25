@@ -52,14 +52,37 @@ on the role:
 | `drive`    | nobody does; Synapse runs this tool after each wallpaper                                       |
 | `advise`   | nothing can follow as things stand; the reader is told what to change                          |
 
-⚠️ **It decides; it does not act yet.** `drive` is shown, not run. Running
-matugen, setting GNOME's accent, and checking that an owner really did its
-part are requirements THM-5 to THM-7.
+⚠️ **`drive` is shown, not run yet.** Running matugen and setting GNOME's
+accent are requirements THM-5 and THM-6.
+
+## The proof — did the owner follow?
+
+A strategy that delegates is a belief built from settings: DMS _says_ its
+theme is dynamic. So the winner also gives its **evidence** — the files its
+owner rewrites, and the wallpaper setter it sees — and after every wallpaper
+Synapse sets, `observe.rs` checks it:
+
+| Observation   | When                                                         | What the page says                         |
+| ------------- | ------------------------------------------------------------ | ------------------------------------------ |
+| `followed`    | an evidence file changed after the wallpaper                 | who, and how many seconds later            |
+| `notFollowed` | set through the owner, nothing changed within 10 s           | its theme may not be what its settings say |
+| `bypassed`    | set by another tool than the owner's — known without waiting | which tool set it, and which one to choose |
+
+The application's half is `src-tauri/src/desktop_colours.rs`: the rotation,
+the transport and the button all call `after_wallpaper` the same way. It
+decides again (a shell may have started since), watches off the async
+workers, keeps the last observation in memory and pushes the whole report as
+`theming_changed`.
+
+The pure parts — `bypassed`, `changed` — take the clock and the file system
+as arguments; only `watch` polls the real files, and its tests write a real
+file in a temporary directory.
 
 ## Adding a strategy
 
 1. A file in `libs/theming/src/strategies/`, implementing `Strategy`:
-   `kind`, `label`, `examine(&Context) -> Verdict`, `role(&Context) -> Role`.
+   `kind`, `label`, `examine(&Context) -> Verdict`, `role(&Context) -> Role`,
+   and — for an owner whose work can be seen — `evidence(&Context)`.
 2. If it needs a fact the context does not hold, add the fact to `Context`
    and read it in `Context::gather` — never in the strategy.
 3. Place it in `ORDER` and write down why it sits there.

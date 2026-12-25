@@ -35,6 +35,44 @@ export const DelegatedToDms: Story = {
 		).getAllByRole('listitem');
 		await expect(steps).toHaveLength(7);
 		await expect(steps[0]).toHaveAttribute('aria-current', 'step');
+		await expect(
+			canvas.getByText(
+				'Seen: DankMaterialShell rewrote its colours 3 s after the last wallpaper.',
+			),
+		).toBeVisible();
+	},
+};
+
+/**
+ * The wallpaper was set by another tool: DMS never saw it, whatever its
+ * theme says. Known at once, without waiting.
+ */
+export const DmsBypassed: Story = {
+	args: {
+		decision: benchTheming('niri', {
+			state: 'bypassed',
+			owner: 'DankMaterialShell',
+			setter: 'swww',
+			through: 'DankMaterialShell',
+		}),
+	},
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByText(
+				/set by swww, which DankMaterialShell does not see/,
+			),
+		).toBeVisible();
+	},
+};
+
+/** Set through DMS, and its colours never changed: its settings lied. */
+export const DmsNotFollowing: Story = {
+	args: {
+		decision: benchTheming('Hyprland', {
+			state: 'notFollowed',
+			owner: 'DankMaterialShell',
+			waitedMs: 10000,
+		}),
 	},
 };
 
@@ -45,7 +83,10 @@ export const DmsFixedTheme: Story = {
 			{
 				os: { id: 'arch', name: 'Arch Linux' },
 				session: { desktop: 'niri', kind: 'wayland' },
-				dms: { theme: 'joziCityNights' },
+				dms: {
+					theme: 'joziCityNights',
+					colours: '/home/you/.cache/DankMaterialShell/dms-colors.json',
+				},
 				kdeAccentFromWallpaper: null,
 				gsettings: false,
 				matugen: { configured: true },

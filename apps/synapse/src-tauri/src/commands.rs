@@ -289,13 +289,15 @@ pub async fn set_wallpaper(
     path: String,
     fit: Option<wallpaper::Fit>,
     service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    app: tauri::AppHandle,
 ) -> Result<String, BackendError> {
     // The same way the rotation sets it — the show's choice — or the button
     // and the show would disagree about what "the desktop" is.
     let choice = service.current().await.setter;
+    let since = std::time::SystemTime::now();
     // Absent means "however the tool would": a caller that does not care must
     // not have to know which of five words this desktop accepts.
-    tokio::task::spawn_blocking(move || {
+    let setter = tokio::task::spawn_blocking(move || {
         wallpaper::set_with(
             std::path::Path::new(&path),
             fit.unwrap_or_default(),
@@ -304,7 +306,9 @@ pub async fn set_wallpaper(
     })
     .await
     .map_err(|error| BackendError::Protocol(error.to_string()))?
-    .map_err(|error| BackendError::Protocol(error.to_string()))
+    .map_err(|error| BackendError::Protocol(error.to_string()))?;
+    crate::desktop_colours::after_wallpaper(&app, Some(setter.clone()), since);
+    Ok(setter)
 }
 
 /// The devices no group has claimed. Not driven and not broken — worth showing,
@@ -433,8 +437,21 @@ pub async fn step_slideshow(
     state: State<'_, RazerState>,
     app: tauri::AppHandle,
 ) -> Result<crate::slideshow::state::Slideshow, BackendError> {
-    service.step(&state, step).await;
+    let since = std::time::SystemTime::now();
+    let moved = service.step(&state, step).await;
     announce(&app, &service).await;
+    if matches!(
+        moved,
+        crate::slideshow::service::Tick::Showed(_)
+            | crate::slideshow::service::Tick::ShowedAndStoppedEngine(_)
+    ) {
+        let setter = service
+            .current()
+            .await
+            .last_wallpaper
+            .and_then(|outcome| outcome.setter);
+        crate::desktop_colours::after_wallpaper(&app, setter, since);
+    }
     Ok(service.current().await)
 }
 
@@ -612,11 +629,17 @@ pub async fn displays(compositor: Option<String>) -> Result<Displays, BackendErr
 /// why — the context found, every strategy's verdict, the one chosen and the
 /// role it gives Synapse. The algorithm is `libs/theming`; this only runs it
 /// off the async workers, since it reads `/proc` and a few files.
+///
+/// With it, what was seen after the last wallpaper Synapse set: whether the
+/// owner really followed (`desktop_colours`).
 #[tauri::command]
-pub async fn theming() -> Result<theming::Decision, BackendError> {
-    tokio::task::spawn_blocking(theming::detect)
+pub async fn theming(
+    observed: State<'_, crate::desktop_colours::Observed>,
+) -> Result<crate::desktop_colours::Report, BackendError> {
+    let decision = tokio::task::spawn_blocking(theming::detect)
         .await
-        .map_err(|error| BackendError::Transport(error.to_string()))
+        .map_err(|error| BackendError::Transport(error.to_string()))?;
+    Ok(observed.report(decision))
 }
 
 #[cfg(test)]

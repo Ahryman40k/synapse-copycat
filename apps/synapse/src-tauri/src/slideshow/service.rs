@@ -334,6 +334,7 @@ pub fn run(app: tauri::AppHandle) {
                 continue;
             }
 
+            let since = std::time::SystemTime::now();
             let moved = match service.tick(&app.state::<RazerState>()).await {
                 Tick::Idle | Tick::HeldOnBattery => false,
                 Tick::Skipped(image) => {
@@ -344,6 +345,13 @@ pub fn run(app: tauri::AppHandle) {
                     // A sweep's worth of thumbnails may have been written since
                     // the last one; this is the moment to drop the coldest.
                     crate::wallpapers::cache::evict();
+                    // Did the desktop's colours follow? Checked off this loop.
+                    let setter = service
+                        .current()
+                        .await
+                        .last_wallpaper
+                        .and_then(|outcome| outcome.setter);
+                    crate::desktop_colours::after_wallpaper(&app, setter, since);
                     true
                 }
             };

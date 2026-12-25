@@ -51,6 +51,63 @@ describe('ThemingPanel', () => {
 		expect(within(steps[5]).getByText('Passes')).toBeVisible();
 	});
 
+	describe('the check after a wallpaper', () => {
+		it('says the owner was seen following, and how fast', async () => {
+			await render(ThemingPanel, { inputs: { decision: benchTheming() } });
+
+			expect(
+				screen.getByText(
+					'Seen: DankMaterialShell rewrote its colours 3 s after the last wallpaper.',
+				),
+			).toBeVisible();
+		});
+
+		it('names the tool that bypassed the owner, and the one to choose', async () => {
+			const decision = benchTheming('niri', {
+				state: 'bypassed',
+				owner: 'DankMaterialShell',
+				setter: 'swww',
+				through: 'DankMaterialShell',
+			});
+			await render(ThemingPanel, { inputs: { decision } });
+
+			expect(
+				screen.getByText(
+					'The last wallpaper was set by swww, which DankMaterialShell does not see — choose DankMaterialShell under Desktop wallpaper.',
+				),
+			).toBeVisible();
+		});
+
+		it('says when the owner did not follow within the wait', async () => {
+			const decision = benchTheming('niri', {
+				state: 'notFollowed',
+				owner: 'DankMaterialShell',
+				waitedMs: 10000,
+			});
+			await render(ThemingPanel, { inputs: { decision } });
+
+			expect(
+				screen.getByText(/did not rewrite its colours within 10 s/),
+			).toBeVisible();
+		});
+
+		it('waits for the next wallpaper before saying anything', async () => {
+			await render(ThemingPanel, {
+				inputs: { decision: benchTheming('niri', null) },
+			});
+
+			expect(screen.getByText(/^Not checked yet/)).toBeVisible();
+		});
+
+		it('is silent when there is no owner to watch', async () => {
+			await render(ThemingPanel, { inputs: { decision: browserTheming() } });
+
+			expect(
+				screen.queryByText(/^Seen:|^Not seen:|^Not checked yet/),
+			).toBeNull();
+		});
+	});
+
 	it('shows the advice when nothing can follow', async () => {
 		await render(ThemingPanel, { inputs: { decision: browserTheming() } });
 

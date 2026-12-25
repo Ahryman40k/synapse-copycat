@@ -46,6 +46,7 @@ pub(crate) mod fixtures {
         Context {
             dms: Some(Dms {
                 theme: Some(theme.into()),
+                colours: Some("/home/you/.cache/DankMaterialShell/dms-colors.json".into()),
             }),
             ..on("Hyprland")
         }

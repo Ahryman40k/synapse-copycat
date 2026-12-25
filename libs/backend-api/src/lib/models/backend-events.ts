@@ -33,4 +33,12 @@ export type BackendEvents = {
 	 * browser.
 	 */
 	slideshow_changed: BackendCommands['slideshow']['returnType'];
+
+	/**
+	 * What was seen after a wallpaper Synapse set — whether the owner of the
+	 * desktop's colours followed — with the decision made again, as `theming`
+	 * answers it. Fires once per wallpaper, up to ten seconds after it, and
+	 * only when the chosen owner can be watched. Tauri mode only.
+	 */
+	theming_changed: BackendCommands['theming']['returnType'];
 };

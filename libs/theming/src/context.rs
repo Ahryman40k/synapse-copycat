@@ -58,6 +58,10 @@ pub struct Dms {
     /// `currentThemeName` from its settings — `dynamic` when its colours come
     /// from the wallpaper. `None` when the settings could not be read.
     pub theme: Option<String>,
+    /// Where it writes the colours it derives (`dms-colors.json` in its
+    /// cache) — what shows it followed. `None` when there is no home to put
+    /// a cache in.
+    pub colours: Option<PathBuf>,
 }
 
 /// matugen, when it is installed.
@@ -100,6 +104,8 @@ impl Context {
             session: wallpaper::session_from(|name| probe.var(name)),
             dms: probe.running("dms").then(|| Dms {
                 theme: dms_theme(probe, config.as_deref()),
+                colours: cache_home(probe)
+                    .map(|cache| cache.join("DankMaterialShell/dms-colors.json")),
             }),
             kde_accent_from_wallpaper: config
                 .as_deref()
@@ -134,6 +140,19 @@ fn config_home(probe: &dyn Probe) -> Option<PathBuf> {
             probe
                 .var("HOME")
                 .map(|home| PathBuf::from(home).join(".config"))
+        })
+}
+
+/// `$XDG_CACHE_HOME`, else `$HOME/.cache`.
+fn cache_home(probe: &dyn Probe) -> Option<PathBuf> {
+    probe
+        .var("XDG_CACHE_HOME")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            probe
+                .var("HOME")
+                .map(|home| PathBuf::from(home).join(".cache"))
         })
 }
 
@@ -240,7 +259,8 @@ pub(crate) mod tests {
         assert_eq!(
             context.dms,
             Some(Dms {
-                theme: Some("dynamic".into())
+                theme: Some("dynamic".into()),
+                colours: Some("/home/you/.cache/DankMaterialShell/dms-colors.json".into()),
             })
         );
         assert_eq!(context.matugen, Some(Matugen { configured: false }));

@@ -2,6 +2,13 @@
   <p class="theming-panel__verdict" role="status">
     <strong class="theming-panel__headline">{{ verdict.headline }}</strong>
     <span class="theming-panel__detail">{{ verdict.detail }}</span>
+    @if (proof(); as proof) {
+      <span
+        class="theming-panel__proof"
+        [class.theming-panel__proof--doubt]="!proof.ok"
+        >{{ proof.state }}</span
+      >
+    }
   </p>
 
   <h3>What was found</h3>

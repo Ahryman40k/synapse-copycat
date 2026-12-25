@@ -17,6 +17,12 @@
       color: var(--syn-on-surface-variant);
     }
 
+    // Doubt is a state to read and act on, not an error the user made: the
+    // primary colour draws the eye, as for the chosen step.
+    .theming-panel__proof--doubt {
+      color: var(--syn-primary);
+    }
+
     .theming-panel__step {
       background-color: var(--syn-surface-container);
     }
