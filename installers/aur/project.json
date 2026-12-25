@@ -1,0 +1,29 @@
+{
+	"name": "installer-aur",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "application",
+	"implicitDependencies": ["installer-deb"],
+	"tags": ["installer"],
+	"targets": {
+		"package": {
+			"executor": "nx:run-commands",
+			"dependsOn": [{ "projects": ["installer-deb"], "target": "package" }],
+			"outputs": ["{workspaceRoot}/dist/installers/aur"],
+			"options": {
+				"command": "installers/aur/render.sh"
+			}
+		},
+		"verify": {
+			"executor": "nx:run-commands",
+			"dependsOn": [{ "projects": ["installer-deb"], "target": "package" }],
+			"options": {
+				"commands": [
+					"installers/aur/render.sh --local",
+					"cd dist/installers/aur/synapse-copycat-bin && makepkg --force --cleanbuild",
+					"command -v namcap >/dev/null && namcap dist/installers/aur/synapse-copycat-bin/*.pkg.tar.zst || echo 'namcap not installed — skipped'"
+				],
+				"parallel": false
+			}
+		}
+	}
+}

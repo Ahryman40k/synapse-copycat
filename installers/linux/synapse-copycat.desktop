@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Synapse
+GenericName=RGB lighting
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec={{exec}}
+Icon={{icon}}
+StartupWMClass={{exec}}
+Categories={{categories}}
+Keywords=razer;rgb;lighting;openrazer;keyboard;mouse;
+Terminal=false

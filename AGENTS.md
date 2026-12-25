@@ -59,6 +59,7 @@ apps/
     src-tauri/        Rust backend  → see apps/synapse/src-tauri/AGENTS.md
   synapse-e2e/        Playwright end-to-end tests
   docsite/            VitePress documentation site
+installers/           one Nx project per Linux installer → see installers/AGENTS.md
 libs/
   ui/                 design-system components  → see libs/ui/AGENTS.md
   backend-api/        the ONLY gateway to the Rust backend
@@ -143,6 +144,7 @@ pnpm exec nx run synapse:tauri        # full desktop app, real Rust backend
 pnpm exec nx run synapse:storybook    # Storybook on :4400
 pnpm exec nx run synapse:test-storybook  # every story's play, in a real Chromium
 pnpm docs:dev                         # VitePress docs
+pnpm exec nx run installer-deb:package   # an installer — see installers/AGENTS.md
 
 # e2e (targets are inferred by the @nx/playwright plugin)
 pnpm exec nx e2e synapse-e2e
@@ -630,13 +632,6 @@ worse than no list._
    **Now observable**: `scripts/openrazer-fake.sh` runs the real daemon against
    fake devices, so the divergence can be reproduced rather than reasoned
    about (§1).
-9. **`tauri.conf.json` `frontendDist` looks wrong** —
-   `"../../../../dist/apps/synapse"` resolves one level above the repo root and
-   omits the `browser/` subdirectory that `@angular/build:application` emits
-   (compare the `serve-static` target, which uses `dist/apps/synapse/browser`).
-   Unverified by an actual build. See the `package-desktop` skill.
-10. **`tauri.conf.json` `identifier` is the template default** —
-    `"com.tauri.dev"`. Must change before any public distribution.
 
 ---
 

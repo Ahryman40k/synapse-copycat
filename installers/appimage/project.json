@@ -1,0 +1,17 @@
+{
+	"name": "installer-appimage",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "application",
+	"implicitDependencies": ["synapse"],
+	"tags": ["installer"],
+	"targets": {
+		"package": {
+			"executor": "nx:run-commands",
+			"outputs": ["{workspaceRoot}/dist/apps/.target/release/bundle/appimage"],
+			"options": {
+				"cwd": "apps/synapse/src-tauri",
+				"command": "NO_STRIP=true CARGO_TARGET_DIR=../../../dist/apps/.target pnpm exec tauri build --ci --bundles appimage --config ../../../installers/appimage/tauri.appimage.json"
+			}
+		}
+	}
+}

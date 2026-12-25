@@ -155,6 +155,17 @@ Asked 2026-12-22. Design: [the effect studio](../apps/docsite/design/studio-flow
 | APP-7 | Interface language chosen and acted on                                                                                                                                                                                                                                                           | ❌ recorded only, `en` only, not persisted                           |
 | APP-8 | The reader chooses which group the interface takes its colour from — a third control on the group's card, beside run and remove; one group always does, the first until another is chosen or once the chosen one is removed. A group following the show makes the interface follow it too. Saved | ✅                                                                   |
 
+## 8b. Distribution
+
+| ID     | Requirement                                                                                                                                                                          | State                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| DIST-1 | A `.deb` for Ubuntu and Debian derivatives — menu entry "Synapse", binary `synapse-copycat`, depends on WebKitGTK 4.1, GTK 3 and Ayatana AppIndicator, recommends `openrazer-daemon` | ⚠️ built and inspected (`installer-deb`), never installed on Ubuntu                                       |
+| DIST-2 | An `.rpm` for Fedora and openSUSE, recommending `openrazer-daemon`                                                                                                                   | ⚠️ built (`installer-rpm`), never installed on Fedora                                                     |
+| DIST-3 | An AppImage for every other distribution                                                                                                                                             | ⚠️ built on Arch (`installer-appimage`), never launched; release builds on Ubuntu 22.04 for glibc reach   |
+| DIST-4 | Installable on Arch with `paru`: `synapse-copycat-bin` (release `.deb`) and `synapse-copycat-git` (default branch)                                                                   | ⚠️ both build with makepkg; not uploaded to the AUR                                                       |
+| DIST-5 | A tag `v<version>` builds every installer and attaches them to a draft GitHub release; the tag must match `tauri.conf.json`                                                          | ⚠️ `release.yml` written, never run                                                                       |
+| DIST-6 | Flatpak (Flathub)                                                                                                                                                                    | ❌ the sandbox blocks OpenRazer's D-Bus, the host's wallpaper commands and `/proc` — a project of its own |
+
 ## 9. Engineering requirements (non-negotiable)
 
 | ID     | Requirement                                                                                                            | State                                                   |

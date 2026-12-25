@@ -10,6 +10,9 @@ You do **not** need hardware to run the application — see
 
 ## Running it
 
+To install a package rather than build from the sources, see
+[installing](./install).
+
 ```sh
 pnpm install
 pnpm exec nx run synapse:tauri     # the desktop application

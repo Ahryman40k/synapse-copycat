@@ -35,7 +35,10 @@ export default defineConfig({
 			'/guide/': [
 				{
 					text: "User's Guide",
-					items: [{ text: 'Getting started', link: '/guide/' }],
+					items: [
+						{ text: 'Getting started', link: '/guide/' },
+						{ text: 'Installing', link: '/guide/install' },
+					],
 				},
 			],
 			'/technical/': [

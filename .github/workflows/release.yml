@@ -1,0 +1,68 @@
+name: Release
+
+# Push a tag v<version> — matching "version" in tauri.conf.json — to build
+# every installer and attach them to a draft GitHub release. Publishing the
+# draft and pushing the AUR packages stay manual (installers/AGENTS.md).
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  bundles:
+    # The oldest supported Ubuntu: an AppImage only runs where glibc is at
+    # least as recent as the one it was built against.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag matches tauri.conf.json
+        run: |
+          version=$(jq -r .version apps/synapse/src-tauri/tauri.conf.json)
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} but tauri.conf.json says ${version}"
+            exit 1
+          fi
+
+      - name: System libraries for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libssl-dev patchelf file
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      # --ignore-scripts: the postinstall only fetches Playwright's browser.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Installers
+        run: pnpm exec nx run-many -t package -p installer-deb installer-rpm installer-appimage installer-aur --parallel=1
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bundle=dist/apps/.target/release/bundle
+          gh release create "${GITHUB_REF_NAME}" --draft --generate-notes \
+            ${bundle}/deb/*.deb ${bundle}/rpm/*.rpm ${bundle}/appimage/*.AppImage
+
+      # The PKGBUILDs, rendered against the release URL and the checksum of
+      # the .deb above. No .SRCINFO: only makepkg writes one, and Ubuntu has
+      # none — run `makepkg --printsrcinfo > .SRCINFO` on Arch before pushing.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aur
+          path: dist/installers/aur
