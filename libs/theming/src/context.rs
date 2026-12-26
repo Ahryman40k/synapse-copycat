@@ -62,6 +62,11 @@ pub struct Dms {
     /// cache) — what shows it followed. `None` when there is no home to put
     /// a cache in.
     pub colours: Option<PathBuf>,
+    /// The `primary` of the scheme it last wrote there, `#rrggbb` — the
+    /// colour its bar and the compositor's borders show. `None` when the file
+    /// is missing or says something else. Stale under a fixed theme: the file
+    /// is only rewritten by the dynamic one.
+    pub primary: Option<String>,
 }
 
 /// matugen, when it is installed.
@@ -102,10 +107,17 @@ impl Context {
                 .read(Path::new("/etc/os-release"))
                 .and_then(|text| os_release(&text)),
             session: wallpaper::session_from(|name| probe.var(name)),
-            dms: probe.running("dms").then(|| Dms {
-                theme: dms_theme(probe, config.as_deref()),
-                colours: cache_home(probe)
-                    .map(|cache| cache.join("DankMaterialShell/dms-colors.json")),
+            dms: probe.running("dms").then(|| {
+                let colours =
+                    cache_home(probe).map(|cache| cache.join("DankMaterialShell/dms-colors.json"));
+                Dms {
+                    theme: dms_theme(probe, config.as_deref()),
+                    primary: colours
+                        .as_deref()
+                        .and_then(|file| probe.read(file))
+                        .and_then(|text| dms_primary(&text)),
+                    colours,
+                }
             }),
             kde_accent_from_wallpaper: config
                 .as_deref()
@@ -186,6 +198,21 @@ fn dms_theme(probe: &dyn Probe, config: Option<&Path>) -> Option<String> {
         })
 }
 
+/// `colors.<mode>.primary` in `dms-colors.json`, where `mode` is the file's
+/// own `mode` (`dark` when absent). Only `#rrggbb` is kept: the interface
+/// parses it again, but a fact that is not a colour is no fact.
+fn dms_primary(text: &str) -> Option<String> {
+    let file: serde_json::Value = serde_json::from_str(text).ok()?;
+    let mode = file
+        .get("mode")
+        .and_then(|mode| mode.as_str())
+        .unwrap_or("dark");
+    let primary = file.get("colors")?.get(mode)?.get("primary")?.as_str()?;
+    let hex = primary.strip_prefix('#')?;
+    (hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
+        .then(|| primary.to_ascii_lowercase())
+}
+
 /// `AccentColorFromWallpaper` in the `[General]` group of `kdeglobals`.
 fn kde_accent_from_wallpaper(text: &str) -> Option<bool> {
     let mut general = false;
@@ -243,6 +270,10 @@ pub(crate) mod tests {
                     "/home/you/.config/dms/settings.json",
                     r#"{"currentThemeName":"dynamic"}"#,
                 ),
+                (
+                    "/home/you/.cache/DankMaterialShell/dms-colors.json",
+                    r##"{"mode":"dark","colors":{"dark":{"primary":"#6FD2FF"},"light":{"primary":"#006686"}}}"##,
+                ),
             ]),
             processes: vec!["dms"],
             programs: vec!["matugen"],
@@ -261,10 +292,28 @@ pub(crate) mod tests {
             Some(Dms {
                 theme: Some("dynamic".into()),
                 colours: Some("/home/you/.cache/DankMaterialShell/dms-colors.json".into()),
+                primary: Some("#6fd2ff".into()),
             })
         );
         assert_eq!(context.matugen, Some(Matugen { configured: false }));
         assert!(!context.gsettings);
+    }
+
+    #[test]
+    fn the_primary_is_read_in_the_files_own_mode_and_only_as_rrggbb() {
+        let light = r##"{"mode":"light","colors":{"dark":{"primary":"#6fd2ff"},"light":{"primary":"#006686"}}}"##;
+        assert_eq!(dms_primary(light).as_deref(), Some("#006686"));
+        let no_mode = r##"{"colors":{"dark":{"primary":"#6fd2ff"}}}"##;
+        assert_eq!(dms_primary(no_mode).as_deref(), Some("#6fd2ff"));
+        for odd in [
+            r##"{"colors":{"dark":{"primary":"6fd2ff"}}}"##,
+            r##"{"colors":{"dark":{"primary":"#6fd"}}}"##,
+            r##"{"colors":{"dark":{"primary":"#zzzzzz"}}}"##,
+            r##"{"colors":{}}"##,
+            "not json",
+        ] {
+            assert_eq!(dms_primary(odd), None, "{odd}");
+        }
     }
 
     #[test]

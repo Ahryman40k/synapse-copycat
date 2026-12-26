@@ -33,6 +33,17 @@ pub enum Role {
     Advise { advice: String },
 }
 
+/// The colour the desktop shows, and who chose it — what Synapse's own
+/// interface can take so it matches (THM-10). Only the hue and chroma are
+/// used there; the lightness stays the interface's own (APP-1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Accent {
+    pub owner: String,
+    /// `#rrggbb`.
+    pub colour: String,
+}
+
 /// A strategy's answer to the context.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "verdict", rename_all = "camelCase")]
@@ -66,6 +77,12 @@ pub trait Strategy: Sync {
     /// rewrites. `None` when there is nothing to watch: a strategy that
     /// advises, or an owner whose work cannot be seen from outside yet.
     fn evidence(&self, _context: &Context) -> Option<Evidence> {
+        None
+    }
+    /// The colour the desktop shows because of this owner. `None` when it
+    /// cannot be read, or would not be the desktop's: a scheme that does not
+    /// follow the wallpaper leaves stale colours behind it.
+    fn accent(&self, _context: &Context) -> Option<Accent> {
         None
     }
 }

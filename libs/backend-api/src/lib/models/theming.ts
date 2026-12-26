@@ -1,7 +1,9 @@
 import {
 	array,
 	boolean,
+	hexColor,
 	integer,
+	length,
 	minValue,
 	number,
 	pipe,
@@ -62,6 +64,8 @@ export const ThemingContext = object({
 			theme: nullable(string()),
 			/** Where it writes the colours it derives — what proves it followed. */
 			colours: nullable(string()),
+			/** The `primary` it last wrote there, `#rrggbb`. */
+			primary: nullable(string()),
 		}),
 	),
 	kdeAccentFromWallpaper: nullable(boolean()),
@@ -121,6 +125,18 @@ export const ThemingObservation = variant('state', [
 ]);
 export type ThemingObservation = InferOutput<typeof ThemingObservation>;
 
+/**
+ * The colour the desktop shows, and who chose it — what the interface takes
+ * to match it (THM-10). Only its hue and chroma reach the palette; lightness
+ * stays on the tone ladder (APP-1). `#rrggbb` is checked here because the
+ * palette maths takes no other form.
+ */
+export const ThemingAccent = object({
+	owner: string(),
+	colour: pipe(string(), hexColor(), length(7)),
+});
+export type ThemingAccent = InferOutput<typeof ThemingAccent>;
+
 /** The whole decision — stage 3 — and the proof, once there is one. */
 export const ThemingDecision = object({
 	context: ThemingContext,
@@ -128,6 +144,8 @@ export const ThemingDecision = object({
 	role: ThemingRole,
 	/** Null when the chosen strategy has nothing to watch. */
 	evidence: nullable(ThemingEvidence),
+	/** Null when the chosen owner's colour cannot be read, or does not follow. */
+	accent: nullable(ThemingAccent),
 	/** Every strategy, in the order asked. */
 	examined: array(ThemingExamined),
 	/**

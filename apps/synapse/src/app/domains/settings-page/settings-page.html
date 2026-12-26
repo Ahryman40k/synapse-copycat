@@ -31,7 +31,11 @@
   -->
   <syn-panel>
     <h2>Desktop colours</h2>
-    <theming-panel [decision]="theming()"></theming-panel>
+    <theming-panel
+      [decision]="theming()"
+      [interfaceColour]="interfaceColour()"
+      (interfaceColourChange)="onInterfaceColour($event)"
+    ></theming-panel>
   </syn-panel>
 
   <wallpaper-setter-panel

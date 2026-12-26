@@ -8,6 +8,7 @@ import { AboutPanel } from '../../core/components/about-panel/about-panel';
 import { LanguagePanel } from '../../core/components/language-panel/language-panel';
 import { MachinePanel } from '../../core/components/machine-panel/machine-panel';
 import { SourcesPanel } from '../../core/components/sources-panel/sources-panel';
+import type { InterfaceColour } from '../../core/models/interface-colour';
 import { ThemingPanel } from '../../core/components/theming-panel/theming-panel';
 import { WallpaperSetterPanel } from '../../core/components/wallpaper-setter-panel/wallpaper-setter-panel';
 import type { SetterChoice } from '@synapse-copycat/backend-api';
@@ -64,6 +65,11 @@ export class SettingsPage {
 	protected readonly displays = this.#store.displays;
 	protected readonly inputStatus = this.#store.inputStatus;
 	protected readonly theming = this.#store.theming;
+	protected readonly interfaceColour = this.#store.interfaceColour;
+
+	protected onInterfaceColour(choice: InterfaceColour): void {
+		this.#store.setInterfaceColour(choice);
+	}
 	protected readonly compositor = this.#store.compositor;
 
 	/** What discovery already holds — Twinkly is built in, nothing to ask. */

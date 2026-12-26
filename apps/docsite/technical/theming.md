@@ -78,11 +78,31 @@ The pure parts — `bypassed`, `changed` — take the clock and the file system
 as arguments; only `watch` polls the real files, and its tests write a real
 file in a temporary directory.
 
+## The accent — Synapse's window matches the desktop
+
+A strategy whose owner's colours can be read also gives its **accent**: the
+colour the desktop shows, and who chose it (`Strategy::accent`, default
+`None`). For DMS dynamic it is the `primary` of `dms-colors.json`, read as a
+fact by `Context::gather` (`Dms::primary`) — in the file's own `mode`, and only
+as `#rrggbb`. DMS fixed gives none: a fixed theme never rewrites the file, so
+what is there is the last dynamic scheme, not the desktop's.
+
+`after_wallpaper` decides once more when the owner **followed**: the first
+decision was read before the owner rewrote its colours, and the window wants
+the new accent. The report pushed as `theming_changed` carries it.
+
+In the window, `AmbienceTheme` gives `ThemeService` the desktop's accent when
+the reader chose it and there is one, else the group's colour (APP-8). Both go
+through the same palette — hue and chroma only, the tone ladder keeps the
+lightness (APP-1) — so nothing about contrast changes. The choice is a window
+preference (`synapse.interfaceColour`), `desktop` by default.
+
 ## Adding a strategy
 
 1. A file in `libs/theming/src/strategies/`, implementing `Strategy`:
    `kind`, `label`, `examine(&Context) -> Verdict`, `role(&Context) -> Role`,
-   and — for an owner whose work can be seen — `evidence(&Context)`.
+   and — for an owner whose work can be seen — `evidence(&Context)`; for one
+   whose colours can be read, `accent(&Context)`.
 2. If it needs a fact the context does not hold, add the fact to `Context`
    and read it in `Context::gather` — never in the strategy.
 3. Place it in `ORDER` and write down why it sits there.

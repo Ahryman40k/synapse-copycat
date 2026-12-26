@@ -108,6 +108,44 @@ describe('ThemingPanel', () => {
 		});
 	});
 
+	describe("this window's colour", () => {
+		it('offers the desktop’s accent, names it and says only its hue counts', async () => {
+			await render(ThemingPanel, { inputs: { decision: benchTheming() } });
+
+			const choice = screen.getByRole('radiogroup', {
+				name: 'Where this window takes its colour from',
+			});
+			expect(
+				within(choice).getByRole('radio', { name: "The desktop's" }),
+			).toBeChecked();
+			expect(
+				screen.getByText(/takes DankMaterialShell's accent, #6fd2ff/),
+			).toBeVisible();
+			expect(screen.getByText(/Only its hue counts/)).toBeVisible();
+		});
+
+		it('hands the choice up when the reader picks a group', async () => {
+			const { fixture } = await render(ThemingPanel, {
+				inputs: { decision: benchTheming() },
+			});
+
+			screen.getByRole('radio', { name: "A lighting group's" }).click();
+
+			expect(fixture.componentInstance.interfaceColour()).toBe('group');
+		});
+
+		it('greys the desktop out when its colour cannot be read', async () => {
+			await render(ThemingPanel, { inputs: { decision: browserTheming() } });
+
+			expect(
+				screen.getByRole('radio', { name: "The desktop's" }),
+			).toBeDisabled();
+			expect(
+				screen.getByText(/The desktop's colour cannot be read here/),
+			).toBeVisible();
+		});
+	});
+
 	it('shows the advice when nothing can follow', async () => {
 		await render(ThemingPanel, { inputs: { decision: browserTheming() } });
 

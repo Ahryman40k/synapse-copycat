@@ -7,7 +7,7 @@
 //! wallpaper through DMS at 15:45:56, DMS rewrote niri's and Hyprland's
 //! colours at 15:45:59.
 
-use crate::{Context, Evidence, Kind, Role, Strategy, Verdict};
+use crate::{Accent, Context, Evidence, Kind, Role, Strategy, Verdict};
 
 const DYNAMIC: &str = "dynamic";
 
@@ -45,6 +45,14 @@ impl Strategy for DmsDynamic {
             owner: "DankMaterialShell".into(),
             through: wallpaper::Setter::Dms.name().into(),
             files: vec![colours],
+        })
+    }
+    /// The `primary` it last wrote — what its bar and the borders show.
+    /// Only the dynamic theme gives it: a fixed one never rewrites the file.
+    fn accent(&self, context: &Context) -> Option<Accent> {
+        Some(Accent {
+            owner: "DankMaterialShell".into(),
+            colour: context.dms.as_ref()?.primary.clone()?,
         })
     }
 }
@@ -119,6 +127,7 @@ mod tests {
             dms: Some(crate::Dms {
                 theme: None,
                 colours: None,
+                primary: None,
             }),
             ..on("niri")
         };
