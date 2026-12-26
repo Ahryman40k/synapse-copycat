@@ -154,6 +154,7 @@ pnpm exec nx run synapse:test-storybook  # every story's play, in a real Chromiu
 pnpm docs:dev                         # VitePress docs
 pnpm exec nx serve website            # the product website, on :4300
 pnpm exec nx run website:capture      # retake its screenshots from the app
+pnpm exec tauri icon apps/synapse/src-tauri/icons/icon.svg -o <tmp>  # then copy over icons/
 pnpm exec nx run installer-deb:package   # an installer — see installers/AGENTS.md
 
 # e2e (targets are inferred by the @nx/playwright plugin)

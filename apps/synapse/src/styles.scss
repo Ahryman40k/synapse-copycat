@@ -34,8 +34,8 @@
   effects-panel;
 @use '../src/app/core/components/device-stage/_device-stage.theme.scss' as
   device-stage;
-@use '../src/app/core/components/razer-logo/_razer-logo.theme.scss' as
-  razer-logo;
+@use '../src/app/core/components/moodlight-logo/_moodlight-logo.theme.scss' as
+  moodlight-logo;
 @use '../src/app/core/components/gaming-mode-panel/_gaming-mode-panel.theme.scss'
   as gaming-mode-panel;
 @use '../src/app/core/components/snap-tap-panel/_snap-tap-panel.theme.scss' as
@@ -131,7 +131,7 @@ $theme-dark: theme.create-theme-dark(
   @include sources-panel.apply($theme-dark);
   @include effects-panel.apply($theme-dark);
   @include device-stage.apply($theme-dark);
-  @include razer-logo.apply($theme-dark);
+  @include moodlight-logo.apply($theme-dark);
   @include gaming-mode-panel.apply($theme-dark);
   @include snap-tap-panel.apply($theme-dark);
   @include camera-panel.apply($theme-dark);

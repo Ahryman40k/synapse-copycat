@@ -1,0 +1,15 @@
+// Colour only — every dimension lives in moodlight-logo.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  // `primary` and `on-primary` are the pair the palette measures against each
+  // other, so the ring stays visible whatever colour a device reports.
+  .moodlight-logo__light {
+    fill: var(--syn-primary);
+  }
+
+  .moodlight-logo__gap {
+    fill: var(--syn-on-primary);
+  }
+}

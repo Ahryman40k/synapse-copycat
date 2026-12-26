@@ -33,11 +33,11 @@
     flex: 1 1 0;
   }
 
-  razer-logo {
+  moodlight-logo {
     flex: 0 0 auto;
     margin: 0 0.75em 0 1rem;
     // The mark sizes itself from the font; this only says how big that is
-    // here. It used to be a `max-height` fighting the asset's fixed 800px box.
+    // here.
     font-size: 1.5em;
   }
 }

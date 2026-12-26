@@ -5,7 +5,7 @@ import {
 	input,
 	output,
 } from '@angular/core';
-import { RazerLogo } from '../core/components/razer-logo/razer-logo';
+import { MoodlightLogo } from '../core/components/moodlight-logo/moodlight-logo';
 import { type Place, PLACES, SETTINGS } from '../core/models/place';
 
 /**
@@ -40,7 +40,7 @@ import { type Place, PLACES, SETTINGS } from '../core/models/place';
 	selector: 'syn-bar, nav[synapse-bar]',
 	templateUrl: './appbar.html',
 	styleUrl: './appbar.scss',
-	imports: [RazerLogo],
+	imports: [MoodlightLogo],
 	host: {
 		role: 'navigation',
 		'[attr.aria-label]': 'ariaLabel()',

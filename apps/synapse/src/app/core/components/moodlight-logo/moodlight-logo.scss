@@ -1,0 +1,13 @@
+// Structure only — the fills live in _moodlight-logo.theme.scss.
+
+:host {
+  display: inline-flex;
+}
+
+svg {
+  display: block;
+
+  // Sized by the text around it, like the mark it is.
+  height: 1em;
+  width: auto;
+}
