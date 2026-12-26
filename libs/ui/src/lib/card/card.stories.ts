@@ -6,7 +6,7 @@ import { Card } from './card';
 const meta: Meta<Card> = {
 	component: Card,
 	title: 'UI library / Card',
-	args: { image: 'assets/devices/5426-0136.png', imageAlt: '' },
+	args: { image: 'assets/devices/mouse.svg', imageAlt: '' },
 	decorators: [
 		componentWrapperDecorator(
 			(story) =>
@@ -59,13 +59,13 @@ export const AspectRatios: Story = {
 	render: () => ({
 		props: { open: fn() },
 		template: `
-			<button syn-card type="button" image="assets/devices/5426-0136.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/mouse.svg" (click)="open()">
 				Basilisk · 205×327 · ratio 0.63
 			</button>
-			<button syn-card type="button" image="assets/devices/5426-3074.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/mousemat.svg" (click)="open()">
 				Goliathus · 2868×1292 · ratio 2.22
 			</button>
-			<button syn-card type="button" image="assets/devices/5426-3587.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/streaming.svg" (click)="open()">
 				Kiyo · 500×500 · ratio 1.00
 			</button>
 		`,
@@ -89,16 +89,16 @@ export const Grid: Story = {
 	render: () => ({
 		props: { open: fn() },
 		template: `
-			<button syn-card type="button" image="assets/devices/5426-0136.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/mouse.svg" (click)="open()">
 				Razer Basilisk Ultimate
 			</button>
-			<button syn-card type="button" image="assets/devices/5426-3074.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/mousemat.svg" (click)="open()">
 				Razer Goliathus
 			</button>
-			<button syn-card type="button" image="assets/devices/5426-0550.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/keyboard.svg" (click)="open()">
 				Razer Huntsman Elite
 			</button>
-			<button syn-card type="button" image="assets/devices/5426-3587.png" (click)="open()">
+			<button syn-card type="button" image="assets/devices/streaming.svg" (click)="open()">
 				Razer Kiyo
 			</button>
 		`,
@@ -113,7 +113,7 @@ export const AsLink: Story = {
 	name: 'As a link',
 	render: () => ({
 		template: `
-			<a syn-card href="#device" image="assets/devices/5426-3074.png">
+			<a syn-card href="#device" image="assets/devices/mousemat.svg">
 				Razer Goliathus
 			</a>
 		`,
@@ -131,7 +131,7 @@ export const AsLink: Story = {
 export const Disabled: Story = {
 	render: () => ({
 		template: `
-			<button syn-card type="button" image="assets/devices/5426-3587.png" disabled>
+			<button syn-card type="button" image="assets/devices/streaming.svg" disabled>
 				Razer Kiyo
 			</button>
 		`,

@@ -90,16 +90,17 @@ Asked 2026-12-22. Design: [the effect studio](../apps/docsite/design/studio-flow
 
 ## 5. Per-device control
 
-| ID    | Requirement                                                                                                                             | State                                                |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| DEV-1 | Every device opens from its tile into a dialog carrying its page by kind (pages fetched on open, not at startup)                        | ✅                                                   |
-| DEV-2 | The dialog states what the engine is doing with the device (group, picture/average, achieved Hz, skip reason)                           | ✅                                                   |
-| DEV-3 | Twinkly page: switch it lit/dark and pick its static colour; the shown state is **read back from the device** and validated (`#rrggbb`) | ⚠️ unverified on a real strip                        |
-| DEV-4 | Writes to a strip are latest-wins: a colour drag never queues stale values                                                              | ✅ (against the mock)                                |
-| DEV-5 | Authenticated Twinkly session: challenge login, 4-hour token, exactly one re-login on 401                                               | ⚠️ unverified on a real strip                        |
-| DEV-6 | Razer pages (DPI, polling rate, brightness, effects, bindings…) reach the hardware                                                      | ❌ interface only — ticketed (`0007`–`0010`, `0017`) |
-| DEV-7 | "Apply to all" held separately for effect and for brightness                                                                            | ✅ (interface state)                                 |
-| DEV-8 | The open section of each device page is remembered per device                                                                           | ✅                                                   |
+| ID    | Requirement                                                                                                                                                                        | State                                                |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| DEV-1 | Every device opens from its tile into a dialog carrying its page by kind (pages fetched on open, not at startup)                                                                   | ✅                                                   |
+| DEV-2 | The dialog states what the engine is doing with the device (group, picture/average, achieved Hz, skip reason)                                                                      | ✅                                                   |
+| DEV-3 | Twinkly page: switch it lit/dark and pick its static colour; the shown state is **read back from the device** and validated (`#rrggbb`)                                            | ⚠️ unverified on a real strip                        |
+| DEV-4 | Writes to a strip are latest-wins: a colour drag never queues stale values                                                                                                         | ✅ (against the mock)                                |
+| DEV-5 | Authenticated Twinkly session: challenge login, 4-hour token, exactly one re-login on 401                                                                                          | ⚠️ unverified on a real strip                        |
+| DEV-6 | Razer pages (DPI, polling rate, brightness, effects, bindings…) reach the hardware                                                                                                 | ❌ interface only — ticketed (`0007`–`0010`, `0017`) |
+| DEV-7 | "Apply to all" held separately for effect and for brightness                                                                                                                       | ✅ (interface state)                                 |
+| DEV-8 | The open section of each device page is remembered per device                                                                                                                      | ✅                                                   |
+| DEV-9 | Every device shows a drawing of its kind (mouse, keyboard, mat, headset, accessory, camera, light string, unknown) — our own, never a maker's photograph or logo; no tile is blank | ✅                                                   |
 
 ## 6. Wallpapers and slideshow
 

@@ -43,21 +43,21 @@ const CATALOGUE: Device[] = [
 		kind: 'keyboard',
 		id: '5426-0550',
 		name: 'Huntsman Elite',
-		visual: 'assets/devices/5426-0550.png',
+		visual: 'assets/devices/keyboard.svg',
 	},
 	{
 		__type: 'device',
 		kind: 'mousemat',
 		id: '5426-3074',
 		name: 'Goliathus',
-		visual: 'assets/devices/5426-3074.png',
+		visual: 'assets/devices/mousemat.svg',
 	},
 	{
 		__type: 'device',
 		kind: 'mouse',
 		id: '5426-0136',
 		name: 'Basilisk Ultimate',
-		visual: 'assets/devices/5426-0136.png',
+		visual: 'assets/devices/mouse.svg',
 	},
 ];
 

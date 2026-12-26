@@ -7,12 +7,12 @@ const setup = (inputs: Record<string, unknown> = {}) =>
 describe('DeviceStage', () => {
 	it('shows the device picture, named by the device', async () => {
 		await setup({
-			image: 'assets/devices/5426-3074.png',
+			image: 'assets/devices/mousemat.svg',
 			name: 'Goliatus Extended',
 		});
 
 		const image = screen.getByRole('img', { name: 'Goliatus Extended' });
-		expect(image).toHaveAttribute('src', 'assets/devices/5426-3074.png');
+		expect(image).toHaveAttribute('src', 'assets/devices/mousemat.svg');
 	});
 
 	it('shows only the backdrop when the device has no picture', async () => {

@@ -7,7 +7,7 @@ const DEVICE: Device = {
 	kind: 'mousemat',
 	id: '5426-3074',
 	name: 'Goliatus Extended',
-	visual: 'assets/devices/5426-3074.png',
+	visual: 'assets/devices/mousemat.svg',
 };
 
 describe('DeviceLayout', () => {

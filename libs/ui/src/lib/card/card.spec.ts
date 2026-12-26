@@ -8,7 +8,7 @@ import { Card } from './card';
 		<button
 			syn-card
 			type="button"
-			image="assets/devices/5426-0136.png"
+			image="assets/devices/mouse.svg"
 			[disabled]="disabled()"
 			(click)="opened()"
 		>
@@ -83,7 +83,7 @@ describe('Card', () => {
 		// element is what makes the sizing rule apply at all.
 		const image = (fixture.nativeElement as HTMLElement).querySelector('img');
 		expect(image).toHaveClass('syn-card__media');
-		expect(image).toHaveAttribute('src', 'assets/devices/5426-0136.png');
+		expect(image).toHaveAttribute('src', 'assets/devices/mouse.svg');
 	});
 
 	it('hides the image from assistive technology by default', async () => {

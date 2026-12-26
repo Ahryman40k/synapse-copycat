@@ -21,7 +21,7 @@ const KIYO: Device = {
 	kind: 'streaming',
 	id: '5426-3587',
 	name: 'Razer Kiyo',
-	visual: 'assets/devices/5426-3587.png',
+	visual: 'assets/devices/streaming.svg',
 };
 
 describe('matchCamera', () => {

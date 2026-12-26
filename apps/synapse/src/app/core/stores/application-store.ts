@@ -83,17 +83,13 @@ function patchLighting(
 }
 
 /**
- * Products that are the same hardware under another id, mapped to the one
- * whose picture is in `assets/devices/`.
- *
- * A wireless device changes product id with its link: a Basilisk Ultimate is
- * 0x0088 through its receiver and 0x0086 on the cable. Unplugged and plugged
- * back on the cable, it kept its serial — so its tile — and lost its picture.
- * Keyed `vendor-product` in decimal, as the file names are.
+ * A drawing of the kind of device — never a photograph of the model. The
+ * makers' pictures are not ours to ship, and a kind always has its drawing,
+ * so no tile is left blank.
  */
-const SAME_PICTURE: Record<string, number> = {
-	'5426-134': 136, // Basilisk Ultimate, wired → through the receiver
-};
+function pictureOf(kind: Device['kind']): string {
+	return `assets/devices/${kind}.svg`;
+}
 
 /**
  * One enumerated Razer device, off the wire and into the domain.
@@ -106,13 +102,6 @@ const SAME_PICTURE: Record<string, number> = {
  * the two entry points cannot disagree about whether it happened.
  */
 function toDevice(wire: WireDevice): Device {
-	const vendorId = wire.vendor_id.toString().padStart(4, '0');
-	const productId = (
-		SAME_PICTURE[`${vendorId}-${wire.product_id}`] ?? wire.product_id
-	)
-		.toString()
-		.padStart(4, '0');
-
 	return {
 		__type: 'device',
 		kind: wire.kind,
@@ -122,11 +111,7 @@ function toDevice(wire: WireDevice): Device {
 		// with no picture.
 		id: wire.serial,
 		name: wire.name,
-		// The picture is per model, so it stays keyed on the ids that identify
-		// a model rather than a unit. A model with no picture in the repository
-		// simply has none — the card drops an image it cannot load rather than
-		// showing it broken.
-		visual: `assets/devices/${vendorId}-${productId}.png`,
+		visual: pictureOf(wire.kind),
 	} satisfies Device;
 }
 
@@ -152,7 +137,7 @@ function toStrip(wire: WireTwinklyDevice): Device {
 		// out what it is.
 		id: wire.participant,
 		name: wire.name,
-		visual: 'assets/modules/twinkly.png',
+		visual: pictureOf('strip'),
 	} satisfies Device;
 }
 

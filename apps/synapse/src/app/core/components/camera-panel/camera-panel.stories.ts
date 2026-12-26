@@ -27,7 +27,7 @@ const KIYO: Device = {
 	kind: 'streaming',
 	id: 'XX0000000E03',
 	name: 'Razer Kiyo',
-	visual: 'assets/devices/5426-3587.png',
+	visual: 'assets/devices/streaming.svg',
 };
 
 const meta: Meta<CameraPanel> = {

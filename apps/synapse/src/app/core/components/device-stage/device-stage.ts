@@ -20,17 +20,15 @@ import {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeviceStage {
-	/** `Device.visual` — `assets/devices/<vendor>-<product>.png`. */
+	/** `Device.visual` — `assets/devices/<kind>.svg`. */
 	readonly image = input<string | undefined>(undefined);
 
 	/** The device name, which is what the picture is a picture of. */
 	readonly name = input('');
 
 	/**
-	 * `visual` is derived from the vendor and product ids, so it names a file
-	 * for every device — including the ones no artwork has been drawn for yet.
-	 * Dropping the image on error leaves the backdrop alone rather than the
-	 * browser's broken-image glyph, which reads as a bug in the page.
+	 * Dropping an image that will not load leaves the backdrop alone rather
+	 * than the browser's broken-image glyph, which reads as a bug in the page.
 	 */
 	protected readonly failed = signal(false);
 

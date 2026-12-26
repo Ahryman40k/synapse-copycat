@@ -13,7 +13,7 @@ const DEVICE: Device = {
 	kind: 'mousemat',
 	id: 'XX0000000C02',
 	name: 'Goliatus Extended',
-	visual: 'assets/devices/5426-3074.png',
+	visual: 'assets/devices/mousemat.svg',
 };
 
 const meta: Meta<DeviceLayout> = {

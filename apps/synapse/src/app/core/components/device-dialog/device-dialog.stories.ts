@@ -40,7 +40,7 @@ const HUNTSMAN: Device = {
 	kind: 'keyboard',
 	id: '5426-0550',
 	name: 'Huntsman Elite',
-	visual: 'assets/devices/5426-0550.png',
+	visual: 'assets/devices/keyboard.svg',
 };
 
 const meta: Meta<DeviceDialogStoryHost> = {
@@ -134,7 +134,7 @@ export const Pacing: Story = {
 				kind: 'mouse',
 				id: '5426-0136',
 				name: 'Basilisk Ultimate',
-				visual: 'assets/devices/5426-0136.png',
+				visual: 'assets/devices/mouse.svg',
 			},
 			group: { name: 'Desk', ambience: still('#ff2200'), started: true },
 			status: {
@@ -180,7 +180,7 @@ export const Skipped: Story = {
 				kind: 'streaming',
 				id: '5426-3587',
 				name: 'Kiyo',
-				visual: 'assets/devices/5426-3587.png',
+				visual: 'assets/devices/streaming.svg',
 			},
 			group: { name: 'Desk', ambience: still('#00ff00'), started: true },
 			skipped: { serial: '5426-3587', because: 'no lighting interface' },
@@ -207,7 +207,7 @@ export const NoPage: Story = {
 				kind: 'accessory',
 				id: '5426-0126',
 				name: 'Basilisk dock',
-				visual: 'assets/devices/5426-0126.png',
+				visual: 'assets/devices/accessory.svg',
 			},
 		},
 	},

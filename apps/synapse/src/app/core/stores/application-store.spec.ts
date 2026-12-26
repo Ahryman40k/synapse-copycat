@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { inject, TestBed } from '@angular/core/testing';
 import { BackendApi } from '@synapse-copycat/backend-api';
 import {
@@ -6,11 +8,15 @@ import {
 	provideBackendApi,
 	still,
 	unusedCommands,
+	WireDeviceKind,
 	withMock,
 } from '@synapse-copycat/backend-api';
 import { DEVICE_LIGHTING_DEFAULT } from '../models/lighting';
 import { STRIP_LIGHTING_DEFAULT } from '../models/strip-lighting';
 import { ApplicationStore } from './application-store';
+
+// Nx runs Vitest from the workspace root.
+const DRAWINGS = join(process.cwd(), 'apps/synapse/src/assets/devices');
 
 describe('ApplicationStore', () => {
 	beforeEach(() => {
@@ -53,37 +59,14 @@ describe('ApplicationStore', () => {
 			// The serial, because that is what the backend names a participant
 			// by. Built from `vendor-product` this matched no group member.
 			expect(firstItem.id).toBe('XX0000000001');
-			// The picture stays keyed on the model, not on the unit.
-			expect(firstItem.visual).toBe(`assets/devices/0002-0001.png`);
+			expect(firstItem.visual).toBe('assets/devices/mouse.svg');
 		},
 	));
 
-	it('shows a device on its cable with the picture of its wireless self', async () => {
-		TestBed.resetTestingModule();
-		TestBed.configureTestingModule({
-			providers: [
-				provideBackendApi(
-					withMock({
-						...unusedCommands(),
-						devices: [
-							{
-								serial: '352006H13252288',
-								vendor_id: 5426,
-								product_id: 134,
-								kind: 'mouse',
-								name: 'Razer Basilisk Ultimate (Wired)',
-							},
-						],
-					}),
-				),
-			],
-		});
-		const store = TestBed.inject(ApplicationStore);
-
-		await store.getDevices();
-
-		// 0x0086 on the cable has no picture of its own; 0x0088 does.
-		expect(store.devices()[0].visual).toBe('assets/devices/5426-0136.png');
+	it('has a drawing for every kind a device can be', () => {
+		for (const kind of [...WireDeviceKind.options, 'strip']) {
+			expect(existsSync(join(DRAWINGS, `${kind}.svg`)), kind).toBe(true);
+		}
 	});
 
 	it('selects a device by its id', inject(

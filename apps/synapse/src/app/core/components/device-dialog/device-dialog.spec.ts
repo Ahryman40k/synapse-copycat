@@ -20,7 +20,7 @@ const HUNTSMAN: Device = {
 	kind: 'keyboard',
 	id: '5426-0550',
 	name: 'Huntsman Elite',
-	visual: 'assets/devices/5426-0550.png',
+	visual: 'assets/devices/keyboard.svg',
 };
 
 const setup = async (detail: DeviceDetail) => {
@@ -186,7 +186,7 @@ describe('DeviceDialog', () => {
 				kind: 'accessory',
 				id: '5426-0126',
 				name: 'Basilisk dock',
-				visual: 'assets/devices/5426-0126.png',
+				visual: 'assets/devices/accessory.svg',
 			},
 		});
 
