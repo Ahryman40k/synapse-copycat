@@ -190,7 +190,7 @@ desktop's name.
 | DIST-5 | A tag `v<version>` builds every installer and attaches them to a draft GitHub release; the tag must match `tauri.conf.json`                                                        | ⚠️ `release.yml` written, never run                                                                       |
 | DIST-6 | Flatpak (Flathub)                                                                                                                                                                  | ❌ the sandbox blocks OpenRazer's D-Bus, the host's wallpaper commands and `/proc` — a project of its own |
 | DIST-7 | The product is called **Moodlight** wherever a user sees its name; settings saved under the former name (Synapse) are copied on the first launch, and the old files are left alone | ⚠️ copy covered by tests, never seen on a packaged install                                                |
-| DIST-8 | A public product website — home, features, screenshots, download, supported devices — separate from the developer documentation, on free hosting (GitHub Pages)                    | ❌ asked 2026-12-25, not started                                                                          |
+| DIST-8 | A public product website — home, features, screenshots, download, supported devices — separate from the developer documentation, on free hosting (GitHub Pages)                    | ⚠️ built (`apps/website`), never published — `pages.yml` runs by hand only                                |
 
 ## 9. Engineering requirements (non-negotiable)
 

@@ -65,7 +65,8 @@ apps/
     src/config/       static runtime config, fetched at bootstrap
     src-tauri/        Rust backend  → see apps/synapse/src-tauri/AGENTS.md
   synapse-e2e/        Playwright end-to-end tests
-  docsite/            VitePress documentation site
+  docsite/            VitePress documentation site, for developers
+  website/            the public product website (VitePress, own theme)
 installers/           one Nx project per Linux installer → see installers/AGENTS.md
 libs/
   ui/                 design-system components  → see libs/ui/AGENTS.md
@@ -151,6 +152,8 @@ pnpm exec nx run synapse:tauri        # full desktop app, real Rust backend
 pnpm exec nx run synapse:storybook    # Storybook on :4400
 pnpm exec nx run synapse:test-storybook  # every story's play, in a real Chromium
 pnpm docs:dev                         # VitePress docs
+pnpm exec nx serve website            # the product website, on :4300
+pnpm exec nx run website:capture      # retake its screenshots from the app
 pnpm exec nx run installer-deb:package   # an installer — see installers/AGENTS.md
 
 # e2e (targets are inferred by the @nx/playwright plugin)

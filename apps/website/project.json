@@ -1,0 +1,32 @@
+{
+	"name": "website",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "application",
+	"sourceRoot": "apps/website",
+	"tags": [],
+	"targets": {
+		"build": {
+			"executor": "nx:run-commands",
+			"outputs": ["{workspaceRoot}/dist/apps/website"],
+			"options": {
+				"command": "vitepress build apps/website"
+			}
+		},
+		"serve": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "vitepress dev apps/website --port 4300"
+			}
+		},
+		"capture": {
+			"executor": "nx:run-commands",
+			"dependsOn": [{ "projects": ["synapse"], "target": "build" }],
+			"options": {
+				"command": "node apps/website/scripts/capture.mjs"
+			}
+		},
+		"lint": {
+			"executor": "@nx/eslint:lint"
+		}
+	}
+}
