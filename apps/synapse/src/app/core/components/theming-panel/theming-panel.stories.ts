@@ -113,13 +113,13 @@ export const DmsFixedTheme: Story = {
 			{
 				mode: 'advise',
 				advice:
-					"Choose the dynamic theme in DankMaterialShell's settings (Theme & Colours) — it then follows every wallpaper Synapse sets",
+					"Choose the dynamic theme in DankMaterialShell's settings (Theme & Colours) — it then follows every wallpaper Moodlight sets",
 			},
 		),
 	},
 };
 
-/** A bare compositor with matugen and templates: Synapse would drive it. */
+/** A bare compositor with matugen and templates: Moodlight would drive it. */
 export const DrivesMatugen: Story = {
 	args: {
 		decision: themingDecision(

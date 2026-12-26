@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Synapse
+Name=Moodlight
 GenericName=RGB lighting
 {{#if comment}}
 Comment={{comment}}

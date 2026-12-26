@@ -34,13 +34,13 @@ impl std::fmt::Display for LoadError {
     }
 }
 
-/// `$XDG_CONFIG_HOME/synapse/slideshow.json`, beside the groups.
+/// `$XDG_CONFIG_HOME/moodlight/slideshow.json`, beside the groups.
 pub fn default_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(base.join("synapse").join("slideshow.json"))
+    Some(base.join("moodlight").join("slideshow.json"))
 }
 
 pub fn load(path: &Path) -> Result<Slideshow, LoadError> {

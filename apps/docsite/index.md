@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: Synapse
+  name: Moodlight
   text: RGB lighting on Linux, without the vendor software
   tagline: Group your peripherals, give the group an ambience, and let one engine paint them all — Razer today, other protocols next.
   actions:
@@ -24,7 +24,7 @@ features:
 
 ## Where this is
 
-Synapse is **in development**. It drives Razer peripherals through the
+Moodlight is **in development**. It drives Razer peripherals through the
 OpenRazer daemon, and the rendering engine, the groups and the interface around
 them work end to end.
 

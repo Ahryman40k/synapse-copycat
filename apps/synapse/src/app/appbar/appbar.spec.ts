@@ -30,7 +30,7 @@ describe('AppBar', () => {
 
 		// Three places and the settings gear.
 		expect(screen.getAllByRole('button')).toHaveLength(4);
-		expect(entry('Synapse')).toBeVisible();
+		expect(entry('Moodlight')).toBeVisible();
 		expect(entry('Effect studio')).toBeVisible();
 		expect(entry('Background manager')).toBeVisible();
 	});
@@ -41,7 +41,7 @@ describe('AppBar', () => {
 
 			// aria-current is what a screen reader announces, and what the theme
 			// file selects on to recolour the label.
-			expect(entry('Synapse')).toHaveAttribute('aria-current', 'page');
+			expect(entry('Moodlight')).toHaveAttribute('aria-current', 'page');
 			expect(entry('Effect studio')).not.toHaveAttribute('aria-current');
 		});
 
@@ -49,7 +49,7 @@ describe('AppBar', () => {
 			await setup({ place: 'studio' });
 
 			expect(entry('Effect studio')).toHaveAttribute('aria-current', 'page');
-			expect(entry('Synapse')).not.toHaveAttribute('aria-current');
+			expect(entry('Moodlight')).not.toHaveAttribute('aria-current');
 		});
 
 		it('marks exactly one entry at a time', async () => {
@@ -72,7 +72,7 @@ describe('AppBar', () => {
 		});
 
 		entry('Effect studio').click();
-		entry('Synapse').click();
+		entry('Moodlight').click();
 		screen.getByRole('button', { name: 'Settings' }).click();
 
 		expect(asked).toEqual(['studio', 'home', 'settings']);
@@ -101,6 +101,6 @@ describe('AppBar', () => {
 			'aria-current',
 			'page',
 		);
-		expect(entry('Synapse')).not.toHaveAttribute('aria-current');
+		expect(entry('Moodlight')).not.toHaveAttribute('aria-current');
 	});
 });

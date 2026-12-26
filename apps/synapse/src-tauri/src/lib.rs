@@ -3,6 +3,7 @@ mod commands;
 mod desktop_colours;
 mod discovery;
 mod input;
+mod legacy;
 mod lifecycle;
 mod mcp;
 pub mod razer;
@@ -13,6 +14,10 @@ mod watch;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before anything reads a file or opens a webview: both look only under
+    // the new name.
+    legacy::carry_over();
+
     // Synchronous on purpose — see `main.rs`. Tauri's own runtime drives this
     // one await, so no second runtime is ever created.
     //

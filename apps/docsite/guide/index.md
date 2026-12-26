@@ -2,7 +2,7 @@
 
 ## What you need
 
-Synapse talks to Razer hardware through the **OpenRazer** daemon. Install it
+Moodlight talks to Razer hardware through the **OpenRazer** daemon. Install it
 from your distribution, add yourself to the `plugdev` group, and log back in.
 
 You do **not** need hardware to run the application — see
@@ -107,7 +107,7 @@ into the desktop's colours — and how it decided, line by line.
 - **KDE Plasma** does it with "Accent colour from wallpaper" (System Settings ›
   Colours & Themes).
 - With **neither**, matugen can do it, given templates in
-  `~/.config/matugen/config.toml` — Synapse will run it (not yet: today it
+  `~/.config/matugen/config.toml` — Moodlight will run it (not yet: today it
   only says so).
 
 [How the decision is made](/technical/theming).

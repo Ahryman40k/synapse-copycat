@@ -627,10 +627,10 @@ pub async fn displays(compositor: Option<String>) -> Result<Displays, BackendErr
 
 /// Who makes the desktop's colours follow the wallpaper on this machine, and
 /// why — the context found, every strategy's verdict, the one chosen and the
-/// role it gives Synapse. The algorithm is `libs/theming`; this only runs it
+/// role it gives Moodlight. The algorithm is `libs/theming`; this only runs it
 /// off the async workers, since it reads `/proc` and a few files.
 ///
-/// With it, what was seen after the last wallpaper Synapse set: whether the
+/// With it, what was seen after the last wallpaper Moodlight set: whether the
 /// owner really followed (`desktop_colours`).
 #[tauri::command]
 pub async fn theming(

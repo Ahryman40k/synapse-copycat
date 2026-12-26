@@ -56,7 +56,7 @@ would each keep undoing the other, so the rule is enforced in the backend and
 the refusal names the group already holding it — which is what lets the
 interface offer to move it rather than only saying no.
 
-Groups are written to `$XDG_CONFIG_HOME/synapse/groups.json` on every change,
+Groups are written to `$XDG_CONFIG_HOME/moodlight/groups.json` on every change,
 through a temporary file and a rename, so a crash mid-write leaves the previous
 configuration intact. A file that exists and cannot be read is **not** treated as
 a first run: starting fresh would silently throw away a configuration someone

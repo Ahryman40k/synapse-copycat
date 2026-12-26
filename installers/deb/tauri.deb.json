@@ -5,7 +5,7 @@
 			"deb": {
 				"section": "utils",
 				"recommends": ["openrazer-daemon"],
-				"desktopTemplate": "../../../installers/linux/synapse-copycat.desktop"
+				"desktopTemplate": "../../../installers/linux/moodlight.desktop"
 			}
 		}
 	}

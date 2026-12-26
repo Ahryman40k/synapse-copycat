@@ -55,13 +55,13 @@ export class ThemingPanel {
 				return {
 					headline: `${role.owner} makes the colours follow the wallpaper`,
 					detail:
-						'Synapse sets the wallpaper and leaves the colours to it — writing them too would make two writers on the same files.',
+						'Moodlight sets the wallpaper and leaves the colours to it — writing them too would make two writers on the same files.',
 				};
 			case 'drive':
 				return {
-					headline: `Synapse is to run ${role.tool} after each wallpaper`,
+					headline: `Moodlight is to run ${role.tool} after each wallpaper`,
 					detail:
-						'Decided, not done yet: for now Synapse only reports what it would do.',
+						'Decided, not done yet: for now Moodlight only reports what it would do.',
 				};
 			case 'advise':
 				return {
@@ -82,7 +82,7 @@ export class ThemingPanel {
 		const observed = decision.observed;
 		if (!observed) {
 			return {
-				state: `Not checked yet — the next wallpaper Synapse sets will show whether ${decision.evidence.owner} follows it.`,
+				state: `Not checked yet — the next wallpaper Moodlight sets will show whether ${decision.evidence.owner} follows it.`,
 				ok: true,
 			};
 		}

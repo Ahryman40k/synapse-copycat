@@ -19,13 +19,13 @@ use std::path::{Path, PathBuf};
 /// accident.
 const MOST_BYTES: u64 = 200 * 1024 * 1024;
 
-/// `$XDG_CACHE_HOME/synapse/thumbnails`, or `~/.cache/synapse/thumbnails`.
+/// `$XDG_CACHE_HOME/moodlight/thumbnails`, or `~/.cache/moodlight/thumbnails`.
 pub fn directory() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))?;
-    Some(base.join("synapse").join("thumbnails"))
+    Some(base.join("moodlight").join("thumbnails"))
 }
 
 /// What a cached thumbnail is filed under.
@@ -217,7 +217,7 @@ mod tests {
         // Everything here is rebuildable, so deleting it must cost time and
         // nothing else — which is what the XDG split says.
         let dir = directory().unwrap();
-        assert!(dir.ends_with("synapse/thumbnails"));
+        assert!(dir.ends_with("moodlight/thumbnails"));
         assert!(!dir.to_string_lossy().contains("/.config/"));
     }
 }

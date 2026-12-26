@@ -3,8 +3,8 @@
 //! Without this, "started" means nothing past a restart and every launch is a
 //! first launch. It is also what `Conductor::start_marked` exists to restore.
 //!
-//! JSON at `$XDG_CONFIG_HOME/synapse/groups.json`, falling back to
-//! `~/.config/synapse/`. Written by hand-rolled path logic rather than a
+//! JSON at `$XDG_CONFIG_HOME/moodlight/groups.json`, falling back to
+//! `~/.config/moodlight/`. Written by hand-rolled path logic rather than a
 //! crate: it is a dozen lines, and Tauri's own `app_config_dir` needs an
 //! `AppHandle` that does not exist yet when the state is built.
 
@@ -60,13 +60,13 @@ impl std::fmt::Display for LoadError {
     }
 }
 
-/// `$XDG_CONFIG_HOME/synapse/groups.json`, or `~/.config/synapse/groups.json`.
+/// `$XDG_CONFIG_HOME/moodlight/groups.json`, or `~/.config/moodlight/groups.json`.
 pub fn default_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(base.join("synapse").join("groups.json"))
+    Some(base.join("moodlight").join("groups.json"))
 }
 
 pub fn load(path: &Path) -> Result<Saved, LoadError> {
@@ -212,7 +212,7 @@ mod tests {
         // which of the two variables wins depends on the machine running this.
         let path = default_path().expect("neither XDG_CONFIG_HOME nor HOME is set");
 
-        assert!(path.ends_with("synapse/groups.json"), "{path:?}");
+        assert!(path.ends_with("moodlight/groups.json"), "{path:?}");
         assert!(path.is_absolute());
     }
 }

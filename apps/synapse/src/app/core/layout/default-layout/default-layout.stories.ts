@@ -72,7 +72,9 @@ export const Default: Story = {
 
 		// The outlet is empty — there are no routes here — so the bar is the whole
 		// of what the shell contributes.
-		await expect(canvas.getByRole('button', { name: 'Synapse' })).toBeVisible();
+		await expect(
+			canvas.getByRole('button', { name: 'Moodlight' }),
+		).toBeVisible();
 		await expect(
 			canvas.getByRole('button', { name: 'Effect studio' }),
 		).toBeVisible();

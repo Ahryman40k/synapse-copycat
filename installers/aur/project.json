@@ -19,8 +19,8 @@
 			"options": {
 				"commands": [
 					"installers/aur/render.sh --local",
-					"cd dist/installers/aur/synapse-copycat-bin && makepkg --force --cleanbuild",
-					"command -v namcap >/dev/null && namcap dist/installers/aur/synapse-copycat-bin/*.pkg.tar.zst || echo 'namcap not installed — skipped'"
+					"cd dist/installers/aur/moodlight-bin && makepkg --force --cleanbuild",
+					"command -v namcap >/dev/null && namcap dist/installers/aur/moodlight-bin/*.pkg.tar.zst || echo 'namcap not installed — skipped'"
 				],
 				"parallel": false
 			}

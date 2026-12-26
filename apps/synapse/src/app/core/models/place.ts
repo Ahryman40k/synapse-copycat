@@ -14,7 +14,7 @@ export type Place = 'home' | 'studio' | 'backgrounds' | 'settings';
 /** What the bar shows, in the order it shows it. */
 export const PLACES: readonly { place: Place; label: string; path: string }[] =
 	[
-		{ place: 'home', label: 'Synapse', path: '/dashboard' },
+		{ place: 'home', label: 'Moodlight', path: '/dashboard' },
 		{ place: 'studio', label: 'Effect studio', path: '/studio' },
 		{ place: 'backgrounds', label: 'Background manager', path: '/backgrounds' },
 	];

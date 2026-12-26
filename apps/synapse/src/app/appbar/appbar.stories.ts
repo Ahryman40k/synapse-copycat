@@ -35,7 +35,7 @@ export const Default: Story = {
 		).toBeVisible();
 		// Home is where you are until something says otherwise.
 		await expect(
-			canvas.getByRole('button', { name: 'Synapse' }),
+			canvas.getByRole('button', { name: 'Moodlight' }),
 		).toHaveAttribute('aria-current', 'page');
 	},
 };
@@ -116,7 +116,7 @@ export const CurrentEntry: Story = {
 			canvas.getByRole('button', { name: 'Background manager' }),
 		).toHaveAttribute('aria-current', 'page');
 		await expect(
-			canvas.getByRole('button', { name: 'Synapse' }),
+			canvas.getByRole('button', { name: 'Moodlight' }),
 		).not.toHaveAttribute('aria-current');
 
 		// Exactly one entry is ever current.

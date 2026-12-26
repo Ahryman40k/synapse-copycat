@@ -2,9 +2,8 @@ import { defineConfig } from 'vitepress';
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
-	title: 'Synapse',
-	description:
-		'A linux Razer Synapse copycat to manage RGB lightning peripherals on GNU/Linux',
+	title: 'Moodlight',
+	description: 'RGB lighting for Razer peripherals and light strings on Linux',
 
 	cacheDir: '../../dist/.vitepress/cache',
 	outDir: '../../dist/apps/docsite',

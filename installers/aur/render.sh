@@ -11,7 +11,7 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 version=$(sed -n 's/^\t"version": "\(.*\)",$/\1/p' "${root}/apps/synapse/src-tauri/tauri.conf.json")
-deb="${root}/dist/apps/.target/release/bundle/deb/synapse-copycat_${version}_amd64.deb"
+deb="${root}/dist/apps/.target/release/bundle/deb/moodlight_${version}_amd64.deb"
 out="${root}/dist/installers/aur"
 
 [[ -n "${version}" ]] || { echo "render: no version in tauri.conf.json" >&2; exit 1; }
@@ -20,19 +20,19 @@ out="${root}/dist/installers/aur"
 if [[ "${1:-}" == "--local" ]]; then
   source="file://${deb}"
 else
-  source='https://github.com/Ahryman40k/synapse-copycat/releases/download/v${pkgver}/synapse-copycat_${pkgver}_amd64.deb'
+  source='https://github.com/Ahryman40k/synapse-copycat/releases/download/v${pkgver}/moodlight_${pkgver}_amd64.deb'
 fi
 sha=$(sha256sum "${deb}" | cut -d' ' -f1)
 
 rm -rf "${out}"
-mkdir -p "${out}/synapse-copycat-bin" "${out}/synapse-copycat-git"
+mkdir -p "${out}/moodlight-bin" "${out}/moodlight-git"
 sed -e "s/@VERSION@/${version}/" -e "s/@SHA256@/${sha}/" -e "s|@SOURCE@|${source}|" \
-  "${root}/installers/aur/synapse-copycat-bin/PKGBUILD.in" >"${out}/synapse-copycat-bin/PKGBUILD"
-cp "${root}/installers/aur/synapse-copycat-git/PKGBUILD" "${out}/synapse-copycat-git/PKGBUILD"
+  "${root}/installers/aur/moodlight-bin/PKGBUILD.in" >"${out}/moodlight-bin/PKGBUILD"
+cp "${root}/installers/aur/moodlight-git/PKGBUILD" "${out}/moodlight-git/PKGBUILD"
 
 # .SRCINFO is what the AUR reads; only makepkg writes it faithfully.
 if command -v makepkg >/dev/null; then
-  for pkg in synapse-copycat-bin synapse-copycat-git; do
+  for pkg in moodlight-bin moodlight-git; do
     (cd "${out}/${pkg}" && makepkg --printsrcinfo >.SRCINFO)
   done
 else

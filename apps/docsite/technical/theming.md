@@ -2,7 +2,7 @@
 
 Changing the wallpaper can recolour the whole desktop — the compositor's
 borders, the terminals, GTK and Qt, Neovim — but **only if something on the
-machine does it**, and that something differs everywhere. Synapse does not
+machine does it**, and that something differs everywhere. Moodlight does not
 guess, and it does not branch on a desktop's name: it runs one algorithm,
 `libs/theming`, and shows its reasoning on the settings page.
 
@@ -27,7 +27,7 @@ The order is the policy:
    be a second writer on their files.
    - _DankMaterialShell, dynamic theme_ → **delegate**: DMS regenerates every
      colour from the wallpaper it draws (seen on the bench: niri's and
-     Hyprland's colours rewritten three seconds after Synapse set the
+     Hyprland's colours rewritten three seconds after Moodlight set the
      picture through DMS).
    - _DankMaterialShell, fixed theme_ → **advise**: switch DMS to its dynamic
      theme. Asked before the desktop, because DMS draws over any compositor.
@@ -46,11 +46,11 @@ The order is the policy:
 Every strategy maps to a **role**, and the rest of the application branches
 on the role:
 
-| Role       | Meaning                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------- |
-| `delegate` | someone else turns the wallpaper into colours; Synapse sets the wallpaper and writes no colour |
-| `drive`    | nobody does; Synapse runs this tool after each wallpaper                                       |
-| `advise`   | nothing can follow as things stand; the reader is told what to change                          |
+| Role       | Meaning                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `delegate` | someone else turns the wallpaper into colours; Moodlight sets the wallpaper and writes no colour |
+| `drive`    | nobody does; Moodlight runs this tool after each wallpaper                                       |
+| `advise`   | nothing can follow as things stand; the reader is told what to change                            |
 
 ⚠️ **`drive` is shown, not run yet.** Running matugen and setting GNOME's
 accent are requirements THM-5 and THM-6.
@@ -60,7 +60,7 @@ accent are requirements THM-5 and THM-6.
 A strategy that delegates is a belief built from settings: DMS _says_ its
 theme is dynamic. So the winner also gives its **evidence** — the files its
 owner rewrites, and the wallpaper setter it sees — and after every wallpaper
-Synapse sets, `observe.rs` checks it:
+Moodlight sets, `observe.rs` checks it:
 
 | Observation   | When                                                         | What the page says                         |
 | ------------- | ------------------------------------------------------------ | ------------------------------------------ |

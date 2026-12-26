@@ -60,7 +60,7 @@ pub fn install(app: &App) -> tauri::Result<()> {
 }
 
 fn install_tray(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Show Synapse", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show Moodlight", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &quit])?;
 
@@ -68,7 +68,7 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .icon(app.default_window_icon().cloned().ok_or_else(|| {
             tauri::Error::AssetNotFound("no default window icon to use in the tray".into())
         })?)
-        .tooltip("Synapse")
+        .tooltip("Moodlight")
         .menu(&menu)
         // The menu is for the right button; a left click should just open the
         // window, which is what everyone expects and nobody reads a menu for.

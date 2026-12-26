@@ -1,6 +1,6 @@
 //! matugen — turns an image into a Material 3 scheme and fills the user's
 //! templates (`matugen/config.toml`): Hyprland, niri, kitty, Neovim, GTK…
-//! Driving it means Synapse writes no colour file of its own.
+//! Driving it means Moodlight writes no colour file of its own.
 //!
 //! Only when nobody owns the colours: DMS runs matugen itself, and two
 //! writers on its files is exactly what the order in `decide.rs` prevents.

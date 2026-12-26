@@ -200,7 +200,7 @@ export type BackendCommands = {
 	/**
 	 * Who makes the desktop's colours follow the wallpaper on this machine:
 	 * the context found, every strategy's verdict in the order asked, the one
-	 * chosen and the role it gives Synapse (delegate, drive, advise).
+	 * chosen and the role it gives Moodlight (delegate, drive, advise).
 	 */
 	theming: {
 		args: Record<string, never>;

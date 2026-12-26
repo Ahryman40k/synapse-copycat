@@ -1,9 +1,9 @@
 {
 	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-	"productName": "synapse-copycat",
-	"mainBinaryName": "synapse-copycat",
+	"productName": "moodlight",
+	"mainBinaryName": "moodlight",
 	"version": "0.1.0",
-	"identifier": "dev.ahryman.synapse",
+	"identifier": "dev.ahryman.moodlight",
 	"build": {
 		"frontendDist": "../../../dist/apps/synapse/browser",
 		"devUrl": "http://localhost:4200",
@@ -13,7 +13,7 @@
 	"app": {
 		"windows": [
 			{
-				"title": "Synapse",
+				"title": "Moodlight",
 				"width": 1280,
 				"height": 1024,
 				"resizable": true,
@@ -32,7 +32,7 @@
 		"license": "MIT",
 		"category": "Utility",
 		"shortDescription": "RGB lighting for Razer peripherals on Linux",
-		"longDescription": "Synapse drives the lighting of Razer peripherals through the OpenRazer daemon: groups of devices, ambiences, an effect studio and wallpaper-driven colours. It needs openrazer-daemon running and the user in the plugdev group.",
+		"longDescription": "Moodlight drives the lighting of Razer peripherals through the OpenRazer daemon: groups of devices, ambiences, an effect studio and wallpaper-driven colours. It needs openrazer-daemon running and the user in the plugdev group.",
 		"icon": [
 			"icons/32x32.png",
 			"icons/128x128.png",

@@ -1,7 +1,7 @@
 # The lighting landscape
 
 What else lights a gaming room, and what of it can be driven from Linux. A map
-for choosing the next protocol — Synapse drives **Razer** (through OpenRazer)
+for choosing the next protocol — Moodlight drives **Razer** (through OpenRazer)
 and **Twinkly** (its own `libs/twinkly`) today, and nothing below is
 implemented.
 
@@ -13,9 +13,9 @@ always **per model**, never per brand — a brand name in a table is a place to
 start looking, not a promise.
 :::
 
-## What matters for Synapse
+## What matters for Moodlight
 
-Synapse's engine composes an image and streams it at 10–60 frames a second. So
+Moodlight's engine composes an image and streams it at 10–60 frames a second. So
 the question for each system is not only "can Linux reach it" but **can it take
 a stream**:
 
@@ -33,7 +33,7 @@ a stream**:
 | **Nanoleaf** (Shapes, Lines, 4D…) | OpenAPI (REST); **External Control** streaming over UDP          | ✅ documented by the vendor | ✅ per panel                                     |
 | **Govee**                         | **LAN API** over UDP (per model, opt-in); BLE; cloud API         | ✅ LAN and BLE              | ✅ on models with the Razer protocol — see below |
 | **LIFX**                          | binary LAN protocol over UDP                                     | ✅ documented by the vendor | ✅ per zone                                      |
-| **Twinkly**                       | xled: HTTP + UDP 7777                                            | ✅ **in Synapse**           | ✅                                               |
+| **Twinkly**                       | xled: HTTP + UDP 7777                                            | ✅ **in Moodlight**         | ✅                                               |
 | **WLED** (ESP32/ESP8266, DIY)     | JSON over HTTP; **DDP**, E1.31/sACN, UDP realtime                | ✅ open source              | ✅ the simplest of all                           |
 | Yeelight / Xiaomi                 | local TCP JSON; "music mode"                                     | ✅                          | ⚠️ limited                                       |
 | WiZ (Signify)                     | local UDP JSON                                                   | ✅ reverse-engineered       | ⚠️                                               |
@@ -51,7 +51,7 @@ The vendors' own software is Windows-only almost without exception. Their
 
 | Brand / ecosystem                   | Vendor software        | From Linux                                                      |
 | ----------------------------------- | ---------------------- | --------------------------------------------------------------- |
-| **Razer Chroma**                    | Synapse                | ✅ **OpenRazer** — in Synapse; OpenRGB as well                  |
+| **Razer Chroma**                    | Synapse                | ✅ **OpenRazer** — in Moodlight; OpenRGB as well                |
 | Logitech G / Lightsync              | G Hub                  | ✅ OpenRGB; libratbag/Piper (mice); `g810-led` (keyboards)      |
 | Corsair iCUE                        | iCUE                   | ✅ ckb-next (keyboards, mice); OpenRGB; liquidctl (cooling)     |
 | SteelSeries Prism                   | GG / Engine            | ✅ OpenRGB; `rivalcfg` (mice)                                   |

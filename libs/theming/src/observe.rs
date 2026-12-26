@@ -3,7 +3,7 @@
 //! A strategy that delegates says *who* turns the wallpaper into colours. That
 //! is a belief built from settings. This module checks it the only way that
 //! does not trust anyone's word: the owner's colour files must have changed
-//! after Synapse set the wallpaper.
+//! after Moodlight set the wallpaper.
 //!
 //! Two ways it can fail, told apart because the cure differs:
 //!
@@ -33,7 +33,7 @@ pub struct Evidence {
     pub files: Vec<PathBuf>,
 }
 
-/// What was seen after the last wallpaper Synapse set.
+/// What was seen after the last wallpaper Moodlight set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum Observation {

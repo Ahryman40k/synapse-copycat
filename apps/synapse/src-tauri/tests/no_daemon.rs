@@ -166,7 +166,7 @@ async fn a_first_run_with_no_devices_stays_a_first_run() {
 
     assert!(state.groups().await.is_empty());
     assert!(
-        !dir.join("synapse/groups.json").exists(),
+        !dir.join("moodlight/groups.json").exists(),
         "an empty first run wrote a file, so the welcome is spent"
     );
 }

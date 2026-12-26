@@ -8,8 +8,15 @@ they win over this one inside their directory.
 
 ## 1. What this project is
 
-**Synapse** is a Linux replacement for Razer Synapse: a desktop application that
+**Moodlight** is a Linux replacement for Razer Synapse: a desktop application that
 manages RGB lighting and settings for Razer peripherals.
+
+⚠️ **Moodlight is the product name; `synapse` stays the internal one.** The
+application was called Synapse until 2026-12-25. What a user can see carries
+the new name — window, binary, packages, identifier, `~/.config/moodlight`.
+The Nx project (`apps/synapse`), the `@synapse-copycat/*` aliases, the
+`localStorage` keys, the Storybook titles and the GitHub repository keep the
+old one. Do not mix a rename of those into another change.
 
 - **Frontend** — Angular 22 (standalone, signals, zoneless-leaning) + Angular CDK
 - **Shell** — Tauri 2 (Rust)
@@ -444,7 +451,7 @@ theme files you will find are sketches and experiments toward the design below;
 treat them as such rather than as a convention to copy. Hardcoded colours in
 them are known and expected at this stage.
 
-**The product intent.** Synapse controls the RGB lighting of Razer peripherals.
+**The product intent.** Moodlight controls the RGB lighting of Razer peripherals.
 When a device's colour is set, **the whole application theme adopts it** — so
 the UI visibly reflects what the hardware is doing. The colour is discovered by
 the Rust backend on device enumeration; for now the **first device found** wins.

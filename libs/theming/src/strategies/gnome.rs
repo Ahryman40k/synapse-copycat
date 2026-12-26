@@ -1,6 +1,6 @@
 //! GNOME — no theme follows the wallpaper, but GNOME 47 and later have an
 //! accent colour (`org.gnome.desktop.interface accent-color`), one of nine
-//! named hues. Synapse can pick the nearest to the wallpaper's.
+//! named hues. Moodlight can pick the nearest to the wallpaper's.
 //!
 //! ⚠️ Untested on a real GNOME, like the GNOME wallpaper setter. Before 47
 //! the key does not exist and writing it fails.

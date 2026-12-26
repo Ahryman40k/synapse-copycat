@@ -39,13 +39,13 @@ export const ThemingStrategy = picklist(THEMING_STRATEGIES);
 export type ThemingStrategy = InferOutput<typeof ThemingStrategy>;
 
 /**
- * What Synapse does when a strategy is chosen — three modes and only three,
+ * What Moodlight does when a strategy is chosen — three modes and only three,
  * so nothing downstream branches on a desktop's name.
  */
 export const ThemingRole = variant('mode', [
-	/** Someone else turns the wallpaper into colours; Synapse leaves it to them. */
+	/** Someone else turns the wallpaper into colours; Moodlight leaves it to them. */
 	object({ mode: literal('delegate'), owner: string() }),
-	/** Nobody does; Synapse runs this tool after each wallpaper. */
+	/** Nobody does; Moodlight runs this tool after each wallpaper. */
 	object({ mode: literal('drive'), tool: string() }),
 	/** Nothing can follow as things stand; what to change. */
 	object({ mode: literal('advise'), advice: string() }),
@@ -94,7 +94,7 @@ export type ThemingEvidence = InferOutput<typeof ThemingEvidence>;
 const Milliseconds = pipe(number(), integer(), minValue(0));
 
 /**
- * What was seen after the last wallpaper Synapse set (`observe.rs`) — the
+ * What was seen after the last wallpaper Moodlight set (`observe.rs`) — the
  * belief checked against what happened.
  */
 export const ThemingObservation = variant('state', [

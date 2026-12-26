@@ -1,4 +1,7 @@
-# Synapse: the linux copycat
+# Moodlight
+
+Light up your Linux: RGB lighting for Razer peripherals and light strings.
+Not affiliated with or endorsed by Razer Inc.
 
 This project uses Nx as monorepository. It will be helpful to setup:
 

@@ -1,6 +1,6 @@
 ---
 name: package-desktop
-description: Build the distributable Tauri desktop bundles (deb, AppImage, rpm) for the Synapse app — the Angular production build, the Rust release build and the bundler, in the right order with the right paths. Use when asked to package, bundle, produce a release artifact, or ship the app. There is no Docker in this project; this is the distribution path.
+description: Build the distributable Tauri desktop bundles (deb, AppImage, rpm) for the Moodlight app — the Angular production build, the Rust release build and the bundler, in the right order with the right paths. Use when asked to package, bundle, produce a release artifact, or ship the app. There is no Docker in this project; this is the distribution path.
 ---
 
 # Package the desktop app
@@ -48,7 +48,7 @@ Do not report a successful package without looking inside and, when you can,
 running it:
 
 ```sh
-bsdtar xf <the .deb> && bsdtar tf data.tar.gz     # /usr/bin/synapse-copycat, not /usr/bin/app
+bsdtar xf <the .deb> && bsdtar tf data.tar.gz     # /usr/bin/moodlight, not /usr/bin/app
 ```
 
 A bundle that builds but shows a blank window is the signature of a wrong

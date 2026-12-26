@@ -132,7 +132,7 @@ impl Palettes {
     }
 }
 
-/// `…/synapse/palettes.json`, beside the thumbnails directory.
+/// `…/moodlight/palettes.json`, beside the thumbnails directory.
 fn file_path() -> Option<PathBuf> {
     Some(super::cache::directory()?.parent()?.join("palettes.json"))
 }

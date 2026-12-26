@@ -148,7 +148,7 @@ describe('ThemingPanel', () => {
 
 		expect(
 			screen.getByText(
-				'Synapse is to run matugen image <wallpaper> after each wallpaper',
+				'Moodlight is to run matugen image <wallpaper> after each wallpaper',
 			),
 		).toBeVisible();
 		expect(screen.getByText(/Decided, not done yet/)).toBeVisible();

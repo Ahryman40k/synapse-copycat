@@ -3,7 +3,7 @@
 # Rendered by installers/aur/render.sh: @VERSION@ and @SHA256@ come from
 # tauri.conf.json and the .deb the release built. Edit the template in the
 # repository, never the copy pushed to the AUR.
-pkgname=synapse-copycat-bin
+pkgname=moodlight-bin
 pkgver=@VERSION@
 pkgrel=1
 pkgdesc='RGB lighting for Razer peripherals on Linux, over OpenRazer'
@@ -15,10 +15,10 @@ optdepends=(
   'openrazer-daemon: drive Razer devices (add yourself to the plugdev group)'
   'gnome-shell-extension-appindicator: the tray icon on GNOME'
 )
-provides=('synapse-copycat')
-conflicts=('synapse-copycat' 'synapse-copycat-git')
+provides=('moodlight')
+conflicts=('moodlight' 'moodlight-git')
 options=('!strip' '!debug')
-source_x86_64=("synapse-copycat-${pkgver}.deb::@SOURCE@")
+source_x86_64=("moodlight-${pkgver}.deb::@SOURCE@")
 sha256sums_x86_64=('@SHA256@')
 
 package() {

@@ -59,7 +59,7 @@ async fn what_was_running_is_running_again_after_a_restart() {
     }
 
     // A second launch reads the same file.
-    assert!(dir.join("synapse/groups.json").exists());
+    assert!(dir.join("moodlight/groups.json").exists());
     let restarted = RazerState::new().await;
     let groups = restarted.groups().await;
 
@@ -77,8 +77,8 @@ async fn what_was_running_is_running_again_after_a_restart() {
 #[ignore = "needs the fake daemon: scripts/openrazer-fake.sh start"]
 async fn a_broken_file_is_not_silently_replaced() {
     let dir = scratch("broken");
-    std::fs::create_dir_all(dir.join("synapse")).unwrap();
-    std::fs::write(dir.join("synapse/groups.json"), "{ not json").unwrap();
+    std::fs::create_dir_all(dir.join("moodlight")).unwrap();
+    std::fs::write(dir.join("moodlight/groups.json"), "{ not json").unwrap();
 
     let state = RazerState::new().await;
 
@@ -86,7 +86,7 @@ async fn a_broken_file_is_not_silently_replaced() {
     assert!(state.groups().await.is_empty());
     assert_eq!(state.unassigned().await.unwrap().len(), 6);
     assert_eq!(
-        std::fs::read_to_string(dir.join("synapse/groups.json")).unwrap(),
+        std::fs::read_to_string(dir.join("moodlight/groups.json")).unwrap(),
         "{ not json",
         "the unreadable file was overwritten"
     );
@@ -118,7 +118,7 @@ async fn every_change_is_on_disk_before_it_returns() {
 
     // No natural moment to batch on: the user closes the window rather than
     // the application, so a change that is not saved now may never be.
-    let written = std::fs::read_to_string(dir.join("synapse/groups.json")).unwrap();
+    let written = std::fs::read_to_string(dir.join("moodlight/groups.json")).unwrap();
     assert!(written.contains("\"slow\""), "{written}");
 
     state.stop_all().await;
@@ -174,7 +174,7 @@ async fn quitting_stops_the_engines_and_still_comes_back_next_launch() {
 
     // And it does come back. This is why `stop_all` deliberately differs from
     // `stop`, which does clear the flag.
-    assert!(dir.join("synapse/groups.json").exists());
+    assert!(dir.join("moodlight/groups.json").exists());
     let relaunched = RazerState::new().await;
     let restored = relaunched.groups().await;
 
@@ -208,7 +208,7 @@ async fn a_first_run_is_on_disk_before_anything_is_changed() {
     let invented = state.groups().await;
 
     // Nothing has been asked of it — no rename, no slider.
-    let written = std::fs::read_to_string(dir.join("synapse/groups.json"))
+    let written = std::fs::read_to_string(dir.join("moodlight/groups.json"))
         .expect("a first run saved nothing, so quitting would lose it");
 
     assert!(written.contains("All devices"), "{written}");

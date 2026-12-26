@@ -44,7 +44,7 @@ pub const ADDRESS: &str = "127.0.0.1:8730";
 /// calls `Self::tool_router()` statically, so a field holding one is built,
 /// never read, and quietly suggests the tools are registered from it.
 #[derive(Clone)]
-pub struct Synapse {
+pub struct Moodlight {
     app: tauri::AppHandle,
 }
 
@@ -75,7 +75,7 @@ pub struct GroupMembers {
 }
 
 #[tool_router]
-impl Synapse {
+impl Moodlight {
     pub fn new(app: tauri::AppHandle) -> Self {
         Self { app }
     }
@@ -188,7 +188,7 @@ impl Synapse {
 const GREEN: Rgb = Rgb::new(0, 255, 0);
 
 #[tool_handler]
-impl ServerHandler for Synapse {
+impl ServerHandler for Moodlight {
     fn get_info(&self) -> ServerInfo {
         let mut info = ServerInfo::default();
         info.instructions = Some(
@@ -216,7 +216,7 @@ fn failed(error: impl std::fmt::Display) -> ErrorData {
 pub fn spawn(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
         let service = StreamableHttpService::new(
-            move || Ok(Synapse::new(app.clone())),
+            move || Ok(Moodlight::new(app.clone())),
             LocalSessionManager::default().into(),
             Default::default(),
         );
@@ -251,7 +251,7 @@ mod tests {
     /// that is working until something tries to call it.
     #[test]
     fn every_tool_is_registered_and_described() {
-        let tools = Synapse::tool_router().list_all();
+        let tools = Moodlight::tool_router().list_all();
         let names: Vec<&str> = tools.iter().map(|tool| tool.name.as_ref()).collect();
 
         for expected in [

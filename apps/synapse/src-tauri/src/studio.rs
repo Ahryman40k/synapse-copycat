@@ -1,6 +1,6 @@
 //! The studio's library: compositions kept by name, between two runs.
 //!
-//! `$XDG_CONFIG_HOME/synapse/compositions.json`, beside the groups and the
+//! `$XDG_CONFIG_HOME/moodlight/compositions.json`, beside the groups and the
 //! slideshow and, like them, **its own file**: a change to one shape must not
 //! cost the user another. The same discipline — atomic rename, a version that
 //! refuses a file from the future, absent kept apart from unreadable.
@@ -89,13 +89,13 @@ impl Library {
     }
 }
 
-/// `$XDG_CONFIG_HOME/synapse/compositions.json`, beside the groups.
+/// `$XDG_CONFIG_HOME/moodlight/compositions.json`, beside the groups.
 fn default_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(base.join("synapse").join("compositions.json"))
+    Some(base.join("moodlight").join("compositions.json"))
 }
 
 /// `Err(None)` is no file yet — the ordinary case; `Err(Some(why))` is a file

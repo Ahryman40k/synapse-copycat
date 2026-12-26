@@ -4,13 +4,13 @@ One Nx project per Linux installer. Each owns what makes its format
 different; what every format shares stays in
 `apps/synapse/src-tauri/tauri.conf.json` (name, binary, description, icons).
 
-| Project              | Produces                             | Owns                                                  |
-| -------------------- | ------------------------------------ | ----------------------------------------------------- |
-| `installer-deb`      | `synapse-copycat_<v>_amd64.deb`      | `tauri.deb.json` — section, `Recommends`              |
-| `installer-rpm`      | `synapse-copycat-<v>-1.x86_64.rpm`   | `tauri.rpm.json` — `Recommends`                       |
-| `installer-appimage` | `synapse-copycat_<v>_amd64.AppImage` | `tauri.appimage.json`                                 |
-| `installer-aur`      | `dist/installers/aur/…/PKGBUILD`     | the `-bin` template, the `-git` PKGBUILD, `render.sh` |
-| `linux/`             | —                                    | the `.desktop` template shared by deb, rpm and `-git` |
+| Project              | Produces                         | Owns                                                  |
+| -------------------- | -------------------------------- | ----------------------------------------------------- |
+| `installer-deb`      | `moodlight_<v>_amd64.deb`        | `tauri.deb.json` — section, `Recommends`              |
+| `installer-rpm`      | `moodlight-<v>-1.x86_64.rpm`     | `tauri.rpm.json` — `Recommends`                       |
+| `installer-appimage` | `moodlight_<v>_amd64.AppImage`   | `tauri.appimage.json`                                 |
+| `installer-aur`      | `dist/installers/aur/…/PKGBUILD` | the `-bin` template, the `-git` PKGBUILD, `render.sh` |
+| `linux/`             | —                                | the `.desktop` template shared by deb, rpm and `-git` |
 
 ```sh
 pnpm exec nx run installer-deb:package        # → dist/apps/.target/release/bundle/deb/
@@ -49,9 +49,9 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
 3. Read the draft, publish it.
 4. AUR — from the workflow's `aur` artifact, for each package:
    ```sh
-   git clone ssh://aur@aur.archlinux.org/synapse-copycat-bin.git
-   cp aur/synapse-copycat-bin/PKGBUILD synapse-copycat-bin/
-   cd synapse-copycat-bin && makepkg --printsrcinfo > .SRCINFO
+   git clone ssh://aur@aur.archlinux.org/moodlight-bin.git
+   cp aur/moodlight-bin/PKGBUILD moodlight-bin/
+   cd moodlight-bin && makepkg --printsrcinfo > .SRCINFO
    git commit -am "v<version>" && git push
    ```
    `-git` follows the default branch by itself and needs a push only when its
