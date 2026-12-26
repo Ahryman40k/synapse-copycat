@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { Ambience } from '@synapse-copycat/backend-api';
 import {
+	benchTheming,
 	rainbowColour,
 	mockGroups,
 	provideBackendApi,
@@ -100,6 +101,8 @@ describe('AmbienceTheme', () => {
 					withMock({
 						...unusedCommands(),
 						...mockGroups(participants, colour),
+						// DankMaterialShell, dynamic, its primary #6fd2ff.
+						theming: benchTheming(),
 					}),
 				),
 			],
@@ -149,6 +152,46 @@ describe('AmbienceTheme', () => {
 		TestBed.tick();
 		expect(theme.source()).toBe('#3355ff');
 		localStorage.clear();
+	});
+
+	describe('the desktop’s accent (THM-10)', () => {
+		beforeEach(() => localStorage.clear());
+		afterEach(() => localStorage.clear());
+
+		it('wins over the group once it is known', async () => {
+			const { store, theme } = setup(['aaa']);
+			TestBed.inject(AmbienceTheme);
+			await store.getGroups();
+			TestBed.tick();
+			expect(theme.source()).toBe('#3355ff');
+
+			await store.getTheming();
+			TestBed.tick();
+			expect(theme.source()).toBe('#6fd2ff');
+		});
+
+		it('gives way to the group when the reader says so', async () => {
+			const { store, theme } = setup(['aaa']);
+			TestBed.inject(AmbienceTheme);
+			await store.getGroups();
+			await store.getTheming();
+
+			store.setInterfaceColour('group');
+			TestBed.tick();
+			expect(theme.source()).toBe('#3355ff');
+		});
+
+		it('gives way when a group is picked on its card', async () => {
+			const { store, theme } = setup(['aaa']);
+			TestBed.inject(AmbienceTheme);
+			await store.getGroups();
+			await store.getTheming();
+
+			store.setThemeGroup(store.groups()[0].group.id);
+			TestBed.tick();
+			expect(store.interfaceColour()).toBe('group');
+			expect(theme.source()).toBe('#3355ff');
+		});
 	});
 
 	it('keeps the default while there is no group', () => {

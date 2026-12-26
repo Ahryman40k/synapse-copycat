@@ -5,7 +5,7 @@
 //! the whole reasoning — including what would have been chosen next.
 
 use crate::strategies::*;
-use crate::{Context, Evidence, Kind, Role, Strategy, Verdict};
+use crate::{Accent, Context, Evidence, Kind, Role, Strategy, Verdict};
 use serde::Serialize;
 
 /// The order is the policy. Why each sits where it does:
@@ -43,7 +43,7 @@ pub struct Examined {
     pub verdict: Verdict,
 }
 
-/// What was found, who was chosen, what Synapse does about it, and why.
+/// What was found, who was chosen, what Moodlight does about it, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Decision {
@@ -53,6 +53,9 @@ pub struct Decision {
     /// What would prove the chosen owner followed — `None` when there is
     /// nothing to watch.
     pub evidence: Option<Evidence>,
+    /// The colour the desktop shows because of the chosen owner — `None`
+    /// when it cannot be read or does not follow the wallpaper.
+    pub accent: Option<Accent>,
     /// Every strategy, in [`ORDER`], with its verdict.
     pub examined: Vec<Examined>,
 }
@@ -85,6 +88,7 @@ fn decide_among(context: &Context, order: &[&dyn Strategy]) -> Decision {
         chosen: winner.kind(),
         role: winner.role(context),
         evidence: winner.evidence(context),
+        accent: winner.accent(context),
         examined,
     }
 }
@@ -143,6 +147,17 @@ mod tests {
     }
 
     #[test]
+    fn only_a_dynamic_dms_lends_its_colour() {
+        // A fixed theme leaves the file as the dynamic one last wrote it.
+        assert_eq!(decide(&with_dms("custom")).accent, None);
+        assert_eq!(decide(&with_matugen(true)).accent, None);
+        assert_eq!(
+            decide(&with_dms("dynamic")).accent.map(|a| a.colour),
+            Some("#6fd2ff".into())
+        );
+    }
+
+    #[test]
     fn nothing_known_is_still_a_decision() {
         let decision = decide(&bare());
         assert_eq!(decision.chosen, Kind::Unassisted);
@@ -175,6 +190,10 @@ mod tests {
         assert!(json["context"]["dms"]["colours"].is_string());
         assert_eq!(json["evidence"]["through"], "DankMaterialShell");
         assert!(json["evidence"]["files"].is_array());
+        assert_eq!(
+            json["accent"],
+            serde_json::json!({ "owner": "DankMaterialShell", "colour": "#6fd2ff" })
+        );
         assert_eq!(json["context"]["session"]["desktop"], "Hyprland");
         assert!(json["context"]["kdeAccentFromWallpaper"].is_null());
     }

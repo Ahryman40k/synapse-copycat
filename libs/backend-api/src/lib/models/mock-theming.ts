@@ -1,4 +1,5 @@
 import type {
+	ThemingAccent,
 	ThemingContext,
 	ThemingDecision,
 	ThemingEvidence,
@@ -43,6 +44,7 @@ export function themingDecision(
 	proof: {
 		evidence: ThemingEvidence | null;
 		observed: ThemingObservation | null;
+		accent?: ThemingAccent | null;
 	} = { evidence: null, observed: null },
 ): ThemingDecision {
 	const examined: ThemingExamined[] = [
@@ -66,7 +68,7 @@ export function themingDecision(
 	const chosen =
 		examined.find((step) => step.verdict === 'claims')?.strategy ??
 		'unassisted';
-	return { context, chosen, role, examined, ...proof };
+	return { context, chosen, role, examined, accent: null, ...proof };
 }
 
 const pass = (reason: string) => ({ claims: false, reason });
@@ -105,6 +107,9 @@ export function browserTheming(): ThemingDecision {
 
 const DMS_COLOURS = '/home/you/.cache/DankMaterialShell/dms-colors.json';
 
+/** The primary DMS wrote on the bench — the borders' light blue. */
+export const DMS_PRIMARY = '#6fd2ff';
+
 /** What proves DMS followed — its colour file, through its own setter. */
 export const DMS_EVIDENCE: ThemingEvidence = {
 	owner: 'DankMaterialShell',
@@ -131,7 +136,7 @@ export function benchTheming(
 		{
 			os: { id: 'arch', name: 'Arch Linux' },
 			session: { desktop, kind: 'wayland' },
-			dms: { theme: 'dynamic', colours: DMS_COLOURS },
+			dms: { theme: 'dynamic', colours: DMS_COLOURS, primary: DMS_PRIMARY },
 			kdeAccentFromWallpaper: null,
 			gsettings: true,
 			matugen: { configured: false },
@@ -149,6 +154,10 @@ export function benchTheming(
 			),
 		},
 		{ mode: 'delegate', owner: 'DankMaterialShell' },
-		{ evidence: DMS_EVIDENCE, observed },
+		{
+			evidence: DMS_EVIDENCE,
+			observed,
+			accent: { owner: 'DankMaterialShell', colour: DMS_PRIMARY },
+		},
 	);
 }

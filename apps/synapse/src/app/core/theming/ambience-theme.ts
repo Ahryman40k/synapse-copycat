@@ -40,7 +40,8 @@ export function themeSourceOf(ambience: Ambience | undefined): string {
 }
 
 /**
- * Ties the interface's colour to what one group is showing.
+ * Ties the interface's colour to the desktop's accent, or to what one group
+ * is showing.
  *
  * Several groups can be running different ambiences at once and only one can
  * drive the palette: **the reader chooses which, on the group's card**; until
@@ -53,6 +54,12 @@ export function themeSourceOf(ambience: Ambience | undefined): string {
  * It follows a stopped group too: the ambience is a choice the user made, and
  * it does not stop being their choice while the group is idle.
  *
+ * **The desktop comes first when it can** (THM-10): if the reader lets the
+ * interface follow the desktop and whoever owns its colours lets them be read
+ * — DankMaterialShell's dynamic theme — its accent wins. It goes through the
+ * same palette as a group's colour, so only its hue and chroma count (APP-1)
+ * and every text keeps its contrast.
+ *
  * Instantiated by `DefaultLayout` — a root service with an effect and no
  * injector anywhere does nothing at all.
  */
@@ -63,8 +70,9 @@ export class AmbienceTheme {
 
 	constructor() {
 		effect(() => {
+			const desktop = this.#store.desktopAccent();
 			const source = this.#store.themeSource()?.ambience;
-			this.#theme.setSource(themeSourceOf(source));
+			this.#theme.setSource(desktop?.colour ?? themeSourceOf(source));
 		});
 	}
 }

@@ -1,4 +1,4 @@
-//! After every wallpaper Synapse sets, check that whoever owns the desktop's
+//! After every wallpaper Moodlight sets, check that whoever owns the desktop's
 //! colours followed it (requirements THM-7).
 //!
 //! The decision and the check are `libs/theming`; this is the application's
@@ -51,7 +51,8 @@ impl Observed {
 
 /// A wallpaper was set at `since` by `setter` (`None`: it failed). Decide
 /// again — a shell may have started or switched theme since — and, when the
-/// chosen owner can be watched, watch it, then tell the window.
+/// chosen owner can be watched, watch it, decide once more if it followed (so
+/// the report carries its new accent), then tell the window.
 ///
 /// Returns at once: the watch can take [`theming::WAIT`], and nothing that
 /// set the wallpaper should wait for it.
@@ -69,6 +70,17 @@ pub fn after_wallpaper(app: &AppHandle, setter: Option<String>, since: SystemTim
             })
             .await
             .ok(),
+        };
+        // Decide once more once the owner had its chance: the accent it shows
+        // was read before it rewrote its colours, and the interface wants
+        // the new one (THM-10).
+        let decision = match observation {
+            Some(theming::Observation::Followed { .. }) => {
+                tokio::task::spawn_blocking(theming::detect)
+                    .await
+                    .unwrap_or(decision)
+            }
+            _ => decision,
         };
         let observed = app.state::<Observed>();
         observed.set(observation);

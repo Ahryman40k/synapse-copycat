@@ -33,12 +33,16 @@
 //! dynamic mode would have two writers on the same files.
 //!
 //! **Then the proof** (`observe.rs`): a strategy that delegates also gives its
-//! [`Evidence`] — the files its owner rewrites. After each wallpaper Synapse
+//! [`Evidence`] — the files its owner rewrites. After each wallpaper Moodlight
 //! sets, [`watch`] checks they changed, and says so: followed, not followed,
 //! or bypassed (set by a tool the owner does not see). A belief built from
 //! settings is confirmed, or contradicted, by what happened (THM-7).
 //!
-//! ⚠️ **Driving a tool is not done yet.** A `drive` role says what Synapse
+//! **And the colour** (THM-10): a strategy whose owner's colours can be read
+//! gives its [`Accent`] — the colour the desktop shows — so Moodlight's own
+//! interface can match it instead of computing a second one.
+//!
+//! ⚠️ **Driving a tool is not done yet.** A `drive` role says what Moodlight
 //! *would* run (THM-5, THM-6).
 
 mod context;
@@ -50,7 +54,7 @@ mod strategy;
 pub use context::{Context, Dms, Matugen, Os, Probe, System};
 pub use decide::{decide, Decision, Examined, ORDER};
 pub use observe::{bypassed, changed, watch, Evidence, Observation, WAIT};
-pub use strategy::{Kind, Role, Strategy, Verdict};
+pub use strategy::{Accent, Kind, Role, Strategy, Verdict};
 
 /// Gather the context from this machine and decide.
 pub fn detect() -> Decision {

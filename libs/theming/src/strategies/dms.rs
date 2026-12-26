@@ -3,11 +3,11 @@
 //! terminals, GTK, Qt and Neovim (its `colors.kdl`, `colors.lua`… includes).
 //!
 //! Whether those colours follow the wallpaper is one setting of its own:
-//! `currentThemeName == "dynamic"`. Seen on the bench: Synapse set the
+//! `currentThemeName == "dynamic"`. Seen on the bench: Moodlight set the
 //! wallpaper through DMS at 15:45:56, DMS rewrote niri's and Hyprland's
 //! colours at 15:45:59.
 
-use crate::{Context, Evidence, Kind, Role, Strategy, Verdict};
+use crate::{Accent, Context, Evidence, Kind, Role, Strategy, Verdict};
 
 const DYNAMIC: &str = "dynamic";
 
@@ -47,6 +47,14 @@ impl Strategy for DmsDynamic {
             files: vec![colours],
         })
     }
+    /// The `primary` it last wrote — what its bar and the borders show.
+    /// Only the dynamic theme gives it: a fixed one never rewrites the file.
+    fn accent(&self, context: &Context) -> Option<Accent> {
+        Some(Accent {
+            owner: "DankMaterialShell".into(),
+            colour: context.dms.as_ref()?.primary.clone()?,
+        })
+    }
 }
 
 /// DMS runs with a fixed theme: it owns the colour files, so nobody else may
@@ -78,7 +86,7 @@ impl Strategy for DmsFixed {
     }
     fn role(&self, _: &Context) -> Role {
         Role::Advise {
-            advice: "Choose the dynamic theme in DankMaterialShell's settings (Theme & Colours) — it then follows every wallpaper Synapse sets".into(),
+            advice: "Choose the dynamic theme in DankMaterialShell's settings (Theme & Colours) — it then follows every wallpaper Moodlight sets".into(),
         }
     }
 }
@@ -119,6 +127,7 @@ mod tests {
             dms: Some(crate::Dms {
                 theme: None,
                 colours: None,
+                primary: None,
             }),
             ..on("niri")
         };

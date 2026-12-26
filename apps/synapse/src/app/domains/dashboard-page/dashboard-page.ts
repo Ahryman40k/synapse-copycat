@@ -77,6 +77,8 @@ export class DashboardPage {
 
 	/** The group the interface takes its colour from. */
 	protected readonly themeSource = this.#store.themeSource;
+	/** While the desktop colours the interface, no group's card claims it. */
+	protected readonly desktopAccent = this.#store.desktopAccent;
 	protected groups = this.#store.groups;
 
 	/**

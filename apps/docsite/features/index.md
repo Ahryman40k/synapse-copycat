@@ -70,7 +70,8 @@ above say which happened.
 
 ## The interface takes the hardware's colour
 
-The application's own palette is derived from the colour of the first group.
+The application's own palette is derived from the colour of the first group —
+or, when the desktop lets its colour be read, from the desktop's accent (below).
 The chosen colour contributes **hue and chroma only — never lightness**, which
 is what keeps every piece of text above the WCAG contrast floor whatever colour
 the hardware reports. A pale green does not wash the interface out; it is
@@ -78,6 +79,20 @@ tone-mapped.
 
 Because only the _colour_ channel is read, a pulsing ambience does not make the
 interface breathe and a circadian one does not make it drift all day.
+
+### Or the desktop's
+
+Under DankMaterialShell with its dynamic theme, every wallpaper becomes a
+scheme for the bar, the compositor's borders, the terminal and Neovim. The
+window then takes the same accent, so it is not the one thing on screen that
+does not match. Settings → **Desktop colours** → _This window's colour_ chooses
+between **the desktop's** (the default) and **a lighting group's**; picking a
+group on its card chooses groups too. The accent goes through the same palette,
+so only its hue counts and the text keeps its contrast.
+
+⚠️ Only DankMaterialShell's dynamic theme lets its colour be read today. On
+Plasma, GNOME or with matugen alone, the choice is greyed out and the group's
+colour is used.
 
 ## ⚠️ Per-device settings do not reach the hardware
 

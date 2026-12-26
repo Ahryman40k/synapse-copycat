@@ -32,6 +32,17 @@ h3 {
   font-size: 0.875rem;
 }
 
+// The desktop's accent as it is, unmapped — like the device glow, it must
+// match what the desktop shows, not the interface's tone ladder.
+.theming-panel__accent {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  vertical-align: -0.0625rem;
+}
+
 .theming-panel__facts {
   display: flex;
   flex-direction: column;

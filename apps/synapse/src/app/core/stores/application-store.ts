@@ -38,6 +38,11 @@ import {
 	readCompositor,
 	writeCompositor,
 } from '../models/compositor-choice';
+import {
+	type InterfaceColour,
+	readInterfaceColour,
+	writeInterfaceColour,
+} from '../models/interface-colour';
 import { type Language, LANGUAGE_DEFAULT } from '../models/language';
 import {
 	readThemeGroup,
@@ -288,6 +293,9 @@ export type ApplicationState = {
 
 	/** Which group's colour the interface takes — `null` for the first. Saved. */
 	themeGroup: ThemeGroup;
+
+	/** Whether the interface takes the desktop's accent or a group's. Saved. */
+	interfaceColour: InterfaceColour;
 };
 
 /**
@@ -323,6 +331,9 @@ export const INITIAL_STATE: ApplicationState = {
 	themeGroup: readThemeGroup(
 		typeof localStorage === 'undefined' ? undefined : localStorage,
 	),
+	interfaceColour: readInterfaceColour(
+		typeof localStorage === 'undefined' ? undefined : localStorage,
+	),
 };
 
 export const ApplicationStore = signalStore(
@@ -341,6 +352,18 @@ export const ApplicationStore = signalStore(
 			return (groups.find((status) => status.group.id === chosen) ?? groups[0])
 				?.group;
 		}),
+
+		/**
+		 * The desktop's accent, when it is what the interface takes: chosen,
+		 * and readable — DankMaterialShell in its dynamic theme today (THM-10).
+		 * `undefined` hands the colour back to the group (APP-8), so a desktop
+		 * whose colours cannot be read never leaves the interface colourless.
+		 */
+		desktopAccent: computed(() =>
+			store.interfaceColour() === 'desktop'
+				? (store.theming()?.accent ?? undefined)
+				: undefined,
+		),
 
 		/**
 		 * Every device, whatever it arrived over.
@@ -496,6 +519,18 @@ export const ApplicationStore = signalStore(
 			writeThemeGroup(
 				typeof localStorage === 'undefined' ? undefined : localStorage,
 				themeGroup,
+			);
+			// Picking a group on its card is picking a group over the desktop:
+			// a click that changed nothing visible would read as broken.
+			this.setInterfaceColour('group');
+		},
+
+		/** Choose where the interface takes its colour from. Saved at once. */
+		setInterfaceColour(interfaceColour: InterfaceColour): void {
+			patchState(store, { interfaceColour });
+			writeInterfaceColour(
+				typeof localStorage === 'undefined' ? undefined : localStorage,
+				interfaceColour,
 			);
 		},
 

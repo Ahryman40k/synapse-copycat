@@ -35,7 +35,7 @@ It knows how to set the wallpaper on GNOME, KDE Plasma, XFCE, Cinnamon, MATE, LX
 
 ## An interface that matches
 
-Moodlight’s own window takes the colour of the group you choose. Only the hue changes, so text stays easy to read whatever the colour.
+Moodlight’s own window takes the colour of the group you choose. With DankMaterialShell’s dynamic theme, it can take your desktop’s accent colour instead. Only the hue changes, so text stays easy to read whatever the colour.
 
 ## Not there yet
 

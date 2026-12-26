@@ -40,6 +40,27 @@ export const DelegatedToDms: Story = {
 				'Seen: DankMaterialShell rewrote its colours 3 s after the last wallpaper.',
 			),
 		).toBeVisible();
+		// THM-10: the window takes the accent DMS wrote.
+		await expect(
+			canvas.getByRole('radio', { name: "The desktop's" }),
+		).toBeChecked();
+		await expect(
+			canvas.getByText(/takes DankMaterialShell's accent, #6fd2ff/),
+		).toBeVisible();
+	},
+};
+
+/** The reader chose a group's colour over the desktop's. */
+export const WindowFollowsAGroup: Story = {
+	args: { decision: benchTheming('Hyprland'), interfaceColour: 'group' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			canvas.getByRole('radio', { name: "A lighting group's" }),
+		).toBeChecked();
+		await expect(
+			canvas.getByText(/the group chosen on the dashboard/),
+		).toBeVisible();
 	},
 };
 
@@ -86,6 +107,7 @@ export const DmsFixedTheme: Story = {
 				dms: {
 					theme: 'joziCityNights',
 					colours: '/home/you/.cache/DankMaterialShell/dms-colors.json',
+					primary: '#b8c4ff',
 				},
 				kdeAccentFromWallpaper: null,
 				gsettings: false,
@@ -151,6 +173,12 @@ export const DrivesMatugen: Story = {
 /** In a browser: nothing to look at, so the fallback, saying why. */
 export const Browser: Story = {
 	args: { decision: browserTheming() },
+	play: async ({ canvasElement }) => {
+		// No owner to read a colour from: the desktop's choice is greyed out.
+		await expect(
+			within(canvasElement).getByRole('radio', { name: "The desktop's" }),
+		).toBeDisabled();
+	},
 };
 
 /** Before the answer arrives. */

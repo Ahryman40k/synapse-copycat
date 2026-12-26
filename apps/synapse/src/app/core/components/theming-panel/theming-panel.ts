@@ -3,12 +3,15 @@ import {
 	Component,
 	computed,
 	input,
+	model,
 } from '@angular/core';
 import type {
 	ThemingContext,
 	ThemingDecision,
 	ThemingExamined,
 } from '@synapse-copycat/backend-api';
+import { ButtonGroup, type ButtonGroupOption } from '@synapse-copycat/ui';
+import type { InterfaceColour } from '../../models/interface-colour';
 
 /** The check after a wallpaper, in words — `ok` false when it casts doubt. */
 type Proof = { state: string; ok: boolean };
@@ -37,11 +40,44 @@ type Step = ThemingExamined & {
 	selector: 'theming-panel',
 	templateUrl: './theming-panel.html',
 	styleUrl: './theming-panel.scss',
+	imports: [ButtonGroup],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemingPanel {
 	/** `undefined` while the decision is on its way, or was unreadable. */
 	readonly decision = input<ThemingDecision | undefined>(undefined);
+
+	/**
+	 * Where this window takes its colour from (THM-10). Two-way: the page
+	 * saves it; this only offers the choice.
+	 */
+	readonly interfaceColour = model<InterfaceColour>('desktop');
+
+	/** The desktop's choice greys out while its accent cannot be read. */
+	protected readonly colourOptions = computed<ButtonGroupOption[]>(() => [
+		{
+			value: 'desktop',
+			label: "The desktop's",
+			disabled: !this.decision()?.accent,
+		},
+		{ value: 'group', label: "A lighting group's" },
+	]);
+
+	/** What the window's colour is, in words — and why, when it is not the desktop's. */
+	protected readonly colourState = computed<string>(() => {
+		const accent = this.decision()?.accent;
+		if (!accent) {
+			return "The desktop's colour cannot be read here — only a DankMaterialShell with its dynamic theme lets it be, for now — so the window takes a lighting group's.";
+		}
+		return this.interfaceColour() === 'desktop'
+			? `The window takes ${accent.owner}'s accent, ${accent.colour}, and changes with every wallpaper. Only its hue counts: the lightness stays the window's own, so text keeps its contrast.`
+			: `The window takes the colour of the group chosen on the dashboard — ${accent.owner}'s accent is ${accent.colour}.`;
+	});
+
+	protected onColour(value: string | undefined): void {
+		if (value === 'desktop' || value === 'group')
+			this.interfaceColour.set(value);
+	}
 
 	/** The outcome in one sentence, by role — and what follows from it. */
 	protected readonly verdict = computed<

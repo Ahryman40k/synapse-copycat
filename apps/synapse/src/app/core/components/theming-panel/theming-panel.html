@@ -11,6 +11,25 @@
     }
   </p>
 
+  <h3>This window's colour</h3>
+  <fieldset
+    syn-button-group
+    ariaLabel="Where this window takes its colour from"
+    [options]="colourOptions()"
+    [value]="interfaceColour()"
+    (valueChange)="onColour($event)"
+  ></fieldset>
+  <p class="theming-panel__rule" role="status">
+    @if (decision()?.accent; as accent) {
+      <span
+        class="theming-panel__accent"
+        aria-hidden="true"
+        [style.background-color]="accent.colour"
+      ></span>
+    }
+    {{ colourState() }}
+  </p>
+
   <h3>What was found</h3>
   <dl class="theming-panel__facts">
     @for (fact of facts(); track fact.what) {
